@@ -21,6 +21,7 @@ function copyStyles(): Plugin {
     writeBundle() {
       cpSync(`${stylesDir}/tokens.css`, `${distDir}/tokens.css`)
       cpSync(`${stylesDir}/fonts.css`, `${distDir}/fonts.css`)
+      cpSync(`${stylesDir}/map.css`, `${distDir}/map.css`)
       cpSync(`${stylesDir}/fonts`, `${distDir}/fonts`, { recursive: true })
     },
   }
@@ -33,18 +34,22 @@ export default defineConfig({
       tsconfigPath: './tsconfig.json',
       include: ['src'],
       entryRoot: 'src',
-      exclude: ['**/*.stories.ts', '**/*.test.ts'],
+      exclude: ['**/*.stories.ts', '**/*.test.ts', '**/*.fake.ts'],
     }),
     copyStyles(),
   ],
   build: {
     lib: {
-      entry: fileURLToPath(new URL('./src/index.ts', import.meta.url)),
+      entry: {
+        index: fileURLToPath(new URL('./src/index.ts', import.meta.url)),
+        charts: fileURLToPath(new URL('./src/charts.ts', import.meta.url)),
+        map: fileURLToPath(new URL('./src/map.ts', import.meta.url)),
+      },
       formats: ['es'],
     },
     cssCodeSplit: false,
     rollupOptions: {
-      external: ['vue', 'reka-ui', '@lucide/vue'],
+      external: ['vue', 'reka-ui', '@lucide/vue', '@internationalized/date', 'chart.js', /^chart\.js\//, 'chartjs-plugin-zoom', /^maplibre-gl(\/|$)/, /^terra-draw/],
       // One file per component keeps class strings findable by the consumer's Tailwind
       // content glob and lets bundlers drop unused components.
       output: { preserveModules: true, preserveModulesRoot: 'src', entryFileNames: '[name].js' },

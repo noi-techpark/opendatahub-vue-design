@@ -1,0 +1,64 @@
+// SPDX-FileCopyrightText: NOI Techpark <digital@noi.bz.it>
+//
+// SPDX-License-Identifier: AGPL-3.0-or-later
+
+import type { Bbox, MapGeometry, PolygonGeometry, Position } from './types'
+
+export function bboxOfPositions(positions: Position[]): Bbox | undefined {
+  if (!positions.length) return undefined
+  let [west, south, east, north] = [Infinity, Infinity, -Infinity, -Infinity]
+  for (const [lng, lat] of positions) {
+    west = Math.min(west, lng)
+    east = Math.max(east, lng)
+    south = Math.min(south, lat)
+    north = Math.max(north, lat)
+  }
+  return [west, south, east, north]
+}
+
+export function positionsOf(geometry: MapGeometry): Position[] {
+  if (geometry.type === 'Point') return [geometry.coordinates]
+  if (geometry.type === 'LineString') return geometry.coordinates
+  return geometry.coordinates.flat()
+}
+
+export function bboxOfGeometry(geometry: MapGeometry): Bbox {
+  return bboxOfPositions(positionsOf(geometry))!
+}
+
+export function bboxToPolygon([west, south, east, north]: Bbox): PolygonGeometry {
+  return {
+    type: 'Polygon',
+    coordinates: [[[west, south], [east, south], [east, north], [west, north], [west, south]]],
+  }
+}
+
+/** Ray casting over the outer ring, minus the holes; the border counts as outside, which is irrelevant for map points. */
+export function inPolygon([lng, lat]: Position, polygon: PolygonGeometry): boolean {
+  const inRing = (ring: Position[]) => {
+    let inside = false
+    for (let i = 0, j = ring.length - 1; i < ring.length; j = i++) {
+      const [xi, yi] = ring[i]!
+      const [xj, yj] = ring[j]!
+      if (yi > lat !== yj > lat && lng < ((xj - xi) * (lat - yi)) / (yj - yi) + xi) inside = !inside
+    }
+    return inside
+  }
+  const [outer, ...holes] = polygon.coordinates
+  return !!outer && inRing(outer) && !holes.some(inRing)
+}
+
+export interface Located {
+  lng: number
+  lat: number
+}
+
+/** The items that lie inside the polygon; the bbox is checked first so a large list costs one comparison per item outside it. */
+export function withinArea<T extends Located>(items: T[], polygon: PolygonGeometry, bbox: Bbox = bboxOfGeometry(polygon)): T[] {
+  const [west, south, east, north] = bbox
+  return items.filter(
+    (item) => item.lng >= west && item.lng <= east && item.lat >= south && item.lat <= north && inPolygon([item.lng, item.lat], polygon),
+  )
+}
+
+export const round = (value: number, digits = 6) => Number(value.toFixed(digits))

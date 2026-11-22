@@ -144,6 +144,9 @@ export type { FieldValue } from './domain/dataset/FieldInspector/FieldInspector.
 export type { InspectedField } from './domain/dataset/FieldInspector/FieldInspector.vue'
 export type { PlaygroundMode } from './domain/dataset/ApiPlayground/ApiPlayground.vue'
 
+export { default as DateRangePicker } from './components/forms/DateRangePicker/DateRangePicker.vue'
+export type { DateRangePreset, DateRangeValue } from './components/forms/DateRangePicker/DateRangePicker.vue'
+
 export { container, containerPadding, focusRing, touchTarget } from './utils/classes'
 export { isExternalHref, provideLinkComponent, useLinkComponent } from './utils/link'
 export { useMediaQuery } from './utils/useMediaQuery'

@@ -43,7 +43,7 @@ the prose; the examples, code snippets and API tables appear on their own.
 5. `npm run check:coverage -w apps/showcase` lists exported components that have no page or no stories file, pages
    without a component and components outside both folders.
 
-Roles in use: Actions, Data display, Feedback, Forms, Layout, Navigation, Overlays. Areas: Account,
+Roles in use: Actions, Data display, Feedback, Forms, Layout, Maps, Navigation, Overlays. Areas: Account,
 Catalog, Dataset. A new folder becomes a new sidebar group, roles first, then domain areas.
 
 ## Describing a story

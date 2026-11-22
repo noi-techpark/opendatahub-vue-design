@@ -4,6 +4,7 @@
 
 import { readFileSync } from 'node:fs'
 import { createRequire } from 'node:module'
+import { exportedComponents } from './library.mjs'
 
 const ts = createRequire(import.meta.url)('typescript')
 
@@ -259,9 +260,15 @@ export function readStories(file, libraryNames) {
     }
     const importLines = []
     const used = [...new Set([...haystack.matchAll(/<([A-Z]\w*)/g)].map((m) => m[1]))].filter((n) => libraryNames.has(n))
-    if (used.length) importLines.push(`import { ${used.join(', ')} } from '@odh/design-system'`)
+    // A component imports from the entry that exports it; the types a stories file imports belong to its sibling component.
+    const owners = exportedComponents()
+    const specifierOf = (name) => owners.find((c) => c.name === name)?.specifier ?? '@odh/design-system'
+    const bySpecifier = new Map()
+    for (const name of used) bySpecifier.set(specifierOf(name), [...(bySpecifier.get(specifierOf(name)) ?? []), name])
+    for (const [specifier, names] of bySpecifier) importLines.push(`import { ${names.join(', ')} } from '${specifier}'`)
     const types = typeImports.filter((n) => new RegExp(`\\b${n}\\b`).test(haystack))
-    if (types.length) importLines.push(`import type { ${types.join(', ')} } from '@odh/design-system'`)
+    const sibling = owners.find((c) => c.file === file.replace(/\.stories\.ts$/, '.vue'))
+    if (types.length) importLines.push(`import type { ${types.join(', ')} } from '${sibling?.specifier ?? '@odh/design-system'}'`)
     for (const { module, names } of imports) {
       const wanted = names.filter((n) => new RegExp(`\\b${n.local}\\b`).test(haystack) && !libraryNames.has(n.local))
       if (!wanted.length) continue

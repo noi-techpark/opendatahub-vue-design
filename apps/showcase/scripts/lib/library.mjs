@@ -12,12 +12,28 @@ const ts = createRequire(import.meta.url)('typescript')
 export const uiRoot = fileURLToPath(new URL('../../../../packages/ui/', import.meta.url))
 export const pagesDir = fileURLToPath(new URL('../../src/components/', import.meta.url))
 
-/** Components the library entry point exports, in index.ts order. */
+/**
+ * Public entry files: `src/index.ts` is the package root, `src/<name>.ts` a subpath export
+ * (`@odh/design-system/<name>`) when package.json lists `./<name>` under `exports`.
+ */
+export function entryPoints() {
+  const { exports } = JSON.parse(readFileSync(`${uiRoot}package.json`, 'utf8'))
+  const entries = [{ file: `${uiRoot}src/index.ts`, specifier: '@odh/design-system' }]
+  for (const key of Object.keys(exports)) {
+    const name = /^\.\/(\w+)$/.exec(key)?.[1]
+    if (name && existsSync(`${uiRoot}src/${name}.ts`)) entries.push({ file: `${uiRoot}src/${name}.ts`, specifier: `@odh/design-system/${name}` })
+  }
+  return entries
+}
+
+/** Components the entry points export, in entry order, with the module specifier they are imported from. */
 export function exportedComponents() {
-  const source = readFileSync(`${uiRoot}src/index.ts`, 'utf8')
   const found = []
-  for (const match of source.matchAll(/export\s*\{\s*default as (\w+)\s*\}\s*from\s*'([^']+\.vue)'/g)) {
-    found.push({ name: match[1], file: new URL(match[2], `file://${uiRoot}src/index.ts`).pathname })
+  for (const { file: entry, specifier } of entryPoints()) {
+    const source = readFileSync(entry, 'utf8')
+    for (const match of source.matchAll(/export\s*\{\s*default as (\w+)\s*\}\s*from\s*'([^']+\.vue)'/g)) {
+      found.push({ name: match[1], file: new URL(match[2], `file://${entry}`).pathname, specifier })
+    }
   }
   return found
 }

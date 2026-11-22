@@ -19,8 +19,13 @@ const meta = {
 export default meta
 type Story = StoryObj<typeof meta>
 
-export const WithLink: Story = {}
+/** With `actionHref` the action is a link that navigates. */
+export const LinkAction: Story = {}
 
-export const WithButton: Story = { args: { actionHref: undefined } }
+/**
+ * Without `actionHref` the action is a `<button>` that emits `action`, for in-page changes such as
+ * revealing hidden results. It is drawn like the link on purpose: Figma uses one inline action style.
+ */
+export const InPageAction: Story = { args: { actionHref: undefined } }
 
 export const TextOnly: Story = { args: { actionLabel: undefined } }

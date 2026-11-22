@@ -17,7 +17,7 @@ responsive patterns.
 - One folder per component holding `Name.vue`, `Name.stories.ts` and `Name.test.ts`. Where it goes:
   would it make sense in an app that has nothing to do with Open Data Hub? Then
   `packages/ui/src/components/<role>/Name/` with role one of `actions`, `forms`, `feedback`,
-  `navigation`, `overlays`, `data-display`, `layout`. Otherwise (datasets, distributions, tokens, tiers,
+  `navigation`, `overlays`, `data-display`, `layout`, `maps`. Otherwise (datasets, distributions, tokens, tiers,
   requests) `packages/ui/src/domain/<area>/Name/` with area one of `catalog`, `dataset`, `account`. A new
   role or area is a new folder; the showcase sidebar group and the Storybook title
   (`Components/<Role>/Name`, `Domain/<Area>/Name`) follow from it.
@@ -67,6 +67,9 @@ responsive patterns.
 ## Dependencies
 - Only OSI-licensed open-source packages. Today: vue, reka-ui, @lucide/vue (icons). Adding one
   needs a reason.
+- Heavy libraries are optional peers behind their own entry point (`@odh/design-system/map`:
+  maplibre-gl BSD-3, terra-draw and its MapLibre adapter MIT) and are imported dynamically; the main
+  entry never imports them.
 
 ## Code
 - SPDX header on every file (AGPL-3.0-or-later for src, CC0-1.0 for config/docs).

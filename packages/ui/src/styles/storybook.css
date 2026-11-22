@@ -6,6 +6,7 @@
 
 @import './fonts.css';
 @import './tokens.css';
+@import './map.css';
 
 @tailwind base;
 @tailwind components;

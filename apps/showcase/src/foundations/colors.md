@@ -35,3 +35,22 @@ swatches below are rendered from the current `tokens.css` and preset.
 - Never convey meaning by colour alone. Tags, status dots and quality strips always carry a word or
   a text alternative.
 - Do not use the legacy palette (`green-*`, `gray-*`, `hint-*`) in new code.
+
+## Chart series
+
+Charts take their series colours from `--color-chart-1` to `--color-chart-8`, always in this order and
+never cycled by rank: a series keeps its colour when another is hidden. Slot 1 is ink and slot 2 the
+accent green, so a two-series chart stays within the black, white and green look of the interface;
+slots 3 to 8 are muted hues (blue, orange, violet, teal, rose, ochre) chosen to sit beside them rather
+than as a rainbow.
+
+- Every slot has at least 4:1 contrast on white, above the 3:1 WCAG asks of graphical objects. Slots 2
+  to 8 pass a colour-vision-deficiency check (neighbouring pairs stay at least 8 apart in OKLab) and
+  a normal-vision check (at least 15). Slot 1 is a neutral by design, so it is told apart from the
+  green by lightness, and from the rest by being near-black.
+- Colour never carries identity alone: legends are labelled buttons, the tooltip names every series
+  and each chart has a table alternative.
+- Beyond eight series, split the data into several charts rather than adding hues.
+- Canvas drawing cannot read Tailwind classes, so `TimeSeriesChart` reads the variables from the DOM
+  when it mounts. Use `bg-chart-3` or `rgb(var(--color-chart-3))` anywhere else, for example a legend
+  swatch in your own markup.

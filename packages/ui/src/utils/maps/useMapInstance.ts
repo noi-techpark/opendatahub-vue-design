@@ -1,0 +1,127 @@
+// SPDX-FileCopyrightText: NOI Techpark <digital@noi.bz.it>
+//
+// SPDX-License-Identifier: AGPL-3.0-or-later
+
+import { onBeforeUnmount, onMounted, ref, shallowRef } from 'vue'
+import type { Ref } from 'vue'
+import type { Map as MapLibreMap } from 'maplibre-gl'
+import type { Position } from './types'
+
+/** Quiet greyscale vector style without API key or request limits. */
+export const defaultMapStyle = 'https://tiles.openfreemap.org/styles/positron'
+
+export type MapStatus = 'loading' | 'ready' | 'error'
+
+export type MapLibreModule = typeof import('maplibre-gl')
+
+export interface MapInstanceOptions {
+  style: string
+  center: Position
+  zoom: number
+  /** Strings of MapLibre's own controls (`NavigationControl.ZoomIn`, …). */
+  locale?: Record<string, string>
+}
+
+export interface MapConfig {
+  /** URL of `maplibre-gl/dist/maplibre-gl-worker.mjs` as the host's bundler serves it. */
+  workerUrl?: string
+}
+
+const config: MapConfig = {}
+
+/**
+ * Settings shared by every map, applied when the first map is created. maplibre-gl 6 starts its
+ * worker from a file next to its own module, which a bundler that folds the library into a chunk
+ * (Vite does, in dev and in build) no longer has: such a host passes the worker's URL here once,
+ * `import workerUrl from 'maplibre-gl/dist/maplibre-gl-worker.mjs?url'`. The library cannot do it
+ * itself, because a `?url` import inside a published package breaks Vite's dependency pre-bundling.
+ */
+export function configureMap(options: MapConfig) {
+  Object.assign(config, options)
+}
+
+/**
+ * Creates one MapLibre map in `container` once mounted and removes it on unmount, releasing the
+ * WebGL context (browsers allow only a handful). The library is imported dynamically, so it is
+ * a separate chunk and never evaluated on the server or by pages that show no map.
+ */
+export function useMapInstance(container: Ref<HTMLElement | undefined>, options: () => MapInstanceOptions) {
+  const map = shallowRef<MapLibreMap>()
+  const maplibre = shallowRef<MapLibreModule>()
+  const status = ref<MapStatus>('loading')
+  const failure = ref<string>()
+  const styleHandlers: Array<(map: MapLibreMap, maplibre: MapLibreModule) => void> = []
+  let styleLoaded = false
+  let disposed = false
+  let observer: ResizeObserver | undefined
+
+  /** Runs `handler` after every style load, now included when the style is already there: `setStyle` drops sources and layers. */
+  function onStyleLoad(handler: (map: MapLibreMap, maplibre: MapLibreModule) => void) {
+    styleHandlers.push(handler)
+    if (styleLoaded && map.value && maplibre.value) handler(map.value, maplibre.value)
+  }
+
+  function setStyle(style: string) {
+    if (!map.value) return
+    styleLoaded = false
+    map.value.setStyle(style)
+  }
+
+  onMounted(async () => {
+    const element = container.value
+    if (!element) return
+    try {
+      const module = await import('maplibre-gl')
+      if (config.workerUrl) module.setWorkerUrl(config.workerUrl)
+      if (disposed) return
+      const { style, center, zoom, locale } = options()
+      const instance = new module.Map({ container: element, style, center, zoom, locale, attributionControl: { compact: true } })
+      instance.addControl(new module.NavigationControl({ showCompass: false }), 'top-right')
+      instance.on('style.load', () => {
+        styleLoaded = true
+        status.value = 'ready'
+        for (const handler of styleHandlers) handler(instance, module)
+      })
+      // Tile and sprite errors are routine; only a style that never arrives leaves the map unusable.
+      instance.on('error', (event) => {
+        if (styleLoaded || status.value === 'error') return
+        status.value = 'error'
+        failure.value = event.error?.message
+      })
+      maplibre.value = module
+      map.value = instance
+      if (typeof ResizeObserver !== 'undefined') {
+        observer = new ResizeObserver(() => instance.resize())
+        observer.observe(element)
+      }
+    } catch (error) {
+      status.value = 'error'
+      failure.value = error instanceof Error ? error.message : String(error)
+    }
+  })
+
+  onBeforeUnmount(() => {
+    disposed = true
+    observer?.disconnect()
+    map.value?.remove()
+    map.value = undefined
+  })
+
+  return { map, maplibre, status, failure, onStyleLoad, setStyle }
+}
+
+/** Width of an element, kept current by a ResizeObserver; 0 until measured. */
+export function useElementWidth(element: Ref<HTMLElement | undefined>) {
+  const width = ref(0)
+  let observer: ResizeObserver | undefined
+  onMounted(() => {
+    if (!element.value || typeof ResizeObserver === 'undefined') return
+    width.value = element.value.clientWidth
+    observer = new ResizeObserver(([entry]) => {
+      width.value = entry?.contentRect.width ?? 0
+    })
+    observer.observe(element.value)
+  })
+  onBeforeUnmount(() => observer?.disconnect())
+  return width
+}

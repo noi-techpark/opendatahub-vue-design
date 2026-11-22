@@ -4,6 +4,10 @@
 
 import type { Preview } from '@storybook/vue3-vite'
 import '../src/styles/storybook.css'
+import workerUrl from 'maplibre-gl/dist/maplibre-gl-worker.mjs?url'
+import { configureMap } from '../src/utils/maps/useMapInstance'
+
+configureMap({ workerUrl })
 
 const preview: Preview = {
   tags: ['autodocs'],

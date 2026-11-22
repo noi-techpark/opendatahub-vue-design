@@ -26,6 +26,15 @@ npm install @odh/design-system vue
 
 `vue` (3.5 or newer) is a peer dependency; `reka-ui` and `@lucide/vue` come with the library.
 
+### Optional entry points
+
+Components that need a heavy library ship as separate entry points, so the main import never pulls it in.
+Their dependencies are optional peers: install them only when you import the entry point.
+
+| Import | Install |
+|---|---|
+| `@odh/design-system/charts` (`TimeSeriesChart`) | `chart.js`, plus `chartjs-plugin-zoom` for zoomable charts |
+
 ## Tailwind
 
 Extend your config with the preset and let Tailwind scan the library, whose class names live in

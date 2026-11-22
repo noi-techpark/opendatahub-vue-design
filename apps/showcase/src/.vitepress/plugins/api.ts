@@ -7,7 +7,7 @@ import { fileURLToPath } from 'node:url'
 import { createChecker } from 'vue-component-meta'
 import type { Plugin } from 'vite'
 // @ts-expect-error plain ESM helper shared with the coverage script
-import { eventsWithDocs, exportedComponents, frontmatter, kebab, pagesDir, pascal, uiRoot } from '../../../scripts/lib/library.mjs'
+import { entryPoints, eventsWithDocs, exportedComponents, frontmatter, kebab, pagesDir, pascal, uiRoot } from '../../../scripts/lib/library.mjs'
 import { examplesMarkdown, pageStories } from './stories'
 
 const tsconfig = fileURLToPath(new URL('../../../tsconfig.meta.json', import.meta.url))
@@ -22,12 +22,14 @@ const prose = (text: string) => cell(text).replace(/\{\{/g, '{ {')
 const table = (head: string[], rows: string[][]) =>
   [`| ${head.join(' | ')} |`, `| ${head.map(() => '---').join(' | ')} |`, ...rows.map((r) => `| ${r.join(' | ')} |`)].join('\n')
 
-// Declarations of the types a component exports through index.ts, so the page shows their shape.
+// Declarations of the types a component exports through an entry point, so the page shows their shape.
 function exportedTypes(file: string): string[] {
-  const index = readFileSync(`${uiRoot}src/index.ts`, 'utf8')
   const names: string[] = []
-  for (const match of index.matchAll(/export type \{([^}]+)\} from '([^']+\.vue)'/g)) {
-    if (new URL(match[2]!, `file://${uiRoot}src/index.ts`).pathname === file) names.push(...match[1]!.split(',').map((n) => n.trim()).filter(Boolean))
+  for (const { file: entry } of entryPoints() as { file: string }[]) {
+    const index = readFileSync(entry, 'utf8')
+    for (const match of index.matchAll(/export type \{([^}]+)\} from '([^']+\.vue)'/g)) {
+      if (new URL(match[2]!, `file://${entry}`).pathname === file) names.push(...match[1]!.split(',').map((n) => n.trim()).filter(Boolean))
+    }
   }
   const source = readFileSync(file, 'utf8')
   const blocks: string[] = []
@@ -115,7 +117,7 @@ export function apiMarkdown(name: string): string {
 
   const types = exportedTypes(component.file)
   if (types.length) {
-    out.push('### Types', '', 'Exported from `@odh/design-system`.', '')
+    out.push('### Types', '', `Exported from \`${component.specifier}\`.`, '')
     for (const block of types) out.push('```ts', block, '```', '')
   }
   return out.join('\n')
@@ -146,7 +148,7 @@ export function apiPlugin(): Plugin {
         data.description ?? '',
         '',
         '```ts',
-        `import { ${name} } from '@odh/design-system'`,
+        `import { ${name} } from '${(exportedComponents() as { name: string; specifier: string }[]).find((c) => c.name === name)?.specifier ?? '@odh/design-system'}'`,
         '```',
         '',
       ].join('\n')

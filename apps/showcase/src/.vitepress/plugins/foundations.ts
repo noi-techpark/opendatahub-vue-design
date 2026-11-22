@@ -35,12 +35,21 @@ const usage: Record<string, string> = {
   danger: 'Errors, destructive actions, expiry warnings.',
   'danger-soft': 'Error and DEPRECATED background.',
   focus: 'Keyboard focus outline.',
+  'chart-1': 'Series 1 of a chart: ink.',
+  'chart-2': 'Series 2: the accent green.',
+  'chart-3': 'Series 3: blue.',
+  'chart-4': 'Series 4: orange.',
+  'chart-5': 'Series 5: violet.',
+  'chart-6': 'Series 6: teal.',
+  'chart-7': 'Series 7: rose.',
+  'chart-8': 'Series 8: ochre.',
 }
 
 const groups: [string, string[]][] = [
   ['Ink', ['ink', 'ink-muted', 'ink-subtle', 'ink-disabled']],
   ['Surface and line', ['surface', 'surface-sunken', 'surface-muted', 'line', 'line-strong']],
   ['Brand', ['primary', 'primary-on', 'accent', 'accent-strong', 'accent-on', 'focus']],
+  ['Chart series', ['chart-1', 'chart-2', 'chart-3', 'chart-4', 'chart-5', 'chart-6', 'chart-7', 'chart-8']],
   ['Status', ['success', 'success-soft', 'warning', 'warning-soft', 'warning-dot', 'danger', 'danger-soft']],
 ]
 
