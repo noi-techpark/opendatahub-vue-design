@@ -1,0 +1,65 @@
+// SPDX-FileCopyrightText: NOI Techpark <digital@noi.bz.it>
+//
+// SPDX-License-Identifier: AGPL-3.0-or-later
+
+import { Search } from '@lucide/vue'
+import type { Meta, StoryObj } from '@storybook/vue3-vite'
+import { ref } from 'vue'
+import TextInput from './TextInput.vue'
+
+const meta = {
+  title: 'Components/Forms/TextInput',
+  component: TextInput,
+  args: { label: 'Dataset name', size: 'md', hideLabel: false },
+  argTypes: { size: { control: 'inline-radio', options: ['md', 'lg'] } },
+  render: (args) => ({
+    components: { TextInput },
+    setup: () => ({ args, value: ref('') }),
+    template: '<div class="w-72"><TextInput v-bind="args" v-model="value" placeholder="Type here" /></div>',
+  }),
+} satisfies Meta<typeof TextInput>
+
+export default meta
+type Story = StoryObj<typeof meta>
+
+export const Playground: Story = {}
+
+export const WithLeadingIcon: Story = {
+  args: { label: 'Search datasets', size: 'lg', hideLabel: true },
+  render: (args) => ({
+    components: { TextInput, Search },
+    setup: () => ({ args, value: ref('') }),
+    template: `
+      <div class="w-96">
+        <TextInput v-bind="args" v-model="value" placeholder="Search datasets">
+          <template #leading><Search /></template>
+        </TextInput>
+      </div>`,
+  }),
+}
+
+export const DateRange: Story = {
+  render: () => ({
+    components: { TextInput },
+    setup: () => ({ from: ref(''), to: ref('') }),
+    template: `
+      <div class="flex w-[252px] items-center gap-2">
+        <TextInput v-model="from" label="From" hide-label type="date" />
+        <span aria-hidden="true">–</span>
+        <TextInput v-model="to" label="To" hide-label type="date" />
+      </div>`,
+  }),
+}
+
+export const States: Story = {
+  render: () => ({
+    components: { TextInput },
+    template: `
+      <div class="flex w-[386px] flex-col gap-3">
+        <TextInput size="lg" model-value="" placeholder="Empty" aria-label="Empty" />
+        <TextInput size="lg" model-value="anna.bauer@example.com" aria-label="Filled" />
+        <TextInput size="lg" model-value="not-an-email" invalid aria-label="Invalid" />
+        <TextInput size="lg" model-value="Disabled" disabled aria-label="Disabled" />
+      </div>`,
+  }),
+}

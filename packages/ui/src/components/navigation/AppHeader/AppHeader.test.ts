@@ -1,0 +1,74 @@
+// SPDX-FileCopyrightText: NOI Techpark <digital@noi.bz.it>
+//
+// SPDX-License-Identifier: AGPL-3.0-or-later
+
+import { mount } from '@vue/test-utils'
+import { describe, expect, it } from 'vitest'
+import AppHeader from './AppHeader.vue'
+
+const user = { name: 'Anna Bauer', initials: 'AB' }
+
+describe('AppHeader signed-in state', () => {
+  it('stays unchanged without a user', () => {
+    const wrapper = mount(AppHeader, { props: { productName: 'Data / Platform' } })
+    expect(wrapper.find('a[aria-label^="Account"]').exists()).toBe(false)
+    expect(wrapper.find('button[aria-label^="Notifications"]').exists()).toBe(false)
+  })
+
+  it('shows the avatar as the account link', () => {
+    const wrapper = mount(AppHeader, { props: { productName: 'Data / Platform', user, accountHref: '/me' } })
+    const link = wrapper.get('a[aria-label="Account: Anna Bauer"]')
+    expect(link.attributes('href')).toBe('/me')
+    expect(link.text()).toBe('AB')
+  })
+
+  it('draws the bell with an unread count only when notifications are provided', () => {
+    const wrapper = mount(AppHeader, {
+      props: { productName: 'Data / Platform', user, notificationCount: 2 },
+      slots: { notifications: '<p>List</p>' },
+    })
+    const bell = wrapper.get('button[aria-label="Notifications, 2 unread"]')
+    expect(bell.text()).toBe('2')
+    expect(bell.attributes('aria-haspopup')).toBe('dialog')
+  })
+
+  it('omits the badge at zero', () => {
+    const wrapper = mount(AppHeader, {
+      props: { productName: 'Data / Platform', user, notificationCount: 0 },
+      slots: { notifications: '<p>List</p>' },
+    })
+    expect(wrapper.get('button[aria-label="Notifications"]').text()).toBe('')
+  })
+})
+
+describe('AppHeader link component', () => {
+  const Link = { props: ['to'], template: '<a data-router :href="to"><slot /></a>' }
+
+  it('renders `to` items and the wordmark through linkAs, `href` items as plain anchors', () => {
+    const wrapper = mount(AppHeader, {
+      props: {
+        productName: 'Data / Platform',
+        linkAs: Link,
+        homeTo: '/',
+        navItems: [
+          { label: 'Datasets', to: '/datasets' },
+          { label: 'About', href: 'https://example.com' },
+        ],
+      },
+    })
+    const nav = wrapper.get('nav')
+    expect(nav.get('a[href="/datasets"]').attributes('data-router')).toBeDefined()
+    expect(nav.get('a[href="https://example.com"]').attributes('data-router')).toBeUndefined()
+    expect(wrapper.get('a[aria-label="Data Platform"]').attributes('data-router')).toBeDefined()
+  })
+})
+
+describe('AppHeader frame', () => {
+  it('spans the full width with page gutters, so the logo stays at the left edge on wide screens', () => {
+    const wrapper = mount(AppHeader, { props: { productName: 'Data / Platform' } })
+    const inner = wrapper.get('header > div').classes()
+    expect(inner).not.toContain('max-w-container')
+    expect(inner).toContain('w-full')
+    expect(inner).toContain('lg:px-10')
+  })
+})

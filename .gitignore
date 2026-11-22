@@ -1,0 +1,8 @@
+node_modules
+dist
+storybook-static
+.vitepress/cache
+coverage
+*.tsbuildinfo
+.claude/settings.local.json
+.DS_Store

@@ -1,0 +1,79 @@
+// SPDX-FileCopyrightText: NOI Techpark <digital@noi.bz.it>
+//
+// SPDX-License-Identifier: AGPL-3.0-or-later
+
+import { mount } from '@vue/test-utils'
+import { afterEach, describe, expect, it, vi } from 'vitest'
+import AccountShell from './AccountShell.vue'
+
+function mockViewport(desktop: boolean) {
+  vi.stubGlobal(
+    'matchMedia',
+    (query: string): MediaQueryList =>
+      ({
+        matches: desktop,
+        media: query,
+        addEventListener: () => {},
+        removeEventListener: () => {},
+      }) as unknown as MediaQueryList,
+  )
+}
+
+const props = {
+  productName: 'Data / Platform',
+  user: { name: 'Anna Bauer', initials: 'AB' },
+  userSummary: 'Basic access · Individual',
+  currentLabel: 'Profile',
+  groups: [
+    { id: 'admin', label: 'Account administration', items: [{ id: 'profile', label: 'Profile', href: '#profile', current: true }] },
+  ],
+}
+
+describe('AccountShell', () => {
+  afterEach(() => {
+    vi.unstubAllGlobals()
+    document.body.innerHTML = ''
+  })
+
+  it('renders the sidebar next to the content at lg and above', () => {
+    mockViewport(true)
+    const wrapper = mount(AccountShell, { props, slots: { default: '<p data-test="page">Page</p>' } })
+    expect(wrapper.find('aside nav[aria-label="Account"]').exists()).toBe(true)
+    expect(wrapper.find('main [data-test="page"]').exists()).toBe(true)
+    expect(wrapper.findAll('button').some((b) => b.text().includes('Profile'))).toBe(false)
+  })
+
+  it('keeps the sidebar flush left and lets the content fill the rest of the width', () => {
+    mockViewport(true)
+    const wrapper = mount(AccountShell, { props, slots: { default: '<p>Page</p>' } })
+    expect(wrapper.find('aside').element.parentElement!.className).not.toMatch(/max-w-|mx-auto/)
+    expect(wrapper.find('main > *').element.className).not.toMatch(/max-w-/)
+  })
+
+  it('replaces the sidebar with a section button below lg', () => {
+    mockViewport(false)
+    const wrapper = mount(AccountShell, { props })
+    expect(wrapper.find('aside').exists()).toBe(false)
+    const trigger = wrapper.findAll('button').find((b) => b.text().includes('Profile'))!
+    expect(trigger.attributes('aria-expanded')).toBe('false')
+  })
+
+  it('opens the sidebar in a drawer and closes it when a link is followed', async () => {
+    mockViewport(false)
+    const wrapper = mount(AccountShell, { props, attachTo: document.body })
+    await wrapper.findAll('button').find((b) => b.text().includes('Profile'))!.trigger('click')
+    const link = document.body.querySelector<HTMLAnchorElement>('[role="dialog"] a[href="#profile"]')
+    expect(link).not.toBeNull()
+    link!.addEventListener('click', (e) => e.preventDefault())
+    link!.click()
+    await vi.waitFor(() => expect(document.body.querySelector('[role="dialog"]')).toBeNull())
+    wrapper.unmount()
+  })
+
+  it('shows the signed-in header controls', () => {
+    mockViewport(true)
+    const wrapper = mount(AccountShell, { props: { ...props, notificationCount: 2 }, slots: { notifications: '<p>List</p>' } })
+    expect(wrapper.find('a[aria-label="Account: Anna Bauer"]').exists()).toBe(true)
+    expect(wrapper.find('button[aria-label="Notifications, 2 unread"]').exists()).toBe(true)
+  })
+})

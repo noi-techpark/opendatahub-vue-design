@@ -1,0 +1,29 @@
+{
+  "name": "@odh/showcase",
+  "version": "0.1.0",
+  "private": true,
+  "license": "AGPL-3.0-or-later",
+  "type": "module",
+  "scripts": {
+    "dev": "vitepress dev src --port 6500",
+    "build": "vitepress build src",
+    "preview": "vitepress preview src --port 6501",
+    "check:coverage": "node scripts/check-coverage.mjs"
+  },
+  "dependencies": {
+    "@odh/design-system": "*",
+    "vue": "^3.5.17"
+  },
+  "devDependencies": {
+    "@storybook/vue3": "^10.6.8",
+    "@vue/compiler-dom": "^3.5.17",
+    "@vitejs/plugin-vue": "^6.0.11",
+    "autoprefixer": "^10.4.20",
+    "postcss": "^8.4.49",
+    "storybook": "^10.6.8",
+    "tailwindcss": "^3.4.19",
+    "typescript": "~5.8.3",
+    "vitepress": "^1.6.4",
+    "vue-component-meta": "^3.3.14"
+  }
+}

@@ -1,0 +1,14 @@
+{
+  "compilerOptions": {
+    "target": "ES2022",
+    "module": "ESNext",
+    "moduleResolution": "Bundler",
+    "lib": ["ES2022", "DOM", "DOM.Iterable"],
+    "strict": true,
+    "jsx": "preserve",
+    "skipLibCheck": true,
+    "types": []
+  },
+  "include": ["../../packages/ui/src/**/*.vue", "../../packages/ui/src/**/*.ts"],
+  "exclude": ["../../packages/ui/src/**/*.stories.ts", "../../packages/ui/src/**/*.test.ts"]
+}

@@ -1,0 +1,19 @@
+{
+  "name": "opendatahub-design",
+  "private": true,
+  "license": "AGPL-3.0-or-later",
+  "workspaces": [
+    "packages/*",
+    "apps/*"
+  ],
+  "scripts": {
+    "dev": "npm run dev -w apps/platform",
+    "storybook": "npm run dev -w packages/ui",
+    "typecheck": "npm run typecheck --workspaces --if-present",
+    "test": "npm run test --workspaces --if-present",
+    "build": "npm run build --workspaces --if-present",
+    "build-storybook": "npm run build-storybook --workspaces --if-present",
+    "showcase": "npm run dev -w apps/showcase",
+    "check:coverage": "npm run check:coverage --workspaces --if-present"
+  }
+}

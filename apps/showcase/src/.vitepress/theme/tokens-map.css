@@ -1,0 +1,147 @@
+/*
+ * SPDX-FileCopyrightText: NOI Techpark <digital@noi.bz.it>
+ *
+ * SPDX-License-Identifier: CC0-1.0
+ */
+
+/* VitePress chrome takes its colours, font and radius from the library tokens. */
+:root {
+  --vp-font-family-base: 'Source Sans 3', SourceSansPro, system-ui, sans-serif;
+  --vp-font-family-mono: ui-monospace, SFMono-Regular, Menlo, monospace;
+
+  --vp-c-white: rgb(var(--color-surface));
+  --vp-c-black: rgb(var(--color-primary));
+
+  --vp-c-bg: rgb(var(--color-surface));
+  --vp-c-bg-alt: rgb(var(--color-surface-sunken));
+  --vp-c-bg-elv: rgb(var(--color-surface));
+  --vp-c-bg-soft: rgb(var(--color-surface-muted));
+
+  --vp-c-text-1: rgb(var(--color-ink));
+  --vp-c-text-2: rgb(var(--color-ink-muted));
+  --vp-c-text-3: rgb(var(--color-ink-subtle));
+
+  --vp-c-divider: rgb(var(--color-line));
+  --vp-c-border: rgb(var(--color-line));
+  --vp-c-gutter: rgb(var(--color-line));
+
+  --vp-c-default-1: rgb(var(--color-line));
+  --vp-c-default-2: rgb(var(--color-surface-muted));
+  --vp-c-default-3: rgb(var(--color-ink-disabled));
+  --vp-c-default-soft: rgb(var(--color-surface-muted));
+
+  --vp-c-brand-1: rgb(var(--color-accent));
+  --vp-c-brand-2: rgb(var(--color-accent-strong));
+  --vp-c-brand-3: rgb(var(--color-accent));
+  --vp-c-brand-soft: rgb(var(--color-success-soft) / 0.6);
+
+  --vp-c-tip-1: rgb(var(--color-accent));
+  --vp-c-tip-2: rgb(var(--color-accent-strong));
+  --vp-c-tip-3: rgb(var(--color-accent));
+  --vp-c-tip-soft: rgb(var(--color-success-soft) / 0.6);
+  --vp-c-warning-1: rgb(var(--color-warning));
+  --vp-c-warning-2: rgb(var(--color-warning));
+  --vp-c-warning-3: rgb(var(--color-warning-dot));
+  --vp-c-warning-soft: rgb(var(--color-warning-soft) / 0.6);
+  --vp-c-danger-1: rgb(var(--color-danger));
+  --vp-c-danger-2: rgb(var(--color-danger));
+  --vp-c-danger-3: rgb(var(--color-danger));
+  --vp-c-danger-soft: rgb(var(--color-danger-soft));
+
+  --vp-button-brand-bg: rgb(var(--color-accent));
+  --vp-button-brand-border: rgb(var(--color-accent));
+  --vp-button-brand-text: rgb(var(--color-on-accent));
+  --vp-button-brand-hover-bg: rgb(var(--color-accent-strong));
+  --vp-button-brand-hover-border: rgb(var(--color-accent-strong));
+  --vp-button-brand-hover-text: rgb(var(--color-on-accent));
+  --vp-button-brand-active-bg: rgb(var(--color-accent-strong));
+  --vp-button-brand-active-border: rgb(var(--color-accent-strong));
+  --vp-button-brand-active-text: rgb(var(--color-on-accent));
+  --vp-button-alt-bg: rgb(var(--color-surface));
+  --vp-button-alt-border: rgb(var(--color-line-strong));
+  --vp-button-alt-text: rgb(var(--color-ink));
+  --vp-button-alt-hover-bg: rgb(var(--color-surface-muted));
+  --vp-button-alt-hover-border: rgb(var(--color-line-strong));
+  --vp-button-alt-hover-text: rgb(var(--color-ink));
+
+  --vp-code-block-bg: rgb(var(--color-surface-sunken));
+  --vp-code-bg: rgb(var(--color-surface-muted));
+  --vp-code-color: rgb(var(--color-ink));
+  --vp-code-copy-code-bg: rgb(var(--color-surface-muted));
+  --vp-code-copy-code-hover-bg: rgb(var(--color-line));
+  --vp-code-copy-code-active-text: rgb(var(--color-ink));
+  --vp-code-line-highlight-color: rgb(var(--color-surface-muted));
+  --vp-code-font-size: 0.8125rem;
+
+  --vp-custom-block-tip-bg: var(--vp-c-tip-soft);
+  --vp-home-hero-name-color: rgb(var(--color-ink));
+  --vp-home-hero-image-background-image: none;
+  --vp-nav-logo-height: 28px;
+  --vp-layout-max-width: 1440px;
+}
+
+.VPNavBarTitle .logo {
+  height: 28px;
+}
+
+.vp-doc h1,
+.vp-doc h2,
+.vp-doc h3,
+.vp-doc h4 {
+  font-weight: 700;
+  letter-spacing: 0;
+}
+
+.vp-doc h2 {
+  border-top-color: rgb(var(--color-line));
+}
+
+.vp-doc a {
+  font-weight: 600;
+  text-underline-offset: 2px;
+}
+
+.vp-doc table {
+  font-size: 0.875rem;
+}
+
+.vp-doc th,
+.vp-doc td {
+  vertical-align: top;
+}
+
+.vp-doc td code {
+  white-space: normal;
+  word-break: normal;
+  overflow-wrap: break-word;
+}
+
+
+.vp-doc .required {
+  margin-left: 4px;
+  border-radius: 3px;
+  background: rgb(var(--color-danger-soft));
+  padding: 1px 5px;
+  color: rgb(var(--color-danger));
+  font-size: 0.6875rem;
+  font-weight: 700;
+  letter-spacing: 0.04em;
+  text-transform: uppercase;
+}
+
+:focus-visible {
+  outline-color: rgb(var(--color-focus));
+}
+
+.VPHero .name,
+.VPHero .text {
+  font-size: 40px;
+  line-height: 1.15;
+}
+
+@media (min-width: 960px) {
+  .VPHero .name,
+  .VPHero .text {
+    font-size: 48px;
+  }
+}

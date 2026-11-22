@@ -1,0 +1,77 @@
+<!--
+SPDX-FileCopyrightText: NOI Techpark <digital@noi.bz.it>
+
+SPDX-License-Identifier: AGPL-3.0-or-later
+-->
+
+<script setup lang="ts">
+import { computed, useAttrs, useId } from 'vue'
+import { focusRing } from '../../../utils/classes'
+
+defineOptions({ inheritAttrs: false })
+
+const props = withDefaults(
+  defineProps<{
+    /** Omit it when a surrounding `FormField` or an `aria-label` names the input. */
+    label?: string
+    /** Keeps the label for assistive tech only, for inputs whose purpose is visible from context. */
+    hideLabel?: boolean
+    /** `lg` is the taller variant used in search bars and sign-in forms. */
+    size?: 'md' | 'lg'
+    /** Draws the error border and sets `aria-invalid`; pair it with a `FormField` error message. */
+    invalid?: boolean
+  }>(),
+  { size: 'md' },
+)
+
+/** Text content of the input; updates on every keystroke. */
+const model = defineModel<string>({ default: '' })
+
+defineSlots<{
+  /** Decorative icon inside the left edge, sized to the input; hidden from assistive tech and it adds left padding. */
+  leading?: () => unknown
+}>()
+const ownId = useId()
+const attrs = useAttrs()
+
+// `FormField` hands its id through the slot; the label's `for` has to follow it.
+const inputId = computed(() => (typeof attrs.id === 'string' ? attrs.id : ownId))
+const ariaInvalid = computed(() => (props.invalid || attrs['aria-invalid'] ? true : undefined))
+</script>
+
+<template>
+  <div class="w-full min-w-0">
+    <label
+      v-if="label"
+      :for="inputId"
+      :class="hideLabel ? 'sr-only' : 'mb-1 block text-body-sm font-semibold'"
+    >{{ label }}</label>
+    <div class="relative">
+      <span
+        v-if="$slots.leading"
+        :class="[
+          'pointer-events-none absolute top-1/2 -translate-y-1/2 text-ink-muted',
+          size === 'lg' ? 'left-3.5 [&>svg]:size-5' : 'left-2.5 [&>svg]:size-4',
+        ]"
+        aria-hidden="true"
+      >
+        <slot name="leading" />
+      </span>
+      <input
+        v-model="model"
+        type="text"
+        v-bind="$attrs"
+        :id="inputId"
+        :aria-invalid="ariaInvalid"
+        :class="[
+          'block w-full rounded-control border bg-surface text-ink placeholder:text-ink-subtle pointer-coarse:min-h-touch',
+          'disabled:cursor-not-allowed disabled:bg-surface-muted disabled:text-ink-subtle',
+          invalid ? 'border-danger' : 'border-line',
+          size === 'lg' ? 'h-[46px] text-ui' : 'h-9 text-body',
+          $slots.leading ? (size === 'lg' ? 'pl-11 pr-3' : 'pl-[34px] pr-2.5') : size === 'lg' ? 'px-3.5' : 'px-2.5',
+          focusRing,
+        ]"
+      >
+    </div>
+  </div>
+</template>

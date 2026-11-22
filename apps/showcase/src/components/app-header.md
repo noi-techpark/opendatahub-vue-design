@@ -1,0 +1,28 @@
+---
+description: 'Site header with logo, main navigation, notifications bell and account link; collapses to a drawer on small screens.'
+exclude: [Tablet, Mobile, SignedInMobile]
+---
+
+<!--
+SPDX-FileCopyrightText: NOI Techpark <digital@noi.bz.it>
+
+SPDX-License-Identifier: CC0-1.0
+-->
+
+## Accessibility
+
+- A `<header>` with a `<nav>` named by `navLabel` (default "Main", overridable). The current item has `aria-current="page"`, bold text and an accent underline, so it is not told apart by colour alone.
+- The wordmark link is named by `productName` with the "/" line breaks turned into spaces; the stacked lines are hidden from assistive technology. The logo `<img>` takes `logoAlt`.
+- The menu button (named by `menuLabel`) has `aria-haspopup="dialog"` and `aria-expanded`; it opens a Drawer, a Reka UI Dialog that traps focus, closes on Esc and returns focus to the button. Following a link in it closes it.
+- When signed in, the bell is a Reka UI Popover trigger (Esc closes it) named by `notificationsLabel` plus the count and `unreadLabel`; the visual badge is hidden from assistive technology. The avatar link is named "`accountLabel`: user name".
+- The `actions` slot is rendered twice, once for the bar and once for the menu, so the content must work in both.
+
+## Responsive
+
+Below `md` the `navItems` are not in the bar: they move into the menu drawer, opened by the menu button. From `md` they sit inline next to the wordmark.
+
+From `lg` the `actions` slot (`placement="bar"`) also joins the bar, a divider appears and the menu button is hidden. Between `md` and `lg` the menu button still opens the drawer, which then holds only the `actions` (`placement="menu"`).
+
+The bar spans the full width with the page gutters (`containerPadding`), so the wordmark stays at the left edge on every page, also next to a full-width rail layout.
+
+The bell and the avatar stay in the bar at every width; the bell popover is at most 380px wide and keeps a 16px margin to the viewport.
