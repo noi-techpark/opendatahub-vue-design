@@ -9,17 +9,29 @@ type Handler = (event?: unknown) => void
 interface Layer {
   id: string
   source: string
+  [key: string]: unknown
+}
+
+export interface RenderedFeature {
+  source: string
+  layer?: string
+  sourceLayer?: string
+  properties: Record<string, unknown>
+  geometry: { type: string; coordinates: unknown }
 }
 
 export const fakes = {
   maps: [] as FakeMap[],
   markers: [] as FakeMarker[],
   fail: false,
-  rendered: [] as Array<{ properties: Record<string, unknown>; geometry: { type: 'Point'; coordinates: [number, number] } }>,
+  rendered: [] as RenderedFeature[],
+  /** Leaves `getClusterLeaves` hands out, by cluster id. */
+  leaves: {} as Record<number, string[]>,
   reset() {
     this.maps = []
     this.markers = []
     this.rendered = []
+    this.leaves = {}
     this.fail = false
   },
 }
@@ -33,6 +45,8 @@ export class FakeSource {
     this.data = data
   }
   getClusterExpansionZoom = async () => 12
+  getClusterLeaves = async (id: number, limit: number, offset: number) =>
+    (fakes.leaves[id] ?? []).slice(offset, offset + limit).map((leaf) => ({ properties: { id: leaf } }))
 }
 
 export class FakeMap {
@@ -40,7 +54,13 @@ export class FakeMap {
   sources = new Map<string, FakeSource>()
   layers: Layer[] = []
   controls: unknown[] = []
+  images = new Map<string, unknown>()
+  states: Array<{ target: unknown; state: unknown }> = []
+  layout: Array<[string, string, unknown]> = []
+  filters = new Map<string, unknown>()
+  resolver: ((id: string) => unknown) | undefined
   calls: Array<[string, ...unknown[]]> = []
+  canvas = { clientWidth: 1000, clientHeight: 600, style: {} as Record<string, string> }
   removed = false
   zoom = 8
   constructor(public options: Record<string, unknown>) {
@@ -52,11 +72,24 @@ export class FakeMap {
     this.handlers.set(name, [...(this.handlers.get(name) ?? []), handler])
     return this
   }
+  off(name: string, handler: Handler) {
+    this.handlers.set(name, (this.handlers.get(name) ?? []).filter((item) => item !== handler))
+    return this
+  }
   fire(name: string, event?: unknown) {
     for (const handler of this.handlers.get(name) ?? []) handler(event)
   }
   addControl(control: unknown) {
     this.controls.push(control)
+  }
+  setMissingStyleImageResolver(resolver: (id: string) => unknown) {
+    this.resolver = resolver
+  }
+  hasImage(id: string) {
+    return this.images.has(id)
+  }
+  addImage(id: string, image: unknown) {
+    this.images.set(id, image)
   }
   addSource(id: string, spec: Record<string, unknown>) {
     this.sources.set(id, new FakeSource(spec))
@@ -76,17 +109,34 @@ export class FakeMap {
   removeLayer(id: string) {
     this.layers = this.layers.filter((layer) => layer.id !== id)
   }
-  queryRenderedFeatures() {
-    return fakes.rendered
+  setLayoutProperty(id: string, name: string, value: unknown) {
+    this.layout.push([id, name, value])
+  }
+  setPaintProperty() {}
+  setFilter(id: string, filter: unknown) {
+    this.filters.set(id, filter)
+  }
+  setFeatureState(target: unknown, state: unknown) {
+    this.states.push({ target, state })
+  }
+  queryRenderedFeatures(first?: unknown, second?: { layers?: string[] }) {
+    const layers = (Array.isArray(first) ? second : (first as { layers?: string[] } | undefined))?.layers
+    return fakes.rendered.filter((feature) => !layers || !feature.layer || layers.includes(feature.layer))
+  }
+  project() {
+    return { x: 100, y: 100 }
   }
   getZoom() {
     return this.zoom
+  }
+  getCenter() {
+    return { lng: 11, lat: 46.5 }
   }
   getBounds() {
     return { getWest: () => 10, getSouth: () => 46, getEast: () => 12, getNorth: () => 47 }
   }
   getCanvas() {
-    return document.createElement('canvas')
+    return this.canvas
   }
   setStyle(style: string) {
     this.calls.push(['setStyle', style])
@@ -110,7 +160,7 @@ export class FakeMap {
 
 export class FakeMarker {
   lngLat: [number, number] | undefined
-  removed = false
+  removed = true
   constructor(public options: { element: HTMLElement; anchor?: string }) {
     fakes.markers.push(this)
   }
@@ -119,6 +169,7 @@ export class FakeMarker {
     return this
   }
   addTo() {
+    this.removed = false
     document.body.appendChild(this.options.element)
     return this
   }

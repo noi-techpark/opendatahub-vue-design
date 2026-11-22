@@ -90,7 +90,7 @@ describe('MapAreaFilter', () => {
 
   it('works without points and shows given points display-only', async () => {
     const { map } = await mountFilter({ points: [{ id: 'a', lng: 11.2, lat: 46.2, label: 'A' }] })
-    expect(map.getSource('points')).toBeDefined()
+    expect(map.getSource('mapview-points')).toBeDefined()
     expect(document.body.querySelector('button[aria-label="A"]')).toBeNull()
   })
 

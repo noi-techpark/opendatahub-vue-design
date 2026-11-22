@@ -2,7 +2,7 @@
 //
 // SPDX-License-Identifier: AGPL-3.0-or-later
 
-import type { MapPoint } from '../../components/maps/MapView/MapView.vue'
+import type { MapKinds, MapPoint, MapShape } from '../../components/maps/MapView/MapView.vue'
 
 // Parking places around South Tyrol with approximate coordinates, shared by the map stories.
 export const parkingPoints: MapPoint[] = [
@@ -20,19 +20,61 @@ export const parkingPoints: MapPoint[] = [
   { id: 'si-centro', lng: 10.774, lat: 46.628, label: 'Parking Silandro', initial: 'P', kind: 'parking' },
 ]
 
-/** `count` places scattered around South Tyrol, the same on every call, for the clustering stories. */
+/** Colours and names for the kinds of the sample data, from the map kind tokens. */
+export const sampleKinds: MapKinds = {
+  parking: { color: 'map-kind-1', label: 'Car park' },
+  'park-and-ride': { color: 'map-kind-2', label: 'Park and ride' },
+  sensors: { color: 'map-kind-3', label: 'Sensors' },
+  charging: { color: 'map-kind-4', label: 'Charging station' },
+  bike: { color: 'map-kind-5', label: 'Bike rental' },
+  trail: { color: 'map-kind-6', label: 'Trail' },
+  zone: { color: 'map-kind-7', label: 'Zone' },
+}
+
+const kinds = [
+  { kind: 'parking', initial: 'P', name: 'Parking' },
+  { kind: 'sensors', initial: 'S', name: 'Sensors' },
+  { kind: 'charging', initial: 'E', name: 'Charging station' },
+  { kind: 'bike', initial: 'B', name: 'Bike rental' },
+]
+
+/** `count` places of four kinds scattered around South Tyrol, the same on every call, for the clustering stories. */
 export function scatteredPoints(count: number): MapPoint[] {
   let seed = 7
   const next = () => {
     seed = (seed * 16807) % 2147483647
     return seed / 2147483647
   }
-  return Array.from({ length: count }, (_, index) => ({
-    id: `p${index}`,
-    lng: 10.6 + next() * 1.6,
-    lat: 46.35 + next() * 0.65,
-    label: `Parking ${index + 1}`,
-    initial: 'P',
-    kind: 'parking',
-  }))
+  return Array.from({ length: count }, (_, index) => {
+    const { kind, initial, name } = kinds[Math.floor(next() * kinds.length)]!
+    return { id: `p${index}`, lng: 10.6 + next() * 1.6, lat: 46.35 + next() * 0.65, label: `${name} ${index + 1}`, initial, kind }
+  })
 }
+
+/** A trail and two areas around Bolzano and Brunico, for the geometry story. */
+export const sampleShapes: MapShape[] = [
+  {
+    id: 'trail-schlern',
+    label: 'Schlern circuit',
+    kind: 'trail',
+    geometry: { type: 'LineString', coordinates: [[11.55, 46.51], [11.58, 46.53], [11.62, 46.52], [11.66, 46.54], [11.7, 46.52], [11.74, 46.5]] },
+  },
+  {
+    id: 'zone-bolzano',
+    label: 'Bolzano low emission zone',
+    kind: 'zone',
+    geometry: { type: 'Polygon', coordinates: [[[11.32, 46.48], [11.39, 46.47], [11.41, 46.51], [11.35, 46.53], [11.31, 46.51], [11.32, 46.48]]] },
+  },
+  {
+    id: 'zone-brunico',
+    label: 'Brunico pedestrian areas',
+    kind: 'zone',
+    geometry: {
+      type: 'MultiPolygon',
+      coordinates: [
+        [[[11.92, 46.79], [11.95, 46.79], [11.95, 46.81], [11.92, 46.81], [11.92, 46.79]]],
+        [[[11.96, 46.8], [11.98, 46.8], [11.98, 46.815], [11.96, 46.815], [11.96, 46.8]]],
+      ],
+    },
+  },
+]

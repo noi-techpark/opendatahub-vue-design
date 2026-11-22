@@ -15,3 +15,13 @@ export function tokenHex(name: string, from?: Element): `#${string}` {
     .map((channel) => Math.round(channel).toString(16).padStart(2, '0'))
     .join('')}`
 }
+
+/** `rgb(r, g, b)` of a colour token, the form MapLibre paint properties and canvas fills both take. */
+export function tokenCss(name: string, from?: Element): string {
+  return `rgb(${tokenChannels(name, from).join(', ')})`
+}
+
+/** Whether the token is defined where `from` sits; a missing one reads as black in `tokenChannels`. */
+export function tokenExists(name: string, from: Element = document.documentElement): boolean {
+  return getComputedStyle(from).getPropertyValue(`--color-${name}`).trim() !== ''
+}

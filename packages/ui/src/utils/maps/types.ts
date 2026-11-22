@@ -27,3 +27,16 @@ export interface PolygonGeometry {
 export type MapGeometry = PointGeometry | LineStringGeometry | PolygonGeometry
 
 export type GeometryKind = MapGeometry['type']
+
+export interface MultiLineStringGeometry {
+  type: 'MultiLineString'
+  coordinates: Position[][]
+}
+
+export interface MultiPolygonGeometry {
+  type: 'MultiPolygon'
+  coordinates: Position[][][]
+}
+
+/** The line and area geometries `MapView` draws as shapes; structurally GeoJSON geometries. */
+export type MapShapeGeometry = LineStringGeometry | PolygonGeometry | MultiLineStringGeometry | MultiPolygonGeometry

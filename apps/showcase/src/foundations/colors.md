@@ -54,3 +54,18 @@ than as a rainbow.
 - Canvas drawing cannot read Tailwind classes, so `TimeSeriesChart` reads the variables from the DOM
   when it mounts. Use `bg-chart-3` or `rgb(var(--color-chart-3))` anywhere else, for example a legend
   swatch in your own markup.
+
+## Map kinds
+
+`MapView` colours a pin's disc by the `kind` of its place, with the databrowser's hash of the kind as
+the default. A page that knows its kinds names a colour for each in the `kinds` prop; `--color-map-kind-1`
+to `--color-map-kind-8` are the slots to name (`kinds: { parking: { color: 'map-kind-1' } }`).
+
+- Every slot has the same lightness: at least 3:1 against the pin's white body, as WCAG asks of a
+  graphical object, and about 5:1 against the ink letter in the disc. A slot can therefore not be told
+  apart from another by lightness; the hues are at least 30 degrees apart, and the letter in the disc
+  and the legend are the second cue.
+- The slots are ordered so that the first few are the most different from each other; use them in order.
+- `map-pin` (the neutral disc of a place without a kind, and of clusters) and `map-pin-dimmed` (the grey
+  of pins outside the selected kind) are pale on purpose and are not meant to be told apart from white by
+  colour alone: a cluster says its count and a dimmed pin keeps its letter.

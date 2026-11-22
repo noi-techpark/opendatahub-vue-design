@@ -2,7 +2,7 @@
 //
 // SPDX-License-Identifier: AGPL-3.0-or-later
 
-import type { Bbox, MapGeometry, PolygonGeometry, Position } from './types'
+import type { Bbox, MapGeometry, MapShapeGeometry, PolygonGeometry, Position } from './types'
 
 export function bboxOfPositions(positions: Position[]): Bbox | undefined {
   if (!positions.length) return undefined
@@ -20,6 +20,21 @@ export function positionsOf(geometry: MapGeometry): Position[] {
   if (geometry.type === 'Point') return [geometry.coordinates]
   if (geometry.type === 'LineString') return geometry.coordinates
   return geometry.coordinates.flat()
+}
+
+/** Every position of a geometry of any nesting depth, in order. */
+export function flattenPositions(coordinates: unknown): Position[] {
+  if (!Array.isArray(coordinates)) return []
+  if (typeof coordinates[0] === 'number') return [coordinates as Position]
+  return coordinates.flatMap(flattenPositions)
+}
+
+export function bboxOfShape(geometry: MapShapeGeometry): Bbox {
+  return bboxOfPositions(flattenPositions(geometry.coordinates))!
+}
+
+export function centerOfBbox([west, south, east, north]: Bbox): Position {
+  return [(west + east) / 2, (south + north) / 2]
 }
 
 export function bboxOfGeometry(geometry: MapGeometry): Bbox {
