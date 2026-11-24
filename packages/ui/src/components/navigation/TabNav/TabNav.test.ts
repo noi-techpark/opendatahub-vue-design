@@ -34,4 +34,11 @@ describe('TabNav', () => {
     const wrapper = mount(TabNav, { props: { items, label: 'Sections' } })
     expect(wrapper.get('ul').classes()).toContain('overflow-x-auto')
   })
+
+  it('pads the label equally above and below, so the underline does not push it off centre', () => {
+    const wrapper = mount(TabNav, { props: { items, label: 'Sections' } })
+    const classes = wrapper.get('a').classes()
+    expect(classes).toContain('py-2')
+    expect(classes.some((c) => /^p[tb]-/.test(c))).toBe(false)
+  })
 })

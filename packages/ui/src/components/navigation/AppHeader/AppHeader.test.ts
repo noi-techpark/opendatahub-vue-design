@@ -83,3 +83,30 @@ describe('AppHeader frame', () => {
     expect(inner).toContain('lg:px-10')
   })
 })
+
+describe('AppHeader navigation items', () => {
+  const navItems = [
+    { label: 'Datasets', href: '/datasets', current: true },
+    { label: 'About', href: '/about' },
+  ]
+
+  it('stretches the links over the bar, so the label is centred and the underline takes no room from it', () => {
+    const wrapper = mount(AppHeader, { props: { productName: 'Data / Platform', navItems } })
+    const nav = wrapper.get('nav')
+    expect(nav.classes()).toContain('self-stretch')
+    const link = nav.get('a[href="/datasets"]')
+    expect(link.classes()).toContain('items-center')
+    expect(link.classes()).toContain('after:absolute')
+    expect(link.classes()).toContain('after:bottom-0')
+    expect(link.classes().some((c) => /^(p[tby]|border-b)/.test(c))).toBe(false)
+  })
+
+  it('marks the current page with the accent underline and gives the others a hover underline', () => {
+    const wrapper = mount(AppHeader, { props: { productName: 'Data / Platform', navItems } })
+    const nav = wrapper.get('nav')
+    const current = nav.get('a[href="/datasets"]')
+    expect(current.attributes('aria-current')).toBe('page')
+    expect(current.classes()).toContain('after:bg-accent')
+    expect(nav.get('a[href="/about"]').classes()).toContain('hover:after:bg-line-strong')
+  })
+})

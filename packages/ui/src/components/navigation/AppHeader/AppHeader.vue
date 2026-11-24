@@ -10,7 +10,7 @@ import { PopoverContent, PopoverPortal, PopoverRoot, PopoverTrigger } from 'reka
 import { computed, ref } from 'vue'
 import type { Component } from 'vue'
 import logoSrc from '../../../assets/odh-logo.svg'
-import { containerPadding, focusRing, touchTarget } from '../../../utils/classes'
+import { containerPadding, focusRing } from '../../../utils/classes'
 import { useLinkComponent } from '../../../utils/link'
 import Avatar from '../../data-display/Avatar/Avatar.vue'
 import Drawer from '../../overlays/Drawer/Drawer.vue'
@@ -94,6 +94,11 @@ defineSlots<{
   environment?: () => unknown
 }>()
 
+// The link is as tall as the bar, so the label is centred in it and the underline, drawn on the
+// bar's bottom edge, takes no room from the label. The ring is inset for the same reason.
+const navLinkBase =
+  "relative flex items-center px-1.5 text-body-lg text-ink after:absolute after:inset-x-1.5 after:bottom-0 after:h-0.5 after:content-[''] focus-visible:outline focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-focus"
+
 const injectedLink = useLinkComponent()
 const routedLink = computed(() => props.linkAs ?? injectedLink ?? 'a')
 const menuOpen = ref(false)
@@ -134,21 +139,20 @@ function linkAttrs(item: NavItem) {
       <nav
         v-if="navItems.length"
         :aria-label="navLabel"
-        class="ml-6 hidden md:block"
+        class="ml-6 hidden self-stretch md:flex"
       >
-        <ul class="flex items-center gap-5">
+        <ul class="flex gap-3">
           <li
             v-for="item in navItems"
             :key="item.label"
+            class="flex"
           >
             <component
               :is="item.to !== undefined ? routedLink : SmartLink"
               v-bind="linkAttrs(item)"
               :class="[
-                'inline-block border-b-2 pb-1.5 text-body-lg text-ink',
-                item.current ? 'border-accent font-bold' : 'border-transparent hover:border-line-strong',
-                focusRing,
-                touchTarget,
+                navLinkBase,
+                item.current ? 'font-bold after:bg-accent' : 'hover:after:bg-line-strong',
               ]"
             >
               {{ item.label }}

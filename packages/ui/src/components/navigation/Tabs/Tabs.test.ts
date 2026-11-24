@@ -40,4 +40,14 @@ describe('Tabs', () => {
     const wrapper = mount(Tabs, { props: { tabs, label: 'Bookmarks', modelValue: 'datasets' } })
     expect(wrapper.findAll('[role="tab"]')[0]!.text()).toBe('Datasets 47')
   })
+
+  it('pads the label equally above and below, so the underline does not push it off centre', () => {
+    const wrapper = mount(Tabs, {
+      props: { tabs, label: 'Bookmarks', modelValue: 'datasets' },
+      slots: { datasets: '<p>A</p>', views: '<p>B</p>' },
+    })
+    const classes = wrapper.get('[role="tab"]').classes()
+    expect(classes).toContain('py-2')
+    expect(classes.some((c) => /^p[tb]-/.test(c))).toBe(false)
+  })
 })

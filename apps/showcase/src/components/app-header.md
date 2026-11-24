@@ -19,7 +19,7 @@ SPDX-License-Identifier: CC0-1.0
 
 ## Responsive
 
-Below `md` the `navItems` are not in the bar: they move into the menu drawer, opened by the menu button. From `md` they sit inline next to the wordmark.
+Below `md` the `navItems` are not in the bar: they move into the menu drawer, opened by the menu button. From `md` they sit inline next to the wordmark; each link is as tall as the bar, so its label is centred in it, and the underline of the current or hovered item is drawn on the bar's bottom edge without taking room from the label.
 
 From `lg` the `actions` slot (`placement="bar"`) also joins the bar, a divider appears and the menu button is hidden. Between `md` and `lg` the menu button still opens the drawer, which then holds only the `actions` (`placement="menu"`).
 

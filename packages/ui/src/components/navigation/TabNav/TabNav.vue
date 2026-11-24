@@ -52,7 +52,7 @@ onMounted(() => {
           :href="item.href"
           :aria-current="item.current ? 'page' : undefined"
           :class="[
-            '-mb-px inline-flex min-h-touch items-center gap-1.5 whitespace-nowrap border-b-2 pb-3 pt-1 text-ui font-semibold',
+            '-mb-px inline-flex min-h-touch items-center gap-1.5 whitespace-nowrap border-b-2 py-2 text-ui font-semibold',
             item.current
               ? 'border-accent text-ink'
               : 'border-transparent text-ink-muted hover:text-ink',

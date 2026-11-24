@@ -47,7 +47,7 @@ defineSlots<{
         :key="tab.value"
         :value="tab.value"
         :class="[
-          '-mb-px inline-flex min-h-touch shrink-0 items-center gap-1.5 border-b-2 border-transparent pb-3 pt-1 text-ui text-ink-muted hover:text-ink data-[state=active]:border-accent data-[state=active]:font-bold data-[state=active]:text-ink',
+          '-mb-px inline-flex min-h-touch shrink-0 items-center gap-1.5 border-b-2 border-transparent py-2 text-ui text-ink-muted hover:text-ink data-[state=active]:border-accent data-[state=active]:font-bold data-[state=active]:text-ink',
           focusRing,
         ]"
       >

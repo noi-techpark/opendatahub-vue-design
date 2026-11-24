@@ -73,7 +73,7 @@ function lines(code: string) {
           :key="tab.value"
           :value="tab.value"
           :class="[
-            '-mb-px inline-flex min-h-touch items-center whitespace-nowrap border-b-2 border-transparent pb-2.5 pt-2 text-ui text-ink-muted hover:text-ink data-[state=active]:border-accent data-[state=active]:font-bold data-[state=active]:text-ink',
+            '-mb-px inline-flex min-h-touch items-center whitespace-nowrap border-b-2 border-transparent py-2 text-ui text-ink-muted hover:text-ink data-[state=active]:border-accent data-[state=active]:font-bold data-[state=active]:text-ink',
             focusRing,
           ]"
         >
