@@ -15,6 +15,7 @@ import {
   DropdownMenuTrigger,
 } from 'reka-ui'
 import { focusRing, touchTarget } from '../../../utils/classes'
+import SmartLink from '../SmartLink/SmartLink.vue'
 
 export interface ActionMenuItem {
   /** Identifier passed to `select` when the item is picked; also the list key, so it must be unique. */
@@ -27,6 +28,8 @@ export interface ActionMenuItem {
   disabled?: boolean
   /** Draws a separator above the item. */
   separated?: boolean
+  /** Renders the item as a link to this URL, so it can be opened in a new tab; `select` still fires. Ignored while `disabled`. */
+  href?: string
 }
 
 withDefaults(
@@ -45,6 +48,17 @@ const emit = defineEmits<{
   /** Fires when the user picks an enabled item; payload is that item's `value`, and the menu then closes. */
   select: [value: string]
 }>()
+
+function isLink(item: ActionMenuItem): item is ActionMenuItem & { href: string } {
+  return item.href !== undefined && !item.disabled
+}
+
+function itemClasses(item: ActionMenuItem) {
+  return [
+    'flex min-h-9 cursor-pointer select-none items-center rounded-inner px-3 outline-none pointer-coarse:min-h-touch data-[disabled]:pointer-events-none data-[disabled]:opacity-50 data-[highlighted]:bg-surface-muted',
+    item.tone === 'danger' ? 'font-bold text-danger' : 'text-ink',
+  ]
+}
 </script>
 
 <template>
@@ -80,13 +94,19 @@ const emit = defineEmits<{
           />
           <DropdownMenuItem
             :disabled="item.disabled"
-            :class="[
-              'flex min-h-9 cursor-pointer select-none items-center rounded-inner px-3 outline-none pointer-coarse:min-h-touch data-[disabled]:pointer-events-none data-[disabled]:opacity-50 data-[highlighted]:bg-surface-muted',
-              item.tone === 'danger' ? 'font-bold text-danger' : 'text-ink',
-            ]"
+            :as-child="isLink(item)"
+            :class="itemClasses(item)"
             @select="emit('select', item.value)"
           >
-            {{ item.label }}
+            <SmartLink
+              v-if="isLink(item)"
+              :href="item.href"
+            >
+              {{ item.label }}
+            </SmartLink>
+            <template v-else>
+              {{ item.label }}
+            </template>
           </DropdownMenuItem>
         </template>
       </DropdownMenuContent>

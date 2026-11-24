@@ -1,0 +1,65 @@
+// SPDX-FileCopyrightText: NOI Techpark <digital@noi.bz.it>
+//
+// SPDX-License-Identifier: AGPL-3.0-or-later
+
+import { flushPromises, mount } from '@vue/test-utils'
+import { describe, expect, it } from 'vitest'
+import { h } from 'vue'
+import AppShell from './AppShell.vue'
+
+const props = { productName: 'Data / Console' }
+
+describe('AppShell', () => {
+  it('has a header, a main region and a skip link to it', () => {
+    const wrapper = mount(AppShell, { props, slots: { default: 'Page' } })
+    expect(wrapper.find('header').exists()).toBe(true)
+    expect(wrapper.get('main#main').text()).toBe('Page')
+    expect(wrapper.get('a[href="#main"]').text()).toBe('Skip to content')
+  })
+
+  it('takes the skip link text and the wordmark from its props', () => {
+    const wrapper = mount(AppShell, { props: { ...props, skipLabel: 'Zum Inhalt' } })
+    expect(wrapper.get('a[href="#main"]').text()).toBe('Zum Inhalt')
+    expect(wrapper.get('header a').attributes('aria-label')).toBe('Data Console')
+  })
+
+  it('draws the environment slot beside the wordmark, inside the header', () => {
+    const wrapper = mount(AppShell, { props, slots: { environment: '<span data-testid="env">LOCAL</span>' } })
+    expect(wrapper.get('header [data-testid="env"]').text()).toBe('LOCAL')
+  })
+
+  it('draws no environment without the slot', () => {
+    expect(mount(AppShell, { props }).find('[data-testid="env"]').exists()).toBe(false)
+  })
+
+  it('renders the actions for the bar and, once opened, for the small-screen menu', async () => {
+    const placements: string[] = []
+    const wrapper = mount(AppShell, {
+      props,
+      attachTo: document.body,
+      slots: {
+        actions: (scope: { placement: string }) => {
+          placements.push(scope.placement)
+          return h('span', { 'data-testid': `action-${scope.placement}` }, 'x')
+        },
+      },
+    })
+    expect(wrapper.find('[data-testid="action-bar"]').exists()).toBe(true)
+    expect(document.body.querySelector('[data-testid="action-menu"]')).toBeNull()
+    await wrapper.get('button[aria-haspopup="dialog"]').trigger('click')
+    await flushPromises()
+    expect(document.body.querySelector('[role="dialog"] [data-testid="action-menu"]')).not.toBeNull()
+    expect(placements).toContain('menu')
+    wrapper.unmount()
+    document.body.innerHTML = ''
+  })
+
+  it('places notices between the header and the main region, and the footer after it', () => {
+    const wrapper = mount(AppShell, {
+      props,
+      slots: { notices: '<p data-testid="notice">Heads up</p>', default: 'Page', footer: '<footer data-testid="footer">Foot</footer>' },
+    })
+    const order = [...wrapper.element.children].map((child) => child.tagName + (child.getAttribute('data-testid') ?? ''))
+    expect(order).toEqual(['A', 'HEADER', 'Pnotice', 'MAIN', 'FOOTERfooter'])
+  })
+})

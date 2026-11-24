@@ -27,3 +27,13 @@ type Story = StoryObj<typeof meta>
 export const Vertical: Story = {}
 
 export const Horizontal: Story = { args: { orientation: 'horizontal' } }
+
+export const WithLinks: Story = {
+  args: {
+    items: [
+      { value: 'open', label: 'Open in the catalog', href: 'https://opendatahub.com' },
+      { value: 'docs', label: 'Documentation', href: 'https://docs.opendatahub.com' },
+      { value: 'remove', label: 'Remove', tone: 'danger', separated: true },
+    ],
+  },
+}

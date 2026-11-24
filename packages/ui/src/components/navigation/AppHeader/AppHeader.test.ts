@@ -32,6 +32,17 @@ describe('AppHeader signed-in state', () => {
     expect(bell.attributes('aria-haspopup')).toBe('dialog')
   })
 
+  it('draws the environment beside the wordmark and outside its link', () => {
+    const wrapper = mount(AppHeader, {
+      props: { productName: 'Data / Platform', homeHref: '/' },
+      slots: { environment: '<span data-testid="env">TEST</span>' },
+    })
+    const wordmark = wrapper.get('a[aria-label="Data Platform"]')
+    const env = wrapper.get('[data-testid="env"]')
+    expect(wordmark.element.contains(env.element)).toBe(false)
+    expect(wordmark.element.nextElementSibling).toBe(env.element)
+  })
+
   it('omits the badge at zero', () => {
     const wrapper = mount(AppHeader, {
       props: { productName: 'Data / Platform', user, notificationCount: 0 },

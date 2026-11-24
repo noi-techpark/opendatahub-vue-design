@@ -68,6 +68,7 @@ module.exports = {
           soft: token('warning-soft'),
           dot: token('warning-dot'),
         },
+        environment: { DEFAULT: token('environment'), on: token('on-environment') },
         danger: { DEFAULT: token('danger'), soft: token('danger-soft') },
         focus: token('focus'),
         map: {

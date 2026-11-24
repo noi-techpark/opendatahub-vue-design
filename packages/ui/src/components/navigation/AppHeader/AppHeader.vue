@@ -90,6 +90,8 @@ defineSlots<{
   }) => unknown
   /** Content of the popover opened by the bell; the bell is drawn only when it is provided. */
   notifications?: () => unknown
+  /** Beside the wordmark, outside its link: the environment tag of a non-production deployment. */
+  environment?: () => unknown
 }>()
 
 const injectedLink = useLinkComponent()
@@ -127,6 +129,7 @@ function linkAttrs(item: NavItem) {
           aria-hidden="true"
         >{{ line }}</span>
       </component>
+      <slot name="environment" />
 
       <nav
         v-if="navItems.length"

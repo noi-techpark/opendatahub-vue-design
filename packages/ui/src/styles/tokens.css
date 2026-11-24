@@ -30,6 +30,9 @@
   --color-warning: 107 74 0;
   --color-warning-soft: 251 236 200;
   --color-warning-dot: 138 90 0;
+  /* The environment tag (TEST, LOCAL) next to the wordmark, as the databrowser draws it (Tailwind yellow-400, as sRGB). */
+  --color-environment: 253 199 0;
+  --color-on-environment: 0 0 0;
   --color-danger: 209 41 83;
   --color-danger-soft: 250 241 243;
 
