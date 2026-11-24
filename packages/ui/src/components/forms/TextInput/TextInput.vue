@@ -36,7 +36,9 @@ const attrs = useAttrs()
 
 // `FormField` hands its id through the slot; the label's `for` has to follow it.
 const inputId = computed(() => (typeof attrs.id === 'string' ? attrs.id : ownId))
-const ariaInvalid = computed(() => (props.invalid || attrs['aria-invalid'] ? true : undefined))
+// A `FormField` error flags the input through `aria-invalid`, which must draw the same border as `invalid`.
+const isInvalid = computed(() => props.invalid || attrs['aria-invalid'] === true || attrs['aria-invalid'] === 'true')
+const ariaInvalid = computed(() => (isInvalid.value ? true : undefined))
 </script>
 
 <template>
@@ -65,9 +67,9 @@ const ariaInvalid = computed(() => (props.invalid || attrs['aria-invalid'] ? tru
         :aria-invalid="ariaInvalid"
         :class="[
           'block w-full rounded-control border bg-surface text-ink placeholder:text-ink-subtle pointer-coarse:min-h-touch',
-          'disabled:cursor-not-allowed disabled:bg-surface-muted disabled:text-ink-subtle',
-          invalid ? 'border-danger' : 'border-line',
-          size === 'lg' ? 'h-[46px] text-ui' : 'h-9 text-body',
+          'disabled:cursor-not-allowed disabled:bg-surface-muted disabled:text-ink-subtle read-only:bg-surface-muted',
+          isInvalid ? 'border-danger' : 'border-line',
+          size === 'lg' ? 'h-[46px] text-ui' : 'h-10 text-body',
           $slots.leading ? (size === 'lg' ? 'pl-11 pr-3' : 'pl-[34px] pr-2.5') : size === 'lg' ? 'px-3.5' : 'px-2.5',
           focusRing,
         ]"

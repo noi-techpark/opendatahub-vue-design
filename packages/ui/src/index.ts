@@ -162,3 +162,5 @@ export type { DateRangePreset, DateRangeValue } from './components/forms/DateRan
 export { container, containerPadding, focusRing, touchTarget } from './utils/classes'
 export { isExternalHref, provideLinkComponent, useLinkComponent } from './utils/link'
 export { useMediaQuery } from './utils/useMediaQuery'
+export { default as Textarea } from './components/forms/Textarea/Textarea.vue'
+export { default as Radio } from './components/forms/Radio/Radio.vue'

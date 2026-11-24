@@ -45,3 +45,16 @@ export const WithPrefix: Story = {
     template: '<Select v-bind="args" v-model="value" />',
   }),
 }
+
+export const States: Story = {
+  render: () => ({
+    components: { Select },
+    setup: () => ({ options: sortOptions, value: ref('recent') }),
+    template: `
+      <div class="flex w-[252px] flex-col gap-3">
+        <Select v-model="value" label="Default" :options="options" block />
+        <Select v-model="value" label="Invalid" :options="options" invalid block />
+        <Select v-model="value" label="Disabled" :options="options" disabled block />
+      </div>`,
+  }),
+}

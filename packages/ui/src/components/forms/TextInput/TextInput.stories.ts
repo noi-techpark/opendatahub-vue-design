@@ -5,6 +5,8 @@
 import { Search } from '@lucide/vue'
 import type { Meta, StoryObj } from '@storybook/vue3-vite'
 import { ref } from 'vue'
+import Button from '../../actions/Button/Button.vue'
+import Select from '../Select/Select.vue'
 import TextInput from './TextInput.vue'
 
 const meta = {
@@ -60,6 +62,27 @@ export const States: Story = {
         <TextInput size="lg" model-value="anna.bauer@example.com" aria-label="Filled" />
         <TextInput size="lg" model-value="not-an-email" invalid aria-label="Invalid" />
         <TextInput size="lg" model-value="Disabled" disabled aria-label="Disabled" />
+        <TextInput size="lg" model-value="Read only" readonly aria-label="Read only" />
+      </div>`,
+  }),
+}
+
+export const BesideSelectAndButton: Story = {
+  render: () => ({
+    components: { TextInput, Select, Button },
+    setup: () => ({
+      value: ref(''),
+      role: ref('consumer'),
+      roles: [
+        { value: 'consumer', label: 'Data consumer' },
+        { value: 'provider', label: 'Data provider' },
+      ],
+    }),
+    template: `
+      <div class="flex items-center gap-3">
+        <div class="w-56"><TextInput v-model="value" aria-label="Name" placeholder="Name" /></div>
+        <Select v-model="role" label="Role" :options="roles" />
+        <Button variant="secondary">Save</Button>
       </div>`,
   }),
 }

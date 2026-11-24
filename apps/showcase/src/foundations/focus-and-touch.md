@@ -39,3 +39,12 @@ The dashed square marks the hit area a finger gets on a touch screen; on a mouse
 <!-- story TouchTarget -->
 
 `min-h-touch` and `min-w-touch` (44px) are also available for controls that should always be that large.
+
+## Control heights
+
+Text inputs, selects and buttons share two heights so they line up
+in a form row: medium is 40px and large is 46px (search bars, sign-in forms). Chips, segmented
+controls and the small and extra-small buttons are denser on purpose and are not meant to sit beside
+fields.
+
+<!-- story ControlHeights -->

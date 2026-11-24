@@ -17,7 +17,7 @@ export interface SelectOption {
   disabled?: boolean
 }
 
-withDefaults(
+const props = withDefaults(
   defineProps<{
     /** Accessible name, rendered as a screen-reader-only label; use `FormField` when a visible one is needed. */
     label: string
@@ -29,6 +29,8 @@ withDefaults(
     size?: 'md' | 'lg'
     /** Stretches the control to the full width of its container instead of fitting its content. */
     block?: boolean
+    /** Draws the error border and sets `aria-invalid`; pair it with a `FormField` error message. */
+    invalid?: boolean
   }>(),
   { size: 'md' },
 )
@@ -41,12 +43,16 @@ const attrs = useAttrs()
 const generatedId = useId()
 // A FormField hands its id down so its visible label targets the select.
 const id = computed(() => (typeof attrs.id === 'string' ? attrs.id : generatedId))
+// A `FormField` error flags the select through `aria-invalid`, which must draw the same border as `invalid`.
+const isInvalid = computed(() => props.invalid || attrs['aria-invalid'] === true || attrs['aria-invalid'] === 'true')
 </script>
 
 <template>
   <div
     :class="[
-      'relative items-center rounded-control border border-line bg-surface text-ink pointer-coarse:min-h-touch',
+      'relative items-center rounded-control border bg-surface text-ink pointer-coarse:min-h-touch',
+      'has-[:disabled]:cursor-not-allowed has-[:disabled]:bg-surface-muted has-[:disabled]:text-ink-subtle',
+      isInvalid ? 'border-danger' : 'border-line',
       'has-[:focus-visible]:outline has-[:focus-visible]:outline-2 has-[:focus-visible]:outline-offset-2 has-[:focus-visible]:outline-focus',
       size === 'lg' ? 'h-[46px] px-4 text-ui' : 'h-10 px-3 text-body',
       block ? 'flex w-full' : 'inline-flex',
@@ -65,7 +71,8 @@ const id = computed(() => (typeof attrs.id === 'string' ? attrs.id : generatedId
       :id="id"
       v-model="model"
       v-bind="$attrs"
-      class="h-full min-w-0 flex-1 cursor-pointer appearance-none truncate bg-transparent pr-6 outline-none"
+      :aria-invalid="isInvalid ? true : undefined"
+      class="odh-select h-full min-w-0 flex-1 cursor-pointer appearance-none truncate bg-transparent pr-6 outline-none disabled:cursor-not-allowed"
     >
       <option
         v-for="option in options"

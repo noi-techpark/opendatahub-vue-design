@@ -52,7 +52,7 @@ const descriptionId = useId()
     >
     <span
       :class="[
-        'mt-px flex size-4 shrink-0 items-center justify-center rounded-inner border-1.5 transition-colors',
+        'mt-0.5 flex size-4 shrink-0 items-center justify-center rounded-inner border-1.5 transition-colors',
         'peer-focus-visible:outline peer-focus-visible:outline-2 peer-focus-visible:outline-offset-2 peer-focus-visible:outline-focus',
         model ? 'border-ink bg-ink text-primary-on' : 'border-ink-subtle bg-surface',
       ]"

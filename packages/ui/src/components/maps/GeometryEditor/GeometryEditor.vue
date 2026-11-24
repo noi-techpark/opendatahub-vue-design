@@ -7,7 +7,6 @@ SPDX-License-Identifier: AGPL-3.0-or-later
 <script setup lang="ts">
 import { computed, onBeforeUnmount, ref, shallowRef, watch } from 'vue'
 import type { Map as MapLibreMap } from 'maplibre-gl'
-import { focusRing } from '../../../utils/classes'
 import { useMediaQuery } from '../../../utils/useMediaQuery'
 import { bboxOfGeometry } from '../../../utils/maps/geo'
 import { createDrawing } from '../../../utils/maps/drawing'
@@ -17,6 +16,7 @@ import { parseWkt, toWkt } from '../../../utils/maps/wkt'
 import type { WktErrorCode } from '../../../utils/maps/wkt'
 import Button from '../../actions/Button/Button.vue'
 import FormField from '../../forms/FormField/FormField.vue'
+import Textarea from '../../forms/Textarea/Textarea.vue'
 import MapView from '../MapView/MapView.vue'
 
 export type GeometryEditorError = WktErrorCode | 'wrongType'
@@ -246,18 +246,14 @@ onBeforeUnmount(() => {
       :error="errorMessage"
     >
       <template #default="field">
-        <textarea
+        <Textarea
           v-bind="field"
           v-model="model"
-          rows="3"
+          :rows="3"
+          mono
           spellcheck="false"
           autocomplete="off"
           :readonly="readonly"
-          :class="[
-            'block w-full rounded-control border bg-surface px-2.5 py-2 font-mono text-body text-ink',
-            errorMessage ? 'border-danger' : 'border-line',
-            focusRing,
-          ]"
         />
       </template>
     </FormField>

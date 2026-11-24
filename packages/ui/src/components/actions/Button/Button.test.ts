@@ -35,4 +35,9 @@ describe('Button', () => {
     expect(wrapper.element.tagName).toBe('BUTTON')
     expect(wrapper.attributes('disabled')).toBeDefined()
   })
+
+  it('matches the height of a text input and a select at each size', () => {
+    expect(mount(Button).classes()).toContain('h-10')
+    expect(mount(Button, { props: { size: 'lg' } }).classes()).toContain('h-[46px]')
+  })
 })

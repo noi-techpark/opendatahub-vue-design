@@ -51,4 +51,22 @@ describe('TextInput', () => {
     expect(input.attributes('id')).toBe('x')
     expect(wrapper.get('label').attributes('for')).toBe('x')
   })
+
+  it('draws the error border for the aria-invalid a FormField hands down', () => {
+    const wrapper = mount(TextInput, { attrs: { 'aria-invalid': true } })
+    expect(wrapper.get('input').classes()).toContain('border-danger')
+    expect(wrapper.get('input').attributes('aria-invalid')).toBe('true')
+  })
+
+  it('is as tall as a Select and a Button of the same size', async () => {
+    const wrapper = mount(TextInput, { props: { modelValue: '' } })
+    expect(wrapper.get('input').classes()).toContain('h-10')
+    await wrapper.setProps({ size: 'lg' })
+    expect(wrapper.get('input').classes()).toContain('h-[46px]')
+  })
+
+  it('shades a read-only input like a disabled one', () => {
+    const wrapper = mount(TextInput, { attrs: { readonly: true } })
+    expect(wrapper.get('input').classes()).toContain('read-only:bg-surface-muted')
+  })
 })
