@@ -52,6 +52,12 @@ const props = withDefaults(
     skipLabel?: string
     /** Prefix of the avatar link's accessible name; pass a translation. */
     accountLabel?: string
+    /** Text of the sign-out entry; giving it turns the avatar into a menu with the profile link and this entry. Pass a translation. */
+    signOutLabel?: string
+    /** Text of the profile entry in the avatar menu; pass a translation. */
+    profileLabel?: string
+    /** Accessible name of the close icon of the two drawers, the header menu and the sidebar; pass a translation. */
+    closeLabel?: string
     /** Accessible name of the header bell; pass a translation. */
     notificationsLabel?: string
     /** Word after the count in the bell's accessible name; pass a translation. */
@@ -70,8 +76,14 @@ const props = withDefaults(
     menuLabel: 'Menu',
     sidebarLabel: 'Account',
     skipLabel: 'Skip to content',
+    closeLabel: 'Close',
   },
 )
+
+defineEmits<{
+  /** Fires when the person picks the sign-out entry of the avatar menu; the menu exists only with `signOutLabel`. */
+  signOut: []
+}>()
 
 defineSlots<{
   /** Beside the wordmark: the tag of a non-production environment, usually an `EnvironmentTag`. */
@@ -121,6 +133,10 @@ function closeOnNavigate(event: MouseEvent) {
       :account-to="accountTo"
       :logo-alt="logoAlt"
       :account-label="accountLabel"
+      :sign-out-label="signOutLabel"
+      :profile-label="profileLabel"
+      :close-label="closeLabel"
+      @sign-out="$emit('signOut')"
       :notifications-label="notificationsLabel"
       :unread-label="unreadLabel"
     >
@@ -207,6 +223,7 @@ function closeOnNavigate(event: MouseEvent) {
         v-if="!isDesktop"
         v-model:open="drawerOpen"
         :title="sidebarLabel"
+        :close-label="closeLabel"
         side="left"
       >
         <div @click="closeOnNavigate">

@@ -6,7 +6,19 @@ SPDX-License-Identifier: AGPL-3.0-or-later
 
 <script setup lang="ts">
 import { Bell, Menu } from '@lucide/vue'
-import { PopoverContent, PopoverPortal, PopoverRoot, PopoverTrigger } from 'reka-ui'
+import {
+  DropdownMenuContent,
+  DropdownMenuItem,
+  DropdownMenuLabel,
+  DropdownMenuPortal,
+  DropdownMenuRoot,
+  DropdownMenuSeparator,
+  DropdownMenuTrigger,
+  PopoverContent,
+  PopoverPortal,
+  PopoverRoot,
+  PopoverTrigger,
+} from 'reka-ui'
 import { computed, ref } from 'vue'
 import type { Component } from 'vue'
 import logoSrc from '../../../assets/odh-logo.svg'
@@ -67,6 +79,12 @@ const props = withDefaults(
     accountTo?: string
     /** Prefix of the avatar link's accessible name, announced as "prefix: user name"; pass a translation. */
     accountLabel?: string
+    /** Text of the sign-out entry. Giving it turns the avatar into a menu with the profile link and this entry, and enables `signOut`; without it the avatar stays a plain link. Pass a translation. */
+    signOutLabel?: string
+    /** Text of the profile entry in the avatar menu, which links to `accountHref` or `accountTo`; pass a translation. */
+    profileLabel?: string
+    /** Accessible name of the close icon of the small-screen menu drawer; pass a translation. */
+    closeLabel?: string
   }>(),
   {
     navItems: () => [],
@@ -79,6 +97,8 @@ const props = withDefaults(
     unreadLabel: 'unread',
     accountHref: '/account',
     accountLabel: 'Account',
+    profileLabel: 'Profile',
+    closeLabel: 'Close',
   },
 )
 
@@ -98,6 +118,14 @@ defineSlots<{
 // bar's bottom edge, takes no room from the label. The ring is inset for the same reason.
 const navLinkBase =
   "relative flex items-center px-1.5 text-body-lg text-ink after:absolute after:inset-x-1.5 after:bottom-0 after:h-0.5 after:content-[''] focus-visible:outline focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-focus"
+
+const emit = defineEmits<{
+  /** Fires when the person picks the sign-out entry of the avatar menu; the menu exists only with `signOutLabel`. */
+  signOut: []
+}>()
+
+const menuItemClasses =
+  'flex min-h-9 cursor-pointer select-none items-center rounded-inner px-3 text-body text-ink outline-none pointer-coarse:min-h-touch data-[highlighted]:bg-surface-muted'
 
 const injectedLink = useLinkComponent()
 const routedLink = computed(() => props.linkAs ?? injectedLink ?? 'a')
@@ -198,8 +226,50 @@ function linkAttrs(item: NavItem) {
               </PopoverContent>
             </PopoverPortal>
           </PopoverRoot>
+          <DropdownMenuRoot v-if="signOutLabel">
+            <DropdownMenuTrigger
+              :aria-label="`${accountLabel}: ${user.name}`"
+              :class="['rounded-full', focusRing]"
+            >
+              <Avatar
+                :initials="user.initials"
+                size="sm"
+              />
+            </DropdownMenuTrigger>
+            <DropdownMenuPortal>
+              <DropdownMenuContent
+                align="end"
+                :side-offset="6"
+                :collision-padding="16"
+                class="z-50 min-w-[200px] rounded-control border border-line-strong bg-surface p-1 text-body shadow-[0_6px_16px_rgb(var(--color-ink)/0.12)]"
+              >
+                <DropdownMenuLabel class="truncate px-3 py-1.5 text-body font-bold">
+                  {{ user.name }}
+                </DropdownMenuLabel>
+                <DropdownMenuSeparator class="-mx-1 my-1 h-px bg-line" />
+                <DropdownMenuItem
+                  as-child
+                  :class="menuItemClasses"
+                >
+                  <component
+                    :is="accountTo ? routedLink : SmartLink"
+                    v-bind="accountTo ? { to: accountTo } : { href: accountHref }"
+                  >
+                    {{ profileLabel }}
+                  </component>
+                </DropdownMenuItem>
+                <DropdownMenuItem
+                  :class="menuItemClasses"
+                  @select="emit('signOut')"
+                >
+                  {{ signOutLabel }}
+                </DropdownMenuItem>
+              </DropdownMenuContent>
+            </DropdownMenuPortal>
+          </DropdownMenuRoot>
           <component
             :is="accountTo ? routedLink : SmartLink"
+            v-else
             v-bind="accountTo ? { to: accountTo } : { href: accountHref }"
             :aria-label="`${accountLabel}: ${user.name}`"
             :class="['rounded-full', focusRing]"
@@ -239,6 +309,7 @@ function linkAttrs(item: NavItem) {
       <Drawer
         v-model:open="menuOpen"
         :title="menuLabel"
+        :close-label="closeLabel"
         side="right"
       >
         <nav

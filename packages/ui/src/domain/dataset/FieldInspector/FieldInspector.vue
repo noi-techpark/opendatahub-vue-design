@@ -52,11 +52,14 @@ const props = withDefaults(
     defaultOpen?: string[]
     /** Placeholder option of the add-field dropdown; pass a translation. */
     addLabel?: string
+    /** Accessible name of the add-field dropdown; pass a translation. */
+    addFieldLabel?: string
     /** Texts of the statistics line and value table; pass translations. `showAll` is the text of the button that fires `show-all`. */
     labels?: { distinct: string; null: string; total: string; value: string; count: string; percentage: string; showAll: string }
   }>(),
   {
     addLabel: 'Add field …',
+    addFieldLabel: 'Add field',
     labels: () => ({
       distinct: 'Distinct',
       null: 'Null',
@@ -102,7 +105,7 @@ const adding = computed({
       />
       <Select
         v-model="adding"
-        label="Add field"
+        :label="addFieldLabel"
         :options="addable"
       />
     </div>

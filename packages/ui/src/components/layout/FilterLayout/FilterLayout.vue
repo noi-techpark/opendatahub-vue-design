@@ -19,12 +19,14 @@ withDefaults(
     filtersLabel?: string
     /** Text of the button that closes the mobile drawer; pass a translation. */
     applyLabel?: string
+    /** Accessible name of the drawer's close icon; pass a translation. */
+    closeLabel?: string
     /** A 220px sidebar instead of 300px, for pages that carry a few filters next to wide content. */
     compact?: boolean
     /** Drops the sidebar on desktop to give the content the full width, e.g. while a preview is docked. */
     filtersHidden?: boolean
   }>(),
-  { filterCount: 0, filtersLabel: 'Filters', applyLabel: 'Show results' },
+  { filterCount: 0, filtersLabel: 'Filters', applyLabel: 'Show results', closeLabel: 'Close' },
 )
 
 defineSlots<{
@@ -79,6 +81,7 @@ const drawerOpen = ref(false)
       v-if="!isDesktop"
       v-model:open="drawerOpen"
       :title="filtersLabel"
+      :close-label="closeLabel"
       side="left"
     >
       <div class="flex flex-col gap-6 p-4">

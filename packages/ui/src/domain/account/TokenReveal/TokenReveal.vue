@@ -38,6 +38,8 @@ withDefaults(
     expiresLabel?: string
     /** Text of the button that closes the dialog; pass a translation. */
     doneLabel?: string
+    /** Accessible name of the dialog's close icon; pass a translation. */
+    closeLabel?: string
     /** Text of the copy button before it is pressed; pass a translation. */
     copyLabel?: string
     /** Text the copy button shows for a moment after the token reached the clipboard; pass a translation. */
@@ -54,6 +56,7 @@ withDefaults(
     permissionLabel: 'Permissions',
     expiresLabel: 'Expires',
     doneLabel: 'Done',
+    closeLabel: 'Close',
     copyLabel: 'Copy',
     copiedLabel: 'Copied',
     copyFailedLabel: 'Copy failed',
@@ -77,6 +80,7 @@ const open = defineModel<boolean>('open', { default: false })
   <Modal
     v-model:open="open"
     :title="title"
+    :close-label="closeLabel"
   >
     <template #icon>
       <KeyRound />

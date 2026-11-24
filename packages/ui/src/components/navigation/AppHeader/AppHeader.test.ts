@@ -2,8 +2,8 @@
 //
 // SPDX-License-Identifier: AGPL-3.0-or-later
 
-import { mount } from '@vue/test-utils'
-import { describe, expect, it } from 'vitest'
+import { flushPromises, mount } from '@vue/test-utils'
+import { afterEach, describe, expect, it } from 'vitest'
 import AppHeader from './AppHeader.vue'
 
 const user = { name: 'Anna Bauer', initials: 'AB' }
@@ -108,5 +108,76 @@ describe('AppHeader navigation items', () => {
     expect(current.attributes('aria-current')).toBe('page')
     expect(current.classes()).toContain('after:bg-accent')
     expect(nav.get('a[href="/about"]').classes()).toContain('hover:after:bg-line-strong')
+  })
+})
+
+describe('AppHeader account menu', () => {
+  afterEach(() => {
+    document.body.innerHTML = ''
+  })
+
+  async function open(props: Record<string, unknown> = {}, attrs: Record<string, unknown> = {}) {
+    const wrapper = mount(AppHeader, {
+      props: { productName: 'Data / Platform', user, signOutLabel: 'Sign out', accountHref: '/me', ...props },
+      attrs,
+      attachTo: document.body,
+    })
+    await wrapper.get('button[aria-label="Account: Anna Bauer"]').trigger('keydown', { key: 'Enter' })
+    await flushPromises()
+    return wrapper
+  }
+
+  it('keeps the plain avatar link without a sign-out label', () => {
+    const wrapper = mount(AppHeader, { props: { productName: 'Data / Platform', user, accountHref: '/me' } })
+    expect(wrapper.get('a[aria-label="Account: Anna Bauer"]').attributes('href')).toBe('/me')
+    expect(wrapper.find('button[aria-label="Account: Anna Bauer"]').exists()).toBe(false)
+  })
+
+  it('turns the avatar into a menu trigger when a sign-out label is given', () => {
+    const wrapper = mount(AppHeader, { props: { productName: 'Data / Platform', user, signOutLabel: 'Sign out' } })
+    const trigger = wrapper.get('button[aria-label="Account: Anna Bauer"]')
+    expect(trigger.attributes('aria-haspopup')).toBe('menu')
+    expect(wrapper.find('a[aria-label^="Account"]').exists()).toBe(false)
+  })
+
+  it('lists the person, a profile link and the sign-out entry', async () => {
+    const wrapper = await open({ profileLabel: 'Mein Profil' })
+    const items = [...document.body.querySelectorAll<HTMLElement>('[role="menuitem"]')]
+    expect(items.map((item) => item.textContent?.trim())).toEqual(['Mein Profil', 'Sign out'])
+    expect(items[0]!.tagName).toBe('A')
+    expect(items[0]!.getAttribute('href')).toBe('/me')
+    expect(document.body.querySelector('[role="menu"]')?.textContent).toContain('Anna Bauer')
+    wrapper.unmount()
+  })
+
+  it('emits signOut when the entry is picked', async () => {
+    const wrapper = await open()
+    const items = [...document.body.querySelectorAll<HTMLElement>('[role="menuitem"]')]
+    items[1]!.click()
+    expect(wrapper.emitted('signOut')).toHaveLength(1)
+    wrapper.unmount()
+  })
+
+  it('routes the profile link through linkAs when accountTo is set', async () => {
+    const Link = { props: ['to'], template: '<a data-router :href="to"><slot /></a>' }
+    const wrapper = await open({ accountTo: '/account', linkAs: Link })
+    const link = document.body.querySelector<HTMLElement>('[role="menuitem"]')!
+    expect(link.getAttribute('data-router')).not.toBeNull()
+    expect(link.getAttribute('href')).toBe('/account')
+    wrapper.unmount()
+  })
+})
+
+describe('AppHeader texts', () => {
+  it('names the close icon of the menu drawer from the closeLabel prop', async () => {
+    const wrapper = mount(AppHeader, {
+      props: { productName: 'Data / Platform', closeLabel: 'Schließen' },
+      attachTo: document.body,
+    })
+    await wrapper.get('button[aria-label="Menu"]').trigger('click')
+    await flushPromises()
+    expect(document.body.querySelector('button[aria-label="Schließen"]')).not.toBeNull()
+    wrapper.unmount()
+    document.body.innerHTML = ''
   })
 })

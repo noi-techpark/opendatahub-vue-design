@@ -111,4 +111,24 @@ describe('AccountShell', () => {
     })
     expect(wrapper.get('aside').text()).toContain('Bald')
   })
+
+  it('names the close icon of the sidebar drawer from closeLabel', async () => {
+    mockViewport(false)
+    const wrapper = mount(AccountShell, { props: { ...props, closeLabel: 'Schließen' }, attachTo: document.body })
+    await wrapper.findAll('button').find((b) => b.text().includes('Profile'))!.trigger('click')
+    expect(document.body.querySelector('[role="dialog"] button[aria-label="Schließen"]')).not.toBeNull()
+    wrapper.unmount()
+  })
+
+  it('turns the avatar into an account menu with a sign-out entry and forwards signOut', async () => {
+    mockViewport(true)
+    const wrapper = mount(AccountShell, { props: { ...props, signOutLabel: 'Abmelden', profileLabel: 'Profil' }, attachTo: document.body })
+    await wrapper.get('button[aria-label="Account: Anna Bauer"]').trigger('keydown', { key: 'Enter' })
+    await vi.waitFor(() => expect(document.body.querySelector('[role="menuitem"]')).not.toBeNull())
+    const items = [...document.body.querySelectorAll<HTMLElement>('[role="menuitem"]')]
+    expect(items.map((item) => item.textContent?.trim())).toEqual(['Profil', 'Abmelden'])
+    items[1]!.click()
+    expect(wrapper.emitted('signOut')).toHaveLength(1)
+    wrapper.unmount()
+  })
 })

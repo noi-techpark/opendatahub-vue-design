@@ -42,12 +42,21 @@ withDefaults(
     endpointLabel?: string
     /** Legend of the parameter inputs; pass a translation. */
     parametersLabel?: string
+    /** Accessible name of the API / Embed switch; pass a translation. */
+    modeLabel?: string
+    /** Name of the snippet on the Embed tab; pass a translation. */
+    embedLabel?: string
+    /** Name of the response and code panel; pass a translation. */
+    outputLabel?: string
   }>(),
   {
     title: 'Try the API',
     sendLabel: 'Send request',
     endpointLabel: 'Endpoint',
     parametersLabel: 'Parameters',
+    modeLabel: 'Playground mode',
+    embedLabel: 'Embed code',
+    outputLabel: 'Response and code',
     lockedMessage: 'This dataset is available on request',
   },
 )
@@ -95,7 +104,7 @@ function setValue(name: string, value: string) {
       <SegmentedControl
         v-model="mode"
         shape="square"
-        aria-label="Playground mode"
+        :aria-label="modeLabel"
         :options="[
           { value: 'api', label: 'API', disabled },
           { value: 'embed', label: 'Embed', disabled },
@@ -122,7 +131,7 @@ function setValue(name: string, value: string) {
       class="border-t border-line bg-surface-sunken p-5 sm:p-8"
     >
       <CodePanel
-        label="Embed code"
+        :label="embedLabel"
         :code="embedCode"
       />
     </div>
@@ -185,7 +194,7 @@ function setValue(name: string, value: string) {
       <div class="min-w-0 border-t border-line bg-surface-sunken p-4 sm:p-5 lg:border-t-0">
         <CodePanel
           v-model:tab="output"
-          label="Response and code"
+          :label="outputLabel"
           :tabs="outputs"
           :status="status"
           :line-numbers="false"

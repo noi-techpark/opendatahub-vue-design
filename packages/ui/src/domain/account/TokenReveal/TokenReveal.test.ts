@@ -65,4 +65,11 @@ describe('TokenReveal', () => {
     expect(wrapper.emitted('copy')).toBeUndefined()
     wrapper.unmount()
   })
+
+  it('names the close icon from closeLabel', async () => {
+    const wrapper = mount(TokenReveal, { props: { ...props, closeLabel: 'Schließen' }, attachTo: document.body })
+    await wrapper.vm.$nextTick()
+    expect(document.body.querySelector('[role="dialog"] button[aria-label="Schließen"]')).not.toBeNull()
+    wrapper.unmount()
+  })
 })

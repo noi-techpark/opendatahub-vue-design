@@ -78,3 +78,12 @@ export const SignedInMobile: Story = {
   ...SignedIn,
   globals: { viewport: { value: 'mobile', isRotated: false } },
 }
+
+export const AccountMenu: Story = {
+  args: { user: { name: 'Anna Bauer', initials: 'AB' }, signOutLabel: 'Sign out', profileLabel: 'Profile', accountHref: '#account' },
+  render: (args) => ({
+    components: { AppHeader },
+    setup: () => ({ args }),
+    template: '<AppHeader v-bind="args" />',
+  }),
+}

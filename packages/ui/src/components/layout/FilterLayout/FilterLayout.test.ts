@@ -53,4 +53,12 @@ describe('FilterLayout', () => {
     expect(wrapper.find('aside [data-test="filters"]').exists()).toBe(true)
     expect(wrapper.find('button').exists()).toBe(false)
   })
+
+  it('names the close icon of the drawer from closeLabel', async () => {
+    mockViewport(false)
+    const wrapper = mount(FilterLayout, { props: { closeLabel: 'Schließen' }, slots, attachTo: document.body })
+    await wrapper.get('button').trigger('click')
+    expect(document.body.querySelector('[role="dialog"] button[aria-label="Schließen"]')).not.toBeNull()
+    wrapper.unmount()
+  })
 })

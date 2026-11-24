@@ -50,4 +50,11 @@ describe('ApiPlayground', () => {
     expect(wrapper.find('form').exists()).toBe(false)
     expect(wrapper.text()).toContain('<iframe></iframe>')
   })
+
+  it('takes the names of the mode switch and the panels from props', () => {
+    const wrapper = mount(ApiPlayground, { props: { ...props, modeLabel: 'Modus', outputLabel: 'Antwort und Code' } })
+    expect(wrapper.find('[aria-label="Modus"]').exists()).toBe(true)
+    expect(wrapper.find('[aria-label="Playground mode"]').exists()).toBe(false)
+    expect(wrapper.find('[aria-label="Antwort und Code"]').exists()).toBe(true)
+  })
 })

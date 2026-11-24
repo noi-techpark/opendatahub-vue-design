@@ -15,6 +15,7 @@ SPDX-License-Identifier: CC0-1.0
 - The wordmark link is named by `productName` with the "/" line breaks turned into spaces; the stacked lines are hidden from assistive technology. The logo `<img>` takes `logoAlt`.
 - The menu button (named by `menuLabel`) has `aria-haspopup="dialog"` and `aria-expanded`; it opens a Drawer, a Reka UI Dialog that traps focus, closes on Esc and returns focus to the button. Following a link in it closes it.
 - When signed in, the bell is a Reka UI Popover trigger (Esc closes it) named by `notificationsLabel` plus the count and `unreadLabel`; the visual badge is hidden from assistive technology. The avatar link is named "`accountLabel`: user name".
+- With `signOutLabel` the avatar is a menu trigger (a Reka UI Dropdown Menu: Enter, Space or Arrow Down opens it, arrows move, Esc closes and returns focus) naming the person, with the profile link (`profileLabel`, to `accountHref` or `accountTo` through `linkAs`) and the sign-out entry, which emits `signOut`. Without `signOutLabel` the avatar stays a plain link to the account page.
 - The `actions` slot is rendered twice, once for the bar and once for the menu, so the content must work in both.
 
 ## Responsive

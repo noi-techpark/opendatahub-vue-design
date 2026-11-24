@@ -30,6 +30,12 @@ withDefaults(
     accountHref?: string
     /** Prefix of the avatar link's accessible name; pass a translation. */
     accountLabel?: string
+    /** Text of the sign-out entry; giving it turns the avatar into a menu with the profile link and this entry. Pass a translation. */
+    signOutLabel?: string
+    /** Text of the profile entry in the avatar menu; pass a translation. */
+    profileLabel?: string
+    /** Accessible name of the close icon of the small-screen menu drawer; pass a translation. */
+    closeLabel?: string
     /** Unread total on the bell; hidden at 0. */
     notificationCount?: number
     /** Accessible name of the bell; pass a translation. */
@@ -39,6 +45,11 @@ withDefaults(
   }>(),
   { navItems: () => [], skipLabel: 'Skip to content' },
 )
+
+defineEmits<{
+  /** Fires when the person picks the sign-out entry of the avatar menu; the menu exists only with `signOutLabel`. */
+  signOut: []
+}>()
 
 defineSlots<{
   /** Beside the wordmark: the tag of a non-production environment, usually an `EnvironmentTag`. */
@@ -77,6 +88,10 @@ defineSlots<{
       :user="user"
       :account-href="accountHref"
       :account-label="accountLabel"
+      :sign-out-label="signOutLabel"
+      :profile-label="profileLabel"
+      :close-label="closeLabel"
+      @sign-out="$emit('signOut')"
       :notification-count="notificationCount"
       :notifications-label="notificationsLabel"
       :unread-label="unreadLabel"

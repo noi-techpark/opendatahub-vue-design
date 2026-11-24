@@ -45,4 +45,10 @@ describe('FieldInspector', () => {
     await wrapper.get('select').setValue('mvalue')
     expect(wrapper.props('selected')).toEqual(['sorigin', 'mvalue'])
   })
+
+  it('takes the name of the add-field dropdown from addFieldLabel', () => {
+    const wrapper = mount(FieldInspector, { props: { fields, selected: ['sorigin'], addFieldLabel: 'Feld hinzufügen' } })
+    expect(wrapper.get('select').attributes('id')).toBeTruthy()
+    expect(wrapper.get('label').text()).toBe('Feld hinzufügen')
+  })
 })
