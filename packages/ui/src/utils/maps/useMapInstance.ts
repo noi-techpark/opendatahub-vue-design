@@ -23,6 +23,8 @@ export interface MapInstanceOptions {
 }
 
 export interface MapConfig {
+  /** Style every map without its own `styleUrl` uses, such as a tile server the application's runtime configuration names; `defaultMapStyle` when absent. */
+  styleUrl?: string
   /** URL of `maplibre-gl/dist/maplibre-gl-worker.mjs` as the host's bundler serves it. */
   workerUrl?: string
 }
@@ -38,6 +40,11 @@ const config: MapConfig = {}
  */
 export function configureMap(options: MapConfig) {
   Object.assign(config, options)
+}
+
+/** The style a map without a `styleUrl` of its own uses: the one set with `configureMap`, else `defaultMapStyle`. */
+export function configuredMapStyle() {
+  return config.styleUrl ?? defaultMapStyle
 }
 
 /**

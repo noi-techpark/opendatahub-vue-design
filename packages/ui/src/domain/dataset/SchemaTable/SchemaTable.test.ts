@@ -47,4 +47,58 @@ describe('SchemaTable', () => {
     await box.setValue(false)
     expect(wrapper.props('inspected')).toEqual([])
   })
+
+  it('hides the Inspect column and its checkboxes on request', () => {
+    const wrapper = mount(SchemaTable, { props: { fields, inspectable: false } })
+    expect(wrapper.findAll('thead th')).toHaveLength(4)
+    expect(wrapper.find('input[type="checkbox"]').exists()).toBe(false)
+    expect(wrapper.get('tbody td[colspan]').attributes('colspan')).toBe('4')
+  })
+
+  describe('with a limit', () => {
+    const many = Array.from({ length: 12 }, (_, i) => ({ id: `f${i}`, name: `f${i}`, type: 'string', nullPercent: 0, distinct: i }))
+
+    it('shows the first rows and a button for the rest, with the total in its text', async () => {
+      const wrapper = mount(SchemaTable, { props: { fields: many, limit: 5, showAllLabel: (n: number) => `Alle ${n} Felder` } })
+      expect(wrapper.findAll('tbody tr')).toHaveLength(5)
+      const button = wrapper.get('button[aria-expanded]')
+      expect(button.text()).toBe('Alle 12 Felder')
+      expect(button.attributes('aria-expanded')).toBe('false')
+      await button.trigger('click')
+      expect(wrapper.findAll('tbody tr')).toHaveLength(12)
+      expect(wrapper.get('button[aria-expanded]').text()).toBe('Show fewer fields')
+      await wrapper.get('button[aria-expanded]').trigger('click')
+      expect(wrapper.findAll('tbody tr')).toHaveLength(5)
+    })
+
+    it('folds again when the fields change', async () => {
+      const wrapper = mount(SchemaTable, { props: { fields: many, limit: 5 } })
+      await wrapper.get('button[aria-expanded]').trigger('click')
+      expect(wrapper.findAll('tbody tr')).toHaveLength(12)
+      await wrapper.setProps({ fields: many.slice(0, 11) })
+      expect(wrapper.findAll('tbody tr')).toHaveLength(5)
+      expect(wrapper.get('button[aria-expanded]').attributes('aria-expanded')).toBe('false')
+    })
+
+    it('shows no button when every row fits', () => {
+      const wrapper = mount(SchemaTable, { props: { fields: many, limit: 12 } })
+      expect(wrapper.findAll('tbody tr')).toHaveLength(12)
+      expect(wrapper.find('button').exists()).toBe(false)
+    })
+
+    it('does not count a deprecated row, which is not shown', () => {
+      const wrapper = mount(SchemaTable, { props: { fields: [...fields, ...many], limit: 15 } })
+      expect(wrapper.text()).not.toContain('Show all')
+      expect(wrapper.findAll('tbody tr')).toHaveLength(15)
+    })
+
+    it('shows every row when no limit is set', () => {
+      expect(mount(SchemaTable, { props: { fields: many } }).findAll('tbody tr')).toHaveLength(12)
+    })
+  })
+
+  it('writes completeness without floating point noise', () => {
+    const wrapper = mount(SchemaTable, { props: { fields: [{ id: 'a', name: 'a', type: 'string', nullPercent: 0.3, distinct: 1 }] } })
+    expect(wrapper.text()).toContain('99.7%')
+  })
 })

@@ -6,7 +6,7 @@ SPDX-License-Identifier: AGPL-3.0-or-later
 
 <script setup lang="ts">
 import AppHeader from '../../navigation/AppHeader/AppHeader.vue'
-import type { NavItem } from '../../navigation/AppHeader/AppHeader.vue'
+import type { HeaderUser, NavItem } from '../../navigation/AppHeader/AppHeader.vue'
 
 withDefaults(
   defineProps<{
@@ -24,6 +24,18 @@ withDefaults(
     navLabel?: string
     /** Text of the link that jumps to the main content; pass a translation. */
     skipLabel?: string
+    /** Signed-in person: shows the avatar as the account link, and the bell when `notifications` is provided. */
+    user?: HeaderUser
+    /** Target of the avatar link. */
+    accountHref?: string
+    /** Prefix of the avatar link's accessible name; pass a translation. */
+    accountLabel?: string
+    /** Unread total on the bell; hidden at 0. */
+    notificationCount?: number
+    /** Accessible name of the bell; pass a translation. */
+    notificationsLabel?: string
+    /** Word after the count in the bell's accessible name; pass a translation. */
+    unreadLabel?: string
   }>(),
   { navItems: () => [], skipLabel: 'Skip to content' },
 )
@@ -36,6 +48,8 @@ defineSlots<{
     /** `bar` is the header on large screens, `menu` the stacked list in the small-screen drawer. */
     placement: 'bar' | 'menu'
   }) => unknown
+  /** Content of the popover opened by the bell; the bell is drawn only for a signed-in `user` and when this slot is provided. */
+  notifications?: () => unknown
   /** Between the header and the page: notices that concern the whole app, each drawing its own gutters. */
   notices?: () => unknown
   /** The page; it sits in `<main id="main">`, which the skip link targets. */
@@ -60,12 +74,24 @@ defineSlots<{
       :logo-alt="logoAlt"
       :menu-label="menuLabel"
       :nav-label="navLabel"
+      :user="user"
+      :account-href="accountHref"
+      :account-label="accountLabel"
+      :notification-count="notificationCount"
+      :notifications-label="notificationsLabel"
+      :unread-label="unreadLabel"
     >
       <template
         v-if="$slots.environment"
         #environment
       >
         <slot name="environment" />
+      </template>
+      <template
+        v-if="$slots.notifications"
+        #notifications
+      >
+        <slot name="notifications" />
       </template>
       <template
         v-if="$slots.actions"

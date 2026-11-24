@@ -29,6 +29,10 @@ const props = withDefaults(
     href: string
     /** Dataspace or category of the dataset, shown as a plain tag at the top left. */
     category: string
+    /** Language of the title when it differs from the page's, as a BCP 47 tag; it becomes the `lang` of the heading only, not of the card's own words. */
+    titleLang?: string
+    /** Language of the description when it differs from the page's; it becomes the `lang` of the paragraph only. */
+    descriptionLang?: string
     /** Short summary below the tags; hidden when empty. */
     description?: string
     /** Tags under the title, such as access mode or lifecycle; each label must be unique. */
@@ -45,6 +49,14 @@ const props = withDefaults(
     following?: boolean
     /** Heading level of the title; pick the one that continues the page outline. */
     headingLevel?: 2 | 3 | 4
+    /** Shows the preview button; turn it off where the page has no preview, and the card keeps a plain header. */
+    previewable?: boolean
+    /** Shows the bookmark toggle; turn it off where the page has no bookmarks. */
+    bookmarkable?: boolean
+    /** Words for the distribution line, from the count; pass a function that pluralises in the page's language. Without it the line reads "3 distributions". */
+    distributionsLabel?: (count: number) => string
+    /** Words for the known-issues line, from the count; pass a function that pluralises in the page's language. Without it the line reads "2 with known issues". */
+    knownIssuesLabel?: (count: number) => string
     /** Text of the preview button when the card is not being previewed; pass a translation. */
     previewLabel?: string
     /** The card whose preview is open: thicker border, and the Preview button turns into a label. */
@@ -63,6 +75,10 @@ const props = withDefaults(
   {
     tags: () => [],
     distributionTypes: () => [],
+    previewable: true,
+    bookmarkable: true,
+    distributionsLabel: (count: number) => (count === 1 ? '1 distribution' : `${count} distributions`),
+    knownIssuesLabel: (count: number) => (count === 1 ? '1 with a known issue' : `${count} with known issues`),
     headingLevel: 3,
     previewLabel: 'Preview',
     previewingLabel: 'Previewing',
@@ -88,7 +104,7 @@ defineSlots<{
 const distributionSummary = computed(() =>
   props.distributionCount === undefined
     ? ''
-    : `${props.distributionCount} ${props.distributionCount === 1 ? 'distribution' : 'distributions'}`,
+    : props.distributionsLabel(props.distributionCount),
 )
 </script>
 
@@ -103,8 +119,12 @@ const distributionSummary = computed(() =>
       <Tag tone="plain">
         {{ category }}
       </Tag>
-      <div class="relative z-10 flex items-center gap-1.5">
+      <div
+        v-if="previewable || following || bookmarkable"
+        class="relative z-10 flex items-center gap-1.5"
+      >
         <Button
+          v-if="previewable"
           size="xs"
           :variant="previewing ? 'primary' : 'secondary'"
           :aria-pressed="previewing ? true : undefined"
@@ -119,6 +139,7 @@ const distributionSummary = computed(() =>
           :aria-label="followingLabel"
         />
         <IconButton
+          v-if="bookmarkable"
           :label="bookmarkLabel"
           :pressed="bookmarked"
           @click="bookmarked = !bookmarked"
@@ -135,6 +156,7 @@ const distributionSummary = computed(() =>
     <component
       :is="`h${headingLevel}`"
       class="mt-2.5 text-title-sm"
+      :lang="titleLang"
     >
       <SmartLink
         :href="href"
@@ -160,6 +182,7 @@ const distributionSummary = computed(() =>
     <p
       v-if="description"
       class="mt-2.5 text-body text-ink-muted"
+      :lang="descriptionLang"
     >
       {{ description }}
     </p>
@@ -184,7 +207,7 @@ const distributionSummary = computed(() =>
             class="size-2 shrink-0 rounded-full bg-warning-dot"
             aria-hidden="true"
           />
-          {{ knownIssues === 1 ? '1 with a known issue' : `${knownIssues} with known issues` }}
+          {{ knownIssuesLabel(knownIssues) }}
         </p>
         <p
           v-if="meta"

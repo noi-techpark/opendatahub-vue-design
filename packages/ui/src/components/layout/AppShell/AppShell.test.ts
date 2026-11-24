@@ -62,4 +62,20 @@ describe('AppShell', () => {
     const order = [...wrapper.element.children].map((child) => child.tagName + (child.getAttribute('data-testid') ?? ''))
     expect(order).toEqual(['A', 'HEADER', 'Pnotice', 'MAIN', 'FOOTERfooter'])
   })
+
+  it('shows the avatar as the account link and the bell only with a notifications slot', () => {
+    const user = { name: 'Anna Bauer', initials: 'AB' }
+    const plain = mount(AppShell, { props: { ...props, user, accountHref: '#profile', accountLabel: 'Account' } })
+    expect(plain.get('a[aria-label="Account: Anna Bauer"]').attributes('href')).toBe('#profile')
+    expect(plain.find('button[aria-label^="Notifications"]').exists()).toBe(false)
+    const bell = mount(AppShell, {
+      props: { ...props, user, notificationCount: 3 },
+      slots: { notifications: '<p>List</p>' },
+    })
+    expect(bell.find('button[aria-label="Notifications, 3 unread"]').exists()).toBe(true)
+  })
+
+  it('draws no avatar for an anonymous visitor', () => {
+    expect(mount(AppShell, { props }).find('a[aria-label^="Account"]').exists()).toBe(false)
+  })
 })

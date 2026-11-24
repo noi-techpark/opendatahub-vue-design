@@ -46,6 +46,18 @@ const props = withDefaults(
     navLabel?: string
     /** Label of the header's small-screen menu button; pass a translation. */
     menuLabel?: string
+    /** Alt text of the logo mark in the header; pass a translation. */
+    logoAlt?: string
+    /** Text of the link that jumps to the main content; pass a translation. */
+    skipLabel?: string
+    /** Prefix of the avatar link's accessible name; pass a translation. */
+    accountLabel?: string
+    /** Accessible name of the header bell; pass a translation. */
+    notificationsLabel?: string
+    /** Word after the count in the bell's accessible name; pass a translation. */
+    unreadLabel?: string
+    /** Badge on the sidebar items that are not built yet; pass a translation. */
+    laterLabel?: string
     /** Accessible name of the sidebar and the title of the drawer that holds it below lg; pass a translation. */
     sidebarLabel?: string
   }>(),
@@ -57,10 +69,15 @@ const props = withDefaults(
     navLabel: 'Main',
     menuLabel: 'Menu',
     sidebarLabel: 'Account',
+    skipLabel: 'Skip to content',
   },
 )
 
 defineSlots<{
+  /** Beside the wordmark: the tag of a non-production environment, usually an `EnvironmentTag`. */
+  environment?: () => unknown
+  /** Between the header and the sidebar: notices that concern the whole app, each drawing its own gutters. */
+  notices?: () => unknown
   /** Page content of the selected section, filling the width next to the sidebar, which stays flush with the left edge. */
   default?: () => unknown
   /** Extra controls in the header, e.g. a language switch; `placement` is `bar` in the top bar and `menu` in the small-screen menu. */
@@ -84,6 +101,12 @@ function closeOnNavigate(event: MouseEvent) {
 
 <template>
   <div class="flex min-h-screen flex-col bg-surface text-ink">
+    <a
+      href="#main"
+      class="sr-only focus:not-sr-only focus:absolute focus:left-2 focus:top-2 focus:z-50 focus:bg-surface focus:p-2"
+    >
+      {{ skipLabel }}
+    </a>
     <AppHeader
       :product-name="productName"
       :nav-items="navItems"
@@ -96,7 +119,17 @@ function closeOnNavigate(event: MouseEvent) {
       :notification-count="notificationCount"
       :account-href="accountHref"
       :account-to="accountTo"
+      :logo-alt="logoAlt"
+      :account-label="accountLabel"
+      :notifications-label="notificationsLabel"
+      :unread-label="unreadLabel"
     >
+      <template
+        v-if="$slots.environment"
+        #environment
+      >
+        <slot name="environment" />
+      </template>
       <template #actions="{ placement }">
         <slot
           name="header-actions"
@@ -111,6 +144,8 @@ function closeOnNavigate(event: MouseEvent) {
       </template>
     </AppHeader>
 
+    <slot name="notices" />
+
     <div class="flex min-h-0 w-full flex-1">
       <aside
         v-if="isDesktop"
@@ -120,6 +155,7 @@ function closeOnNavigate(event: MouseEvent) {
           :groups="groups"
           :user="navUser"
           :label="sidebarLabel"
+          :later-label="laterLabel"
           :link-as="linkAs"
         >
           <template
@@ -158,7 +194,11 @@ function closeOnNavigate(event: MouseEvent) {
             </template>
           </Button>
         </div>
-        <main class="px-4 py-6 sm:px-6 md:py-9 lg:px-10">
+        <main
+          id="main"
+          tabindex="-1"
+          class="px-4 py-6 outline-none sm:px-6 md:py-9 lg:px-10"
+        >
           <slot />
         </main>
       </div>
@@ -174,6 +214,7 @@ function closeOnNavigate(event: MouseEvent) {
             :groups="groups"
             :user="navUser"
             :label="sidebarLabel"
+            :later-label="laterLabel"
             :link-as="linkAs"
           >
             <template

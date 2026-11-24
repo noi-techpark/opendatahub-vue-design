@@ -10,7 +10,7 @@ import { computed, nextTick, onBeforeUnmount, ref, shallowRef, toRaw, useId, use
 import type { Map as MapLibreMap, Marker } from 'maplibre-gl'
 import { focusRing } from '../../../utils/classes'
 import { useMediaQuery } from '../../../utils/useMediaQuery'
-import { defaultMapStyle, useElementWidth, useMapInstance } from '../../../utils/maps/useMapInstance'
+import { configuredMapStyle, useElementWidth, useMapInstance } from '../../../utils/maps/useMapInstance'
 import { distance2, inBbox, isShape, matchFeatures, sceneFeatures, unionBbox } from '../../../utils/maps/features'
 import type { SceneFeature } from '../../../utils/maps/features'
 import { closeKinds, pinColorOf } from '../../../utils/maps/kinds'
@@ -139,7 +139,7 @@ const props = withDefaults(
     features?: MapFeature[]
     /** Vector-tile sources whose records the page never holds, such as geo-api's; the server clusters them and the map shows what the tiles contain. Replace the value to change sources. Their places can be chosen and listed while in view, but not searched. */
     tiles?: MapTileSource | MapTileSource[]
-    /** URL of a MapLibre style JSON; the default is a quiet greyscale vector style that needs no key. Changing it restyles the map in place. The style must serve glyphs for "Noto Sans Regular", which the numbers in the pins use. */
+    /** URL of a MapLibre style JSON; the default is the style set once with `configureMap({ styleUrl })`, else a quiet greyscale vector style that needs no key. Changing it restyles the map in place. The style must serve glyphs for "Noto Sans Regular", which the numbers in the pins use. */
     styleUrl?: string
     /** Longitude and latitude the map starts at, used until `fitToData` moves it; defaults to South Tyrol. */
     center?: Position
@@ -170,7 +170,7 @@ const props = withDefaults(
     points: () => [],
     features: () => [],
     tiles: undefined,
-    styleUrl: defaultMapStyle,
+    styleUrl: undefined,
     center: () => [11.35, 46.5],
     zoom: 8,
     fitToData: true,
@@ -260,8 +260,9 @@ const compact = computed(() => width.value > 0 && width.value < 560)
 const reducedMotion = useMediaQuery('(prefers-reduced-motion: reduce)')
 const duration = (ms: number) => (reducedMotion.value ? 0 : ms)
 
+const styleUrl = computed(() => props.styleUrl ?? configuredMapStyle())
 const { map, maplibre, status, onStyleLoad, setStyle } = useMapInstance(canvas, () => ({
-  style: props.styleUrl,
+  style: styleUrl.value,
   center: props.center,
   zoom: props.zoom,
   locale: props.controlLabels,
@@ -407,7 +408,7 @@ watch([features, tileSpecs, clustering, () => props.kinds, () => props.clusterRa
   fit(true)
   schedule()
 })
-watch(() => props.styleUrl, (url) => setStyle(url))
+watch(styleUrl, (url) => setStyle(url))
 
 const transient = computed(() => {
   const item = hovered.value ?? (proxyFocused.value ? activeItem.value : undefined)

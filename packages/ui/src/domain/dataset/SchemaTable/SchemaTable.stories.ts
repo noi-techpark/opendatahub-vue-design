@@ -33,3 +33,21 @@ export const WithDeprecated: Story = {
   args: { showDeprecated: true },
   render: Default.render,
 }
+
+export const WithoutInspect: Story = {
+  args: { inspectable: false },
+}
+
+export const FoldedBehindShowAll: Story = {
+  args: {
+    inspectable: false,
+    limit: 4,
+    fields: Array.from({ length: 30 }, (_, index) => ({
+      id: `field${index}`,
+      name: `field${index}`,
+      type: 'string',
+      nullPercent: index % 7,
+      distinct: index * 3,
+    })),
+  },
+}

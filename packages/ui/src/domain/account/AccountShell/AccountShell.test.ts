@@ -76,4 +76,39 @@ describe('AccountShell', () => {
     expect(wrapper.find('a[aria-label="Account: Anna Bauer"]').exists()).toBe(true)
     expect(wrapper.find('button[aria-label="Notifications, 2 unread"]').exists()).toBe(true)
   })
+
+  it('draws the environment slot beside the wordmark, inside the header', () => {
+    mockViewport(true)
+    const wrapper = mount(AccountShell, { props, slots: { environment: '<span data-testid="env">LOCAL</span>' } })
+    expect(wrapper.get('header [data-testid="env"]').text()).toBe('LOCAL')
+  })
+
+  it('draws no environment without the slot', () => {
+    mockViewport(true)
+    expect(mount(AccountShell, { props }).find('[data-testid="env"]').exists()).toBe(false)
+  })
+
+  it('has a skip link to the main region, and notices between the header and the sidebar', () => {
+    mockViewport(true)
+    const wrapper = mount(AccountShell, {
+      props: { ...props, skipLabel: 'Zum Inhalt' },
+      slots: { notices: '<p data-testid="notice">Heads up</p>', default: 'Page' },
+    })
+    expect(wrapper.get('a[href="#main"]').text()).toBe('Zum Inhalt')
+    expect(wrapper.get('main#main').text()).toBe('Page')
+    const order = [...wrapper.element.children].map((child) => child.tagName + (child.getAttribute('data-testid') ?? ''))
+    expect(order).toEqual(['A', 'HEADER', 'Pnotice', 'DIV'])
+  })
+
+  it('passes the later label to the sidebar', () => {
+    mockViewport(true)
+    const wrapper = mount(AccountShell, {
+      props: {
+        ...props,
+        laterLabel: 'Bald',
+        groups: [{ id: 'a', items: [{ id: 'x', label: 'Webhooks', href: '#x', later: true }] }],
+      },
+    })
+    expect(wrapper.get('aside').text()).toContain('Bald')
+  })
 })

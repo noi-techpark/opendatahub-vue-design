@@ -3,6 +3,7 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
 
 import type { Meta, StoryObj } from '@storybook/vue3-vite'
+import EnvironmentTag from '../../../components/data-display/EnvironmentTag/EnvironmentTag.vue'
 import AccountShell from './AccountShell.vue'
 
 const meta = {
@@ -35,3 +36,12 @@ export const Desktop: Story = { globals: { viewport: { value: 'desktop', isRotat
 export const Tablet: Story = { globals: { viewport: { value: 'tablet', isRotated: false } } }
 
 export const Mobile: Story = { globals: { viewport: { value: 'mobile', isRotated: false } } }
+
+export const WithEnvironment: Story = {
+  globals: { viewport: { value: 'desktop', isRotated: false } },
+  render: (args) => ({
+    components: { AccountShell, EnvironmentTag },
+    setup: () => ({ args }),
+    template: '<AccountShell v-bind="args"><template #environment><EnvironmentTag>TESTING</EnvironmentTag></template><h1 class="text-title-xl">Content area</h1></AccountShell>',
+  }),
+}

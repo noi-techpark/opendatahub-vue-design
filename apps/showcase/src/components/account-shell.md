@@ -14,6 +14,7 @@ SPDX-License-Identifier: CC0-1.0
 - The content is wrapped in `<main>`, so do not nest another `<main>`. The header is an `AppHeader`, with its navigation, menu button, bell and avatar link.
 - From `lg` the sidebar is an `AccountNav` landmark named by `sidebarLabel` (default "Account", overridable).
 - Below `lg` a button named by `currentLabel` opens the sidebar; it has `aria-haspopup="dialog"` and `aria-expanded`. The drawer is a Reka UI Dialog titled `sidebarLabel`: it traps focus, closes on Esc and returns focus to the button. Following a link inside it closes it.
+- The skip link (`skipLabel`) targets `<main id="main">`. The `environment` slot draws the environment tag beside the wordmark and `notices` sits between the header and the sidebar.
 - The sidebar is mounted in one place only, so its links and landmark are never duplicated.
 
 ## Responsive

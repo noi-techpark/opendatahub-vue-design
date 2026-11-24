@@ -123,9 +123,11 @@ function isRectangle({ geometry, bbox }: AreaFilterValue) {
   return geometry.coordinates.length === 1 && ring?.length === 5 && ring.every(([lng, lat]) => (lng === bbox[0] || lng === bbox[2]) && (lat === bbox[1] || lat === bbox[3]))
 }
 
-function sync(fit: boolean) {
+// `keepFields` leaves coordinates a person is typing alone when there is no area to replace them
+// with: the drawing attaches when the map has loaded, which can be in the middle of typing.
+function sync(fit: boolean, keepFields = false) {
   const value = model.value
-  fill(value?.bbox)
+  if (value || !keepFields) fill(value?.bbox)
   if (!drawing) return
   drawing.show(value?.geometry, value && isRectangle(value) ? 'rectangle' : 'polygon')
   if (!value || !fit || !map.value) return
@@ -148,7 +150,7 @@ async function attach(instance: MapLibreMap) {
   })
   if (disposed) return created.destroy()
   drawing = created
-  sync(true)
+  sync(true, true)
 }
 
 watch(model, (value) => {

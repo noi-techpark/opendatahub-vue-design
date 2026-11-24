@@ -6,7 +6,7 @@ import { flushPromises, mount } from '@vue/test-utils'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { fakes, getWorkerUrl } from '../../../utils/maps/maplibre.fake'
 import type { FakeMap, RenderedFeature } from '../../../utils/maps/maplibre.fake'
-import { configureMap } from '../../../utils/maps/useMapInstance'
+import { configureMap, defaultMapStyle } from '../../../utils/maps/useMapInstance'
 import MapView from './MapView.vue'
 import type { MapFeature, MapPoint, MapShape } from './MapView.vue'
 
@@ -83,6 +83,20 @@ describe('MapView', () => {
   it('creates the map with the style, centre and zoom it was given', async () => {
     await mountMap({ styleUrl: 'https://example.test/style.json', center: [10, 45], zoom: 5 })
     expect(fakes.maps[0]!.options).toMatchObject({ style: 'https://example.test/style.json', center: [10, 45], zoom: 5 })
+  })
+
+  it('uses the style configured for every map, the built-in one by default, and its own styleUrl before both', async () => {
+    configureMap({ styleUrl: undefined })
+    await mountMap()
+    expect(fakes.maps[0]!.options.style).toBe(defaultMapStyle)
+
+    configureMap({ styleUrl: 'https://tiles.example/styles/base' })
+    await mountMap()
+    expect(fakes.maps[1]!.options.style).toBe('https://tiles.example/styles/base')
+
+    await mountMap({ styleUrl: 'https://own.example/style.json' })
+    expect(fakes.maps[2]!.options.style).toBe('https://own.example/style.json')
+    configureMap({ styleUrl: undefined })
   })
 
   it('hands MapLibre the worker URL the host configured', async () => {

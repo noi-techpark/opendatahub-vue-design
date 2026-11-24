@@ -6,8 +6,9 @@ SPDX-License-Identifier: AGPL-3.0-or-later
 
 <script setup lang="ts">
 import { ChevronDown, ChevronRight } from '@lucide/vue'
-import { computed, ref } from 'vue'
+import { computed, ref, watch } from 'vue'
 import { focusRing } from '../../../utils/classes'
+import Button from '../../../components/actions/Button/Button.vue'
 import TypeBadge from '../TypeBadge/TypeBadge.vue'
 
 export interface SchemaField {
@@ -41,11 +42,23 @@ const props = withDefaults(
     showDeprecated?: boolean
     /** Accessible name of the table region and its caption; pass a translation. */
     caption?: string
+    /** Shows the Inspect column and its checkboxes; turn it off where there is no inspector to send fields to. */
+    inspectable?: boolean
+    /** How many rows show before the rest is folded behind a button, for schemas of hundreds of fields; every row shows when it is not set. Rows hidden by folded groups or deprecation do not count. */
+    limit?: number
+    /** Text of the button that shows every row, from their number; pass a function in the page's language. */
+    showAllLabel?: (total: number) => string
+    /** Text of the button that folds the rows beyond `limit` away again; pass a translation. */
+    showFewerLabel?: string
     /** Column headings and the null suffix and inspect checkbox name; pass translations. */
     labels?: { field: string; type: string; completeness: string; distinct: string; inspect: string; null: string }
   }>(),
   {
     caption: 'Fields of the distribution',
+    inspectable: true,
+    limit: undefined,
+    showAllLabel: (total: number) => `Show all ${total} fields`,
+    showFewerLabel: 'Show fewer fields',
     labels: () => ({
       field: 'Field',
       type: 'Type',
@@ -83,7 +96,13 @@ function hidden(field: SchemaField): boolean {
   return false
 }
 
-const visible = computed(() => props.fields.filter((f) => !hidden(f)))
+const open = computed(() => props.fields.filter((f) => !hidden(f)))
+const expanded = ref(false)
+// A new list of fields starts folded again, so a search does not leave a long result open.
+watch(() => props.fields, () => (expanded.value = false))
+const folding = computed(() => props.limit !== undefined && open.value.length > props.limit)
+const visible = computed(() => (folding.value && !expanded.value ? open.value.slice(0, props.limit) : open.value))
+const completeness = (nullPercent: number) => Math.round((100 - nullPercent) * 10) / 10
 
 function toggleFold(id: string) {
   const next = new Set(folded.value)
@@ -136,6 +155,7 @@ function setInspected(id: string, on: boolean) {
               {{ labels.distinct }}
             </th>
             <th
+              v-if="inspectable"
               scope="col"
               class="w-[11%] px-4 py-3 text-center font-bold"
             >
@@ -153,7 +173,7 @@ function setInspected(id: string, on: boolean) {
               class="border-t border-line bg-surface-sunken"
             >
               <td
-                colspan="5"
+                :colspan="inspectable ? 5 : 4"
                 class="py-2.5 pr-4"
                 :style="{ paddingLeft: `${16 + depth(field) * 20}px` }"
               >
@@ -218,10 +238,10 @@ function setInspected(id: string, on: boolean) {
                     >
                       <span
                         class="block h-full bg-accent"
-                        :style="{ width: `${100 - field.nullPercent}%` }"
+                        :style="{ width: `${completeness(field.nullPercent)}%` }"
                       />
                     </span>
-                    <span class="w-10 text-right text-caption">{{ 100 - field.nullPercent }}%</span>
+                    <span class="w-10 text-right text-caption">{{ completeness(field.nullPercent) }}%</span>
                   </div>
                   <span class="mt-0.5 block text-caption text-ink-muted">{{ field.nullPercent }}% {{ labels.null }}</span>
                 </template>
@@ -229,7 +249,10 @@ function setInspected(id: string, on: boolean) {
               <td class="px-4 py-2.5 text-right font-mono text-body-sm">
                 {{ field.distinct }}
               </td>
-              <td class="px-4 py-2.5 text-center">
+              <td
+                v-if="inspectable"
+                class="px-4 py-2.5 text-center"
+              >
                 <input
                   type="checkbox"
                   class="size-4 cursor-pointer accent-ink"
@@ -242,6 +265,18 @@ function setInspected(id: string, on: boolean) {
           </template>
         </tbody>
       </table>
+    </div>
+    <div
+      v-if="folding"
+      class="border-t border-line p-3"
+    >
+      <Button
+        size="sm"
+        :aria-expanded="expanded"
+        @click="expanded = !expanded"
+      >
+        {{ expanded ? showFewerLabel : showAllLabel(open.length) }}
+      </Button>
     </div>
   </div>
 </template>

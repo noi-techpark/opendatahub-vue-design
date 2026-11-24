@@ -15,6 +15,7 @@ Setup is the same as for `MapView`: the `@odh/design-system/map` entry point, th
 ## Accessibility
 
 - Drawing with a pointer cannot be done from the keyboard, so the "Enter coordinates" disclosure sets the same rectangle from four number fields: west, south, east, north. It is native `<details>` and a form, shows the current edges, and validates them (range, west left of east, south below north) with an `aria-invalid` field state and a `role="alert"` message.
+- Coordinates typed while the map is still loading are kept: the drawing attaches later and does not clear the fields, and an area set meanwhile is drawn once it does.
 - The tool buttons are toggles with `aria-pressed`; while one is active a `role="status"` line explains what to click. In drawing mode Escape cancels and Enter closes a polygon.
 - The area is drawn in an ink outline and, once finished and editable, in the accent colour with white vertex handles.
 - Points shown for context are not focusable while the filter is on screen, since they are not what the control is about.

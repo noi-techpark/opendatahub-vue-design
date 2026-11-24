@@ -25,6 +25,19 @@ async function mountFilter(props: Record<string, unknown> = {}) {
   return { wrapper, draw: drawn.instances[0]!, map: fakes.maps[0]! }
 }
 
+/** Mounts the filter and waits for its map to exist, but not for the drawing to attach. */
+async function mountBeforeDrawing(props: Record<string, unknown> = {}) {
+  const wrapper = mount(MapAreaFilter, { props, attachTo: document.body })
+  await vi.waitFor(() => expect(fakes.maps).toHaveLength(1))
+  const attach = async () => {
+    fakes.maps[0]!.fire('style.load')
+    await vi.waitFor(() => expect(drawn.instances).toHaveLength(1))
+    await flushPromises()
+    return drawn.instances[0]!
+  }
+  return { wrapper, attach }
+}
+
 const buttonNamed = (wrapper: ReturnType<typeof mount>, name: string) => wrapper.findAll('button').find((b) => b.text() === name)!
 
 describe('MapAreaFilter', () => {
@@ -78,6 +91,28 @@ describe('MapAreaFilter', () => {
     const [value] = wrapper.emitted('update:modelValue')!.at(-1) as [AreaFilterValue]
     expect(value.bbox).toEqual([10.5, 46.2, 11.5, 46.9])
     expect(value.geometry.coordinates[0]).toHaveLength(5)
+  })
+
+  it('keeps coordinates typed before the drawing attached, so they can still be set', async () => {
+    const { wrapper, attach } = await mountBeforeDrawing()
+    for (const [i, value] of ['10.5', '46.2', '11.5', '46.9'].entries()) await wrapper.findAll('input')[i]!.setValue(value)
+    await attach()
+    expect(wrapper.findAll('input').map((i) => i.element.value)).toEqual(['10.5', '46.2', '11.5', '46.9'])
+    await wrapper.find('form').trigger('submit')
+    const [value] = wrapper.emitted('update:modelValue')!.at(-1) as [AreaFilterValue]
+    expect(value.bbox).toEqual([10.5, 46.2, 11.5, 46.9])
+  })
+
+  it('draws an area set before the drawing attached once it does, and keeps it in the model', async () => {
+    const { wrapper, attach } = await mountBeforeDrawing()
+    const inputs = wrapper.findAll('input')
+    for (const [i, value] of ['11', '46', '12', '47'].entries()) await inputs[i]!.setValue(value)
+    await wrapper.find('form').trigger('submit')
+    const [set] = wrapper.emitted('update:modelValue')!.at(-1) as [AreaFilterValue]
+    await wrapper.setProps({ modelValue: set })
+    const draw = await attach()
+    expect(draw.features[0]!.properties.mode).toBe('rectangle')
+    expect(wrapper.emitted('update:modelValue')!.at(-1)).toEqual([set])
   })
 
   it.each([['12', '46', '11', '47'], ['11', '46', '12', '95'], ['a', '46', '12', '47'], ['', '46', '12', '47']])('refuses the fields %j', async (...edges) => {

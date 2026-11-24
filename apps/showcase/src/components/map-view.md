@@ -17,6 +17,7 @@ Places on a MapLibre map: points, lines and areas, from data the page holds or f
 - Install the peers: `npm install maplibre-gl` (^6). `MapAreaFilter` and `GeometryEditor` also need `terra-draw` and `terra-draw-maplibre-gl-adapter`. All three are optional peer dependencies of the package.
 - Import the stylesheet once, after `tokens.css`: `import '@odh/design-system/map.css'`. It pulls in MapLibre's own CSS and restyles its controls with the tokens; it styles nothing else.
 - The libraries are imported on first use inside the components, so a bundler splits them into their own chunks. MapLibre 6 starts its worker from a file next to its own module, which a bundler such as Vite no longer has once it has folded the library into a chunk. Pass the worker's URL once, from a module that only the pages with a map import: `import workerUrl from 'maplibre-gl/dist/maplibre-gl-worker.mjs?url'` and `configureMap({ workerUrl })` (both from the places named here; `configureMap` is exported by `@odh/design-system/map`). Without a host that bundles MapLibre this step is not needed.
+- Name the map style once if the application takes it from its configuration: `configureMap({ workerUrl, styleUrl })`. Every `MapView`, `MapAreaFilter` and `GeometryEditor` without a `styleUrl` of its own then uses it; the default stays the OpenFreeMap Positron style, so a host that serves its own tiles also states that origin in its Content-Security-Policy.
 - Give the map a height: it fills its parent and is at least 20rem tall, so put it in a box that has one.
 
 ## Which data source

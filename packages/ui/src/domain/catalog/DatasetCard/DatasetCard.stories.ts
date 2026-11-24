@@ -93,3 +93,20 @@ export const Previewing: Story = { args: { previewing: true } }
 export const MatchedInDistribution: Story = {
   args: { matchIn: 'Timetables · GTFS Schedule', knownIssues: 2 },
 }
+
+export const WithoutBookmarkAndPreview: Story = {
+  args: { previewable: false, bookmarkable: false },
+}
+
+export const TranslatedLines: Story = {
+  args: {
+    title: 'Parkplatzbelegung',
+    category: 'Mobilität',
+    distributionCount: 3,
+    knownIssues: 2,
+    distributionsLabel: (count: number) => `${count} Distributionen`,
+    knownIssuesLabel: (count: number) => `${count} mit bekannten Problemen`,
+    previewLabel: 'Vorschau',
+    bookmarkLabel: 'Merken',
+  },
+}
