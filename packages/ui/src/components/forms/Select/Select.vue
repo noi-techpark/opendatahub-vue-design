@@ -18,7 +18,7 @@ import {
   SelectTrigger,
   SelectViewport,
 } from 'reka-ui'
-import { computed, ref, useAttrs, useId } from 'vue'
+import { computed, onBeforeUnmount, ref, useAttrs, useId } from 'vue'
 import { useMediaQuery } from '../../../utils/useMediaQuery'
 
 export interface SelectOption {
@@ -80,9 +80,36 @@ const isRequired = computed(() => attrs.required !== undefined && attrs.required
 const trigger = ref<{ $el: HTMLElement } | null>(null)
 const portalTarget = ref<string | HTMLElement>('body')
 
-function onOpenChange(open: boolean) {
-  if (open) portalTarget.value = props.to ?? trigger.value?.$el.closest('dialog') ?? 'body'
+let guardedDialog: HTMLDialogElement | null = null
+
+// The Escape that closes the list would also close the modal <dialog> around it, and an app may close
+// it on cancel too; the guard listens in the capture phase so it runs first, and stays until the
+// next task because the dialog's cancel comes after the list has closed.
+function keepDialogOpen(event: Event) {
+  event.preventDefault()
+  event.stopImmediatePropagation()
 }
+
+function releaseDialog() {
+  guardedDialog?.removeEventListener('cancel', keepDialogOpen, { capture: true })
+  guardedDialog = null
+}
+
+function onOpenChange(open: boolean) {
+  if (open) {
+    const dialog = trigger.value?.$el.closest('dialog') ?? null
+    portalTarget.value = props.to ?? dialog ?? 'body'
+    releaseDialog()
+    if (dialog) {
+      guardedDialog = dialog
+      dialog.addEventListener('cancel', keepDialogOpen, { capture: true })
+    }
+  } else if (guardedDialog) {
+    setTimeout(releaseDialog, 0)
+  }
+}
+
+onBeforeUnmount(releaseDialog)
 
 function focusTrigger() {
   trigger.value?.$el.focus()

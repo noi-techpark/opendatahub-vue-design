@@ -222,6 +222,34 @@ describe('Select with a mouse or keyboard', () => {
     wrapper.unmount()
   })
 
+  it('keeps the modal dialog around it open while its list is open, and lets it close again after', async () => {
+    vi.useFakeTimers()
+    const dialog = document.createElement('dialog')
+    document.body.appendChild(dialog)
+    dialog.showModal()
+    const inside = mount(Select, { props: { label: 'Sort by', options: sortOptions, modelValue: 'recent' }, attachTo: dialog })
+    const closedByApp = vi.fn()
+    dialog.addEventListener('cancel', closedByApp)
+    const cancel = () => {
+      const event = new Event('cancel', { cancelable: true })
+      dialog.dispatchEvent(event)
+      return event.defaultPrevented
+    }
+    await inside.get('[role="combobox"]').trigger('keydown', { key: 'Enter' })
+    await flushPromises()
+    expect(cancel()).toBe(true)
+    inside.findComponent({ name: 'SelectRoot' }).vm.$emit('update:open', false)
+    await flushPromises()
+    expect(cancel()).toBe(true)
+    expect(closedByApp).not.toHaveBeenCalled()
+    vi.runAllTimers()
+    expect(cancel()).toBe(false)
+    expect(closedByApp).toHaveBeenCalledTimes(1)
+    inside.unmount()
+    dialog.remove()
+    vi.useRealTimers()
+  })
+
   it('attaches its list to the element given with `to`', async () => {
     const host = document.createElement('div')
     document.body.appendChild(host)
