@@ -958,7 +958,8 @@ function openGroup(group: MapGroup) {
   selected.value = undefined
   cluster.value = undefined
   listOpen.value = false
-  const members = group.children.flatMap((id) => {
+  const ids = group.parent && !group.children.includes(group.parent) ? [group.parent, ...group.children] : group.children
+  const members = ids.flatMap((id) => {
     const found = byId.value.get(layerKeyOf(id))
     return found ? [recordOf(found)] : []
   })

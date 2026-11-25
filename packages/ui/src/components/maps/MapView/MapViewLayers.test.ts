@@ -7,6 +7,7 @@
 import { flushPromises, mount } from '@vue/test-utils'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import type { MapFeatureInput, MapLayerSpec } from '../../../utils/maps/contract'
+import { groupByCoordinate, groupByProperty } from '../../../utils/maps/grouping'
 import { fakes } from '../../../utils/maps/maplibre.fake'
 import type { FakeMap, RenderedFeature } from '../../../utils/maps/maplibre.fake'
 import MapView from './MapView.vue'
@@ -767,6 +768,45 @@ describe('MapView with layers', () => {
       expect(wrapper.emitted('hover')![0]![0]).toMatchObject({ feature: { id: 'a0', layerId: 'a' }, layer: { id: 'a' } })
       map.fire('mouseout')
       expect(wrapper.emitted('hover')!.at(-1)![0]).toMatchObject({ feature: undefined })
+    })
+  })
+
+  describe('groups (TS-05)', () => {
+    const at = (id: string, parent?: string): MapFeatureInput => place(id, 11.65, 46.71, { properties: { id, ...(parent ? { parent } : {}) } })
+    const parking = (): MapLayerSpec => ({ id: 'p', title: 'Parking', source: { type: 'features', features: [at('607440'), at('607440_0', '607440'), at('607440_1', '607440'), place('105', 11.35, 46.49, { properties: { id: '105', parent: '105_facility' } })] } })
+    const openList = async (wrapper: ReturnType<typeof mount>) => {
+      const toggle = wrapper.find('button[aria-expanded]')
+      await toggle.trigger('click')
+      return wrapper.find(`#${toggle.attributes('aria-controls')}`)
+    }
+
+    it('groups nothing without a rule', async () => {
+      const { wrapper } = await mountMap({ layers: [parking()] })
+      expect((await openList(wrapper)).text()).not.toContain('places here')
+    })
+
+    it.each([
+      ['groupByProperty', (features: Parameters<typeof groupByProperty>[0]) => groupByProperty(features, 'parent'), '2 places here'],
+      ['groupByCoordinate', (features: Parameters<typeof groupByCoordinate>[0]) => groupByCoordinate(features), '3 places here'],
+    ])('lists a group as one row with %s and opens its members', async (_, grouping, row) => {
+      const { wrapper } = await mountMap({ layers: [parking()], grouping })
+      const list = await openList(wrapper)
+      const group = list.findAll('button').find((b) => b.text().includes('places here'))!
+      expect(group.text()).toBe(row)
+      await group.trigger('click')
+      expect(wrapper.emitted('selectgroup')![0]![0]).toMatchObject({ count: expect.any(Number), shape: { type: 'Polygon' } })
+      expect(wrapper.find('aside').attributes('aria-label')).toMatch(/places here/)
+      const members = wrapper.findAll('aside li button').map((b) => b.text())
+      expect(members.length).toBeGreaterThan(1)
+      await wrapper.findAll('aside li button')[0]!.trigger('click')
+      expect(wrapper.emitted('update:selected')!.at(-1)![0]).toMatch(/^p:/)
+    })
+
+    it('takes the groups a feature names through parentId, with the parent as the centre', async () => {
+      const list = [place('a', 11.1, 46.5), place('b', 11.2, 46.5, { parentId: 'a' })]
+      const { wrapper } = await mountMap({ layers: [{ id: 'l', title: 'L', source: { type: 'features', features: list } }] })
+      await (await openList(wrapper)).findAll('button').find((b) => b.text().includes('places here'))!.trigger('click')
+      expect((wrapper.emitted('selectgroup')![0]![0] as { parent: { id: string } }).parent.id).toBe('a')
     })
   })
 })
