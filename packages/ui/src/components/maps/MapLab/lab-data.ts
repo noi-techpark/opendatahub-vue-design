@@ -15,7 +15,12 @@ export const labLayers: LabLayer[] = [
   { id: 'acc', letter: 'A', token: 'map-kind-5', label: 'Accommodation' },
   { id: 'park', letter: 'P', token: 'map-kind-1', label: 'Parking' },
   { id: 'bike', letter: 'B', token: 'map-kind-3', label: 'Bike sharing' },
+  { id: 'chg', letter: 'E', token: 'map-kind-4', label: 'Charging station' },
+  { id: 'shop', letter: 'S', token: 'map-kind-2', label: 'Shops' },
 ]
+
+/** The first `count` layers; the lab's default is three, the stories on four and more layers use five. */
+export const layersFor = (count: number) => labLayers.slice(0, count)
 
 const towns: Array<{ name: string; lng: number; lat: number; sigma: number; weight: number }> = [
   { name: 'Bolzano', lng: 11.355, lat: 46.498, sigma: 0.03, weight: 5 },
@@ -53,11 +58,13 @@ const specs: Spec[] = [
   { layer: 'acc', count: 1400, spread: 1, townShare: 0.65 },
   { layer: 'park', count: 260, spread: 1, townShare: 0.9 },
   { layer: 'bike', count: 90, spread: 0.8, townShare: 1, onlyIn: ['Bolzano', 'Merano', 'Bressanone'] },
+  { layer: 'chg', count: 120, spread: 0.9, townShare: 0.95 },
+  { layer: 'shop', count: 300, spread: 0.7, townShare: 1 },
 ]
 
-export function labFeatures() {
+export function labFeatures(layerCount = 3) {
   const features: Array<{ type: 'Feature'; id: string; properties: { id: string; layer: string }; geometry: { type: 'Point'; coordinates: [number, number] } }> = []
-  specs.forEach((spec, index) => {
+  specs.slice(0, layerCount).forEach((spec, index) => {
     const random = rng(1000 + index)
     const pool = spec.onlyIn ? towns.filter((town) => spec.onlyIn!.includes(town.name)) : towns
     const total = pool.reduce((sum, town) => sum + town.weight, 0)

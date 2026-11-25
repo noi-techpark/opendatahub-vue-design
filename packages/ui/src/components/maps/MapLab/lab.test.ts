@@ -4,7 +4,7 @@
 
 import { describe, expect, it } from 'vitest'
 import { labFeatures, labLayers } from './lab-data'
-import { presets } from './lab-pins'
+import { grownHeight, grownRadius, grownWidth, presets } from './lab-pins'
 
 describe('map lab data', () => {
   it('is the same on every run and covers every layer', () => {
@@ -20,5 +20,13 @@ describe('marker presets', () => {
     expect(presets.pin69.radius).toBe(103)
     expect(presets.pin40.radius).toBeLessThan(presets.pin69.radius)
     expect(presets.dot.radius).toBeLessThan(presets.pin40.radius)
+  })
+})
+
+describe('grown pin', () => {
+  it('is today\'s pin at 1.25x and its radius is its diagonal, wider than the pin\'s', () => {
+    expect([grownWidth, grownHeight]).toEqual([86, 95])
+    expect(grownRadius).toBe(128)
+    expect(grownRadius).toBeGreaterThan(presets.pin69.radius)
   })
 })
