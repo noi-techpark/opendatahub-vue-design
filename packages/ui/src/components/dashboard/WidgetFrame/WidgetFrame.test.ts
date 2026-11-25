@@ -3,7 +3,7 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
 
 import { mount } from '@vue/test-utils'
-import { nextTick } from 'vue'
+import { defineComponent, h, nextTick, ref } from 'vue'
 import { describe, expect, it, vi } from 'vitest'
 import WidgetFrame from './WidgetFrame.vue'
 
@@ -133,6 +133,40 @@ describe('WidgetFrame', () => {
       const short = frame({ variant: 'plain', editing: false })
       await nextTick()
       expect(short.get('p').element.parentElement?.hasAttribute('tabindex')).toBe(false)
+      scroll.mockRestore()
+      client.mockRestore()
+    })
+
+    it('measures again when the content grows, by a new render or by a change below the frame', async () => {
+      const scroll = vi.spyOn(HTMLElement.prototype, 'scrollHeight', 'get')
+      const client = vi.spyOn(HTMLElement.prototype, 'clientHeight', 'get')
+      client.mockReturnValue(50)
+      scroll.mockReturnValue(50)
+      const text = ref('Open daily')
+      const host = defineComponent({
+        render: () => h(WidgetFrame, { title: 'Text: Hours', variant: 'plain' }, { default: () => h('p', text.value) }),
+      })
+      const wrapper = mount(host)
+      await nextTick()
+      const body = wrapper.get('p').element.parentElement!
+      expect(body.hasAttribute('tabindex')).toBe(false)
+
+      scroll.mockReturnValue(120)
+      text.value = 'Open daily, with a long note on holidays and closing days'
+      await nextTick()
+      expect(body.getAttribute('tabindex')).toBe('0')
+
+      scroll.mockReturnValue(50)
+      wrapper.get('p').element.append(document.createElement('br'))
+      await nextTick()
+      await nextTick()
+      expect(body.hasAttribute('tabindex')).toBe(false)
+
+      scroll.mockReturnValue(120)
+      wrapper.get('p').element.append(document.createElement('br'))
+      await new Promise((resolve) => setTimeout(resolve))
+      await nextTick()
+      expect(body.getAttribute('tabindex')).toBe('0')
       scroll.mockRestore()
       client.mockRestore()
     })

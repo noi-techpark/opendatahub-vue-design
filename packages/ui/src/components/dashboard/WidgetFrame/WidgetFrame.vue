@@ -6,7 +6,7 @@ SPDX-License-Identifier: AGPL-3.0-or-later
 
 <script setup lang="ts">
 import { Settings2, Trash2 } from '@lucide/vue'
-import { computed, onBeforeUnmount, onMounted, ref, useId } from 'vue'
+import { computed, onBeforeUnmount, onMounted, onUpdated, ref, useId } from 'vue'
 import IconButton from '../../actions/IconButton/IconButton.vue'
 import WidgetHandle from './WidgetHandle.vue'
 
@@ -74,13 +74,16 @@ defineSlots<{
 const headingId = useId()
 
 // A plain frame draws its edit controls over its corner; in a narrow one that would cover the
-// content, so the content starts below them. A plain body that scrolls is reachable by keyboard.
+// content, so the content starts below them. A plain body that scrolls is reachable by keyboard,
+// so it is measured again whenever its content changes: a re-render of the frame, or a change
+// inside a child component that the frame never sees (the mutation observer).
 const NARROW = 280
 const root = ref<HTMLElement>()
 const plainBody = ref<HTMLElement>()
 const narrow = ref(false)
 const overflowing = ref(false)
 let observer: ResizeObserver | undefined
+let mutations: MutationObserver | undefined
 
 function measure() {
   narrow.value = (root.value?.clientWidth ?? NARROW) < NARROW
@@ -90,13 +93,21 @@ function measure() {
 
 onMounted(() => {
   measure()
+  if (plainBody.value && typeof MutationObserver !== 'undefined') {
+    mutations = new MutationObserver(measure)
+    mutations.observe(plainBody.value, { childList: true, subtree: true, characterData: true })
+  }
   if (typeof ResizeObserver === 'undefined') return
   observer = new ResizeObserver(measure)
   for (const element of [root.value, plainBody.value]) {
     if (element) observer.observe(element)
   }
 })
-onBeforeUnmount(() => observer?.disconnect())
+onUpdated(measure)
+onBeforeUnmount(() => {
+  observer?.disconnect()
+  mutations?.disconnect()
+})
 const grabbed = ref(false)
 const live = ref('')
 const label = (template: string) => template.replace('{title}', () => props.title)
