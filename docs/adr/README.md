@@ -1,0 +1,13 @@
+# Architecture decision records
+
+One file per decision: context, decision, consequences. A record is never edited
+once accepted, except to change its status; a changed decision gets a new record
+that supersedes the old one.
+
+`docs/conventions.md` holds the rules every component follows; the records here
+explain why the larger pieces are the way they are. Requirements specs that a
+record rests on live beside the docs they belong to (for the map, `docs/map/`).
+
+| # | Decision | Status |
+|---|---|---|
+| [0001](0001-map-component.md) | The map: a generic component in the design system, one map element on it, details, search and position supplied by the caller ([requirements](../map/requirements.md)) | accepted |

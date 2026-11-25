@@ -4,8 +4,9 @@
 
 // Option e of the map lab: the pin where several layers share a cluster. Today's 69 x 76 pin with its
 // coloured head cut into one band per layer, clipped to the head, the total count in the white part
-// below as today. Width never changes; up to three layers the size never changes; with more layers only
-// the height grows, by the head's straight middle, so the tip stays where it is and the pin grows up.
+// below as today. Width never changes. Every band has the readable height; the pin grows only in height,
+// by the head's straight middle, so the tip stays where it is and the pin grows upward. At most
+// `maxBands` layers get a band (default 4); the rest are one grey "+N" band.
 import { pinHeight, pinWidth } from '../../../utils/maps/pinImage'
 import { outline } from './lab-pins'
 
@@ -18,13 +19,13 @@ const splitY = 30.5
 const discSplitY = 30.7162
 const discTop = 6
 const patchTop = 39.5
-/** Smallest band height, in pin units, that still carries the 9 px text. */
-export const minBand = 11
-/** Layers the pin shows at today's size. */
-export const stackedAtToday = 3
+/** Band height, in pin units, that carries 10 px bold text with room above and below. */
+export const bandHeight = 13
+/** Layers shown as bands before the rest are summed into one grey "+N" band (the prop `maxBands`). */
+export const defaultMaxBands = 4
 
 export interface GrownGeometry {
-  /** Extra height over today's pin; 0 up to three layers. */
+  /** Extra height over today's pin. */
   extra: number
   height: number
   band: number
@@ -32,11 +33,25 @@ export interface GrownGeometry {
   font: number
 }
 
-export function grownGeometry(layers: number): GrownGeometry {
+/** Bands drawn for a cluster of `layers` layers: one each up to `maxBands`, then one more for "+N". */
+export const bandsFor = (layers: number, maxBands = defaultMaxBands) => (layers > maxBands ? maxBands + 1 : layers)
+
+/** Every band has at least the readable height; the pin grows only when today's head cannot hold them. */
+export function grownGeometry(bands: number): GrownGeometry {
   const cap = patchTop - discTop
-  const extra = layers <= stackedAtToday ? 0 : layers * minBand - cap
-  const band = (cap + extra) / layers
+  const extra = Math.max(0, bands * bandHeight - cap)
+  const band = (cap + extra) / bands
   return { extra, height: pinHeight + extra, band, font: Math.min(11, Math.round(band * 0.8)) }
+}
+
+/** Clusters sit at the weighted mean of their points, so two can end up closer than the radius; measured, a 30 % margin on the diagonal leaves no overlap from four layers on and at most one small pair in 35 views below that. */
+export const radiusMargin = 1.3
+
+/** Cluster radius that keeps the tallest possible pin of `layersOn` layers from overlapping another: its diagonal with the margin. One layer is today's pin and today's radius. */
+export function grownRadius(layersOn: number, maxBands = defaultMaxBands) {
+  if (layersOn < 2) return Math.round(Math.hypot(pinWidth, pinHeight))
+  const height = grownGeometry(bandsFor(layersOn, maxBands)).height
+  return Math.round(Math.hypot(pinWidth, height) * radiusMargin)
 }
 
 export interface GrownEntry {
@@ -59,16 +74,22 @@ export function headChord(y: number, extra: number) {
 let sequence = 0
 
 /** The pin as an SVG string; every id is unique to the pin. */
-export function grownPinSvg(entries: GrownEntry[], ink = '#111', surface = '#fff') {
-  const { extra, height, band, font } = grownGeometry(entries.length)
+export function grownPinSvg(entries: GrownEntry[], ink = '#111', surface = '#fff', maxBands = defaultMaxBands) {
+  const sorted = [...entries].sort((a, b) => a.count - b.count)
+  const shown = sorted.slice(-maxBands)
+  const hidden = sorted.length - shown.length
+  const rows = hidden ? [{ more: hidden }, ...shown] : shown
+  const { extra, height, band, font } = grownGeometry(rows.length)
   const id = `gp${sequence++}`
   const total = entries.reduce((sum, entry) => sum + entry.count, 0)
-  const bands = entries
+  const bands = rows
     .map((entry, index) => {
       const y = discTop + index * band
-      return `<rect x="9" y="${y}" width="52" height="${band}" fill="${entry.color}"/>${
+      const fill = 'more' in entry ? '#d9d9d9' : entry.color
+      const text = 'more' in entry ? `+${entry.more}` : `${entry.letter} ${abbreviate(entry.count)}`
+      return `<rect x="9" y="${y}" width="52" height="${band}" fill="${fill}"/>${
         index ? `<rect x="9" y="${y - 0.4}" width="52" height="0.8" fill="${surface}"/>` : ''
-      }<text x="34.7" y="${y + band / 2}" text-anchor="middle" dominant-baseline="central" font-family="sans-serif" font-weight="700" font-size="${font}" fill="${ink}">${entry.letter} ${abbreviate(entry.count)}</text>`
+      }<text x="34.7" y="${y + band / 2}" text-anchor="middle" dominant-baseline="central" font-family="sans-serif" font-weight="700" font-size="${font}" fill="${ink}">${text}</text>`
     })
     .join('')
   // Cut at the widest line and insert the straight section; the clips overlap by 0.4 so no seam shows.
@@ -95,10 +116,10 @@ ${body}
 }
 
 /** A marker element: today's anchor (the image's bottom edge lies 8 px under the coordinate), so a taller pin grows upward. */
-export function grownPinElement(entries: GrownEntry[], ink?: string, surface?: string) {
+export function grownPinElement(entries: GrownEntry[], ink?: string, surface?: string, maxBands = defaultMaxBands) {
   const element = document.createElement('div')
-  element.style.cssText = `pointer-events:none;width:${pinWidth}px;height:${grownGeometry(entries.length).height}px;filter:drop-shadow(0 4px 2px rgba(0,0,0,.25))`
-  element.innerHTML = grownPinSvg(entries, ink, surface)
+  element.style.cssText = `pointer-events:none;width:${pinWidth}px;height:${grownGeometry(bandsFor(entries.length, maxBands)).height}px;filter:drop-shadow(0 4px 2px rgba(0,0,0,.25))`
+  element.innerHTML = grownPinSvg(entries, ink, surface, maxBands)
   element.title = entries.map((entry) => `${entry.letter} ${entry.count}`).join(', ')
   return element
 }

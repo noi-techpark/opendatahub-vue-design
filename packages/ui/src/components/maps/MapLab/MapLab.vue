@@ -13,7 +13,7 @@ import { useMapInstance } from '../../../utils/maps/useMapInstance'
 import { tokenCss } from '../../../utils/maps/colors'
 import { pinTheme } from '../../../utils/maps/pinImage'
 import { labFeatures, layersFor } from './lab-data'
-import { grownAnchorOffset, grownPinElement } from './lab-grown-pin'
+import { defaultMaxBands, grownAnchorOffset, grownPinElement, grownRadius } from './lab-grown-pin'
 import { presetImages, presets } from './lab-pins'
 import type { PresetId } from './lab-pins'
 
@@ -31,8 +31,10 @@ const props = withDefaults(
     zoom?: number
     /** How many of the lab's layers to draw: three by default, five for the many-layers story. */
     layerCount?: number
+    /** Layers shown as bands on the banded pin before a grey "+N" band. */
+    maxBands?: number
   }>(),
-  { preset: 'pin69', clusterRadius: undefined, note: undefined, center: () => [11.4, 46.65], zoom: 8, layerCount: 3 },
+  { preset: 'pin69', clusterRadius: undefined, note: undefined, center: () => [11.4, 46.65], zoom: 8, layerCount: 3, maxBands: defaultMaxBands },
 )
 const emit = defineEmits<{ view: [center: [number, number], zoom: number] }>()
 
@@ -74,12 +76,12 @@ function symbolLayout(icon: unknown, strict: boolean) {
 
 function install(instance: MapLibreMap, maplibre: typeof import('maplibre-gl')) {
   // Prototype hook for the measurement scripts; not part of any component.
-  ;((window as unknown as { __labMaps?: Array<{ mode: string; map: MapLibreMap }> }).__labMaps ??= []).push({ mode: props.mode, map: instance })
+  ;((window as unknown as { __labMaps?: Array<{ mode: string; map: MapLibreMap; layers: number; radius: number }> }).__labMaps ??= []).push({ mode: props.mode, map: instance, layers: props.layerCount, radius: props.clusterRadius ?? (props.mode === 'merged-pin' ? grownRadius(props.layerCount, props.maxBands) : presets[props.preset].radius) })
   const element = root.value!
   const theme = pinTheme(element)
   colors = Object.fromEntries(labLayers.map((layer) => [layer.id, tokenCss(layer.token, element)]))
   const preset = presets[props.preset]
-  const radius = props.clusterRadius ?? preset.radius
+  const radius = props.clusterRadius ?? (props.mode === 'merged-pin' ? grownRadius(props.layerCount, props.maxBands) : preset.radius)
   const drawn = labLayers.map((layer) => ({ id: layer.id, letter: layer.letter, color: colors[layer.id]! }))
   for (const image of presetImages(preset, drawn, theme)) instance.addImage(image.id, image.data, { pixelRatio: image.ratio })
   const ink = tokenCss('ink', element)
@@ -181,7 +183,7 @@ function grownElement(properties: Record<string, unknown>) {
   const entries = counts(properties)
     .sort((x, y) => x.count - y.count)
     .map(({ layer, count }) => ({ letter: layer.letter, color: colors[layer.id]!, count }))
-  return grownPinElement(entries, tokenCss('ink', root.value!))
+  return grownPinElement(entries, tokenCss('ink', root.value!), undefined, props.maxBands)
 }
 
 function syncMarkers(instance: MapLibreMap, maplibre: typeof import('maplibre-gl')) {

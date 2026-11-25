@@ -5,7 +5,7 @@
 import type { Meta, StoryObj } from '@storybook/vue3-vite'
 import { ref } from 'vue'
 import { layersFor } from './lab-data'
-import { grownPinSvg } from './lab-grown-pin'
+import { grownPinSvg, grownRadius, radiusMargin } from './lab-grown-pin'
 import { presets } from './lab-pins'
 import MapLab from './MapLab.vue'
 
@@ -98,7 +98,7 @@ export const PinPresetsTowns: Story = {
 
 const versusToday = [
   { mode: 'per-layer', title: 'a. Today: one pin per layer', note: 'pin 69x76, radius 103 px' },
-  { mode: 'merged-pin', title: 'e. Banded head', note: 'single layer: as today; 2 or 3 layers: head split in bands, same size; radius 103 px' },
+  { mode: 'merged-pin', title: 'e. Banded head', note: 'single layer: as today; head split in bands, taller from 3 layers; radius from the tallest pin' },
 ]
 
 /** The user's decision: today's pin and radius; where layers share a cluster the coloured head is split into one band per layer, clipped to the head, the total in the white part. */
@@ -118,24 +118,34 @@ export const GrownPinFiveLayers: Story = {
   render: grid(
     [
       { mode: 'per-layer', layers: 5, title: 'a. Today, five layers', note: 'pin 69x76, radius 103 px' },
-      { mode: 'merged-pin', layers: 5, title: 'e. Banded head, five layers', note: 'taller pin, one band per layer, radius 103 px' },
+      { mode: 'merged-pin', layers: 5, title: 'e. Banded head, five layers', note: 'four bands then +1, radius 166 px' },
     ],
     10.5,
     [11.355, 46.5],
   ),
 }
 
-/** Four, six, seven and eight layers: how many bands the head can take before the pin gets too tall. */
-export const GrownPinManyLayers: Story = {
+/** Two to five layers: the pin grows from three layers on; with more than four layers the fifth band is a grey +N. */
+export const GrownPinTwoToFiveLayers: Story = {
   args: { mode: 'per-layer', title: '' },
   render: grid(
-    [4, 6, 7, 8].map((layers) => ({ mode: 'merged-pin', layers, title: `e. Banded head, ${layers} layers`, note: 'radius 103 px' })),
+    [2, 3, 4, 5].map((layers) => ({ mode: 'merged-pin', layers, title: `e. Banded pin, ${layers} layers`, note: `radius ${grownRadius(layers)} px` })),
     10.5,
     [11.355, 46.5],
   ),
 }
 
-/** The banded pin at 1x and enlarged 4x (vector), for two to eight layers. */
+/** Six to eight layers: still four bands and one +N, so the pin stops growing. */
+export const GrownPinSixToEightLayers: Story = {
+  args: { mode: 'per-layer', title: '' },
+  render: grid(
+    [6, 7, 8].map((layers) => ({ mode: 'merged-pin', layers, title: `e. Banded pin, ${layers} layers`, note: `radius ${grownRadius(layers)} px` })),
+    10.5,
+    [11.355, 46.5],
+  ),
+}
+
+/** The banded pin at 1x and enlarged 3x (vector), for 2, 3, 4, 5 and 8 layers. */
 export const GrownPinCloseup: Story = {
   args: { mode: 'per-layer', title: '' },
   render: () => ({
@@ -143,10 +153,20 @@ export const GrownPinCloseup: Story = {
       const palette = ['rgb(168,117,240)', 'rgb(237,97,97)', 'rgb(18,164,91)', 'rgb(219,115,24)', 'rgb(78,144,235)', 'rgb(19,158,171)', 'rgb(145,149,17)', 'rgb(236,82,185)']
       const letters = ['A', 'P', 'B', 'E', 'S', 'C', 'M', 'T']
       const counts = [1234, 237, 63, 39, 12, 9, 4, 3]
-      const pins = [2, 3, 4, 5, 6, 8].map((n) => ({ n, svg: grownPinSvg(counts.slice(0, n).reverse().map((count, i) => ({ letter: letters[n - 1 - i]!, color: palette[n - 1 - i]!, count })), '#111', '#fff') }))
+      const pins = [2, 3, 4, 5, 8].map((n) => ({ n, svg: grownPinSvg(counts.slice(0, n).map((count, i) => ({ letter: letters[i]!, color: palette[i]!, count })), '#111', '#fff') }))
       return { pins }
     },
     template: `<div class="flex items-end gap-6 bg-surface-muted p-6"><div v-for="pin in pins" :key="pin.n" class="text-center text-body-sm"><div :style="{ filter: 'drop-shadow(0 4px 2px rgba(0,0,0,.25))' }" v-html="pin.svg" /> {{ pin.n }}</div></div>
 <div class="flex items-end gap-10 bg-surface-muted p-6" style="zoom: 3"><div v-for="pin in pins" :key="pin.n" :style="{ filter: 'drop-shadow(0 4px 2px rgba(0,0,0,.25))' }" v-html="pin.svg" /></div>`,
   }),
+}
+
+/** The radius against the tallest pin: eight layers (four bands and +N) at the pin's diagonal (128 px) and at 1.15, 1.3 and 1.5 times it; 1.3 is the margin the component uses. */
+export const GrownPinRadiusSweep: Story = {
+  args: { mode: 'per-layer', title: '' },
+  render: grid(
+    [1, 1.15, 1.3, 1.5].map((factor) => ({ mode: 'merged-pin', layers: 8, radius: Math.round(grownRadius(8) / radiusMargin * factor), title: `e. Banded pin, 8 layers, radius ${Math.round(grownRadius(8) / radiusMargin * factor)} px`, note: `${factor} x the pin's diagonal` })),
+    10.5,
+    [11.355, 46.5],
+  ),
 }
