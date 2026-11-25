@@ -167,3 +167,6 @@ export { isExternalHref, provideLinkComponent, useLinkComponent } from './utils/
 export { useMediaQuery } from './utils/useMediaQuery'
 export { default as Textarea } from './components/forms/Textarea/Textarea.vue'
 export { default as Radio } from './components/forms/Radio/Radio.vue'
+export { default as WidgetFrame } from './components/dashboard/WidgetFrame/WidgetFrame.vue'
+export { default as ReorderList } from './components/dashboard/ReorderList/ReorderList.vue'
+export type { ReorderItem } from './components/dashboard/ReorderList/ReorderList.vue'
