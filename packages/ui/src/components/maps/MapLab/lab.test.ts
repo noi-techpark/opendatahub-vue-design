@@ -3,7 +3,7 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
 
 import { describe, expect, it } from 'vitest'
-import { labFeatures, labLayers } from './lab-data'
+import { labFeatures, layersFor } from './lab-data'
 import { grownHeight, grownRadius, grownWidth, presets } from './lab-pins'
 
 describe('map lab data', () => {
@@ -11,7 +11,7 @@ describe('map lab data', () => {
     const first = labFeatures()
     expect(labFeatures()).toEqual(first)
     expect(first).toHaveLength(1750)
-    for (const layer of labLayers) expect(first.some((feature) => feature.properties.layer === layer.id)).toBe(true)
+    for (const layer of layersFor(3)) expect(first.some((feature) => feature.properties.layer === layer.id)).toBe(true)
   })
 })
 

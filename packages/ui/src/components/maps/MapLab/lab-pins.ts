@@ -40,7 +40,7 @@ export const grownScale = 1.25
 export const grownWidth = Math.round(pinWidth * grownScale)
 export const grownHeight = Math.round(pinHeight * grownScale)
 /** Cluster radius that keeps grown pins apart: their diagonal. */
-export const grownRadius = Math.ceil(Math.hypot(grownWidth, grownHeight))
+export const grownRadius = Math.round(Math.hypot(grownWidth, grownHeight))
 /** The pin's tip sits above the image's bottom edge by this share of its height (path y 69.5 of 76). */
 export const pinTipShare = (pinHeight - 69.5) / pinHeight
 
