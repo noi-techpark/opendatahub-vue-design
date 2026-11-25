@@ -55,7 +55,7 @@ describe('MapAreaFilter', () => {
     expect(draw.mode).toBe('rectangle')
     draw.finishDrawing({ type: 'Polygon', coordinates: [ring] })
     await flushPromises()
-    expect(wrapper.emitted('update:modelValue')!.at(-1)).toEqual([rectangle])
+    expect(wrapper.emitted('update:modelValue')!.at(-1)![0]).toEqual({ ...rectangle, wkt: 'POLYGON ((11 46, 12 46, 12 47, 11 47, 11 46))' })
     expect(draw.mode).toBe('select')
   })
 
@@ -139,5 +139,143 @@ describe('MapAreaFilter', () => {
     const { wrapper, draw } = await mountFilter()
     wrapper.unmount()
     expect(draw.stopped).toBe(true)
+  })
+
+  describe('manual input (TS-07, TS-09, TS-13)', () => {
+    const live = (wrapper: ReturnType<typeof mount>) => wrapper.findAll('p.sr-only[role=status]').at(-1)!.text()
+    const wktField = (wrapper: ReturnType<typeof mount>) => wrapper.find('textarea')
+    const apply = async (wrapper: ReturnType<typeof mount>, wkt: string) => {
+      await wktField(wrapper).setValue(wkt)
+      await wrapper.findAll('form')[1]!.trigger('submit')
+      await new Promise((resolve) => setTimeout(resolve, 5))
+    }
+
+    it('shows the fields and the WKT field in a labelled group beside the tools, not folded away', async () => {
+      const { wrapper } = await mountFilter()
+      expect(wrapper.find('details').exists()).toBe(false)
+      expect(wrapper.find('fieldset legend').text()).toBe('Set the area without drawing')
+      expect(wrapper.find('fieldset').text()).toContain('Polygon as WKT')
+      expect(wrapper.find('textarea').exists()).toBe(true)
+    })
+
+    it('sets a polygon from WKT, with the same text the API takes, and says so', async () => {
+      const { wrapper, draw } = await mountFilter()
+      await apply(wrapper, 'POLYGON ((11 46, 13 46, 12 48, 11 46))')
+      const [value] = wrapper.emitted('update:modelValue')!.at(-1) as [AreaFilterValue]
+      expect(value.wkt).toBe('POLYGON ((11 46, 13 46, 12 48, 11 46))')
+      expect(value.bbox).toEqual([11, 46, 13, 48])
+      expect(value.simplified).toBeUndefined()
+      await wrapper.setProps({ modelValue: value })
+      expect(draw.features[0]!.properties.mode).toBe('polygon')
+      expect(wrapper.findAll('input').map((i) => i.element.value)).toEqual(['11', '46', '13', '48'])
+      expect(live(wrapper)).toBe('Polygon set, 4 vertices')
+    })
+
+    it('sets a MULTIPOLYGON and shows it through the map\'s area layer, since the drawing edits one polygon', async () => {
+      const { wrapper, draw, map } = await mountFilter()
+      await apply(wrapper, 'MULTIPOLYGON (((10 45, 11 45, 11 46, 10 45)), ((12 46, 13 46, 13 47, 12 46)))')
+      const [value] = wrapper.emitted('update:modelValue')!.at(-1) as [AreaFilterValue]
+      expect(value.geometry.type).toBe('MultiPolygon')
+      await wrapper.setProps({ modelValue: value })
+      await flushPromises()
+      expect(draw.features).toHaveLength(0)
+      expect((map.getSource('mapview-area')!.data as { geometry: { type: string } }).geometry.type).toBe('MultiPolygon')
+    })
+
+    it.each([
+      ['', 'Enter a polygon.'],
+      ['POLYGON ((11 46, 12 46', 'The text is not valid WKT.'],
+      ['POINT (11 46)', 'Only POLYGON and MULTIPOLYGON are accepted.'],
+      ['POLYGON ((11 96, 12 46, 12 47, 11 96))', 'A longitude or latitude is out of range.'],
+      ['POLYGON ((11 46, 12 46, 12 47, 13 47))', 'A ring must end where it starts.'],
+      ['SRID=4326;POLYGON ((11 46, 12 46, 12 47, 11 46))', 'Leave out the SRID= prefix.'],
+    ])('refuses %j with a message tied to the field', async (wkt, message) => {
+      const { wrapper } = await mountFilter()
+      await apply(wrapper, wkt)
+      expect(wrapper.find('ul[role=alert]').text()).toBe(message)
+      expect(wktField(wrapper).attributes('aria-invalid')).toBe('true')
+      expect(wktField(wrapper).attributes('aria-describedby')).toBe(wrapper.find('ul[role=alert] li').attributes('id'))
+      expect(wrapper.emitted('update:modelValue')).toBeUndefined()
+      expect(live(wrapper)).toBe(`Area is invalid: ${message}`)
+    })
+
+    it('refuses eleven polygons', async () => {
+      const { wrapper } = await mountFilter()
+      const polygon = (i: number) => `((${i} 40, ${i + 0.5} 40, ${i + 0.5} 41, ${i} 40))`
+      await apply(wrapper, `MULTIPOLYGON (${Array.from({ length: 11 }, (_, i) => polygon(i)).join(', ')})`)
+      expect(wrapper.find('ul[role=alert]').text()).toBe('At most 10 polygons are accepted.')
+    })
+
+    it('simplifies what has more than 250 vertices, says it did, and keeps the text within the API\'s limits', async () => {
+      const { wrapper } = await mountFilter()
+      const ring = Array.from({ length: 300 }, (_, i) => {
+        const angle = (2 * Math.PI * i) / 300
+        const r = 0.4 * (1 + (i % 2 ? 0.05 : -0.05))
+        return `${(11.5 + r * Math.cos(angle)).toFixed(6)} ${(46.5 + r * Math.sin(angle)).toFixed(6)}`
+      })
+      await apply(wrapper, `POLYGON ((${[...ring, ring[0]].join(', ')}))`)
+      const [value] = wrapper.emitted('update:modelValue')!.at(-1) as [AreaFilterValue]
+      expect(value.simplified).toMatchObject({ from: 301 })
+      expect(value.simplified!.to).toBeLessThanOrEqual(250)
+      expect(value.wkt!.length).toBeLessThanOrEqual(5000)
+      expect(live(wrapper)).toMatch(/^Polygon set, \d+ vertices, simplified from 301$/)
+    })
+
+    it('draws a polygon of 300 vertices the user drew as the simplified outline the API will get', async () => {
+      const { wrapper, draw } = await mountFilter()
+      await buttonNamed(wrapper, 'Draw polygon').trigger('click')
+      const ring = Array.from({ length: 300 }, (_, i) => {
+        const angle = (2 * Math.PI * i) / 300
+        const r = 0.4 * (1 + (i % 2 ? 0.05 : -0.05))
+        return [11.5 + r * Math.cos(angle), 46.5 + r * Math.sin(angle)]
+      })
+      draw.finishDrawing({ type: 'Polygon', coordinates: [[...ring, ring[0]!]] })
+      await flushPromises()
+      const [value] = wrapper.emitted('update:modelValue')!.at(-1) as [AreaFilterValue]
+      expect(value.simplified).toBeDefined()
+      expect((draw.features[0]!.geometry as { coordinates: unknown[][] }).coordinates[0]!.length).toBe(value.simplified!.to)
+      expect(wrapper.find('textarea').element.value).toBe(value.wkt)
+    })
+
+    it('points out each coordinate field that is wrong, in the field\'s own words, and announces the first', async () => {
+      const { wrapper } = await mountFilter()
+      const inputs = wrapper.findAll('input')
+      for (const [i, value] of ['a', '46', '200', '47'].entries()) await inputs[i]!.setValue(value)
+      await wrapper.find('form').trigger('submit')
+      const items = wrapper.findAll('ul[role=alert] li').map((li) => li.text())
+      expect(items).toEqual(['West: Enter a number.', 'East: Longitudes run from -180 to 180, latitudes from -90 to 90.'])
+      expect(inputs[0]!.attributes('aria-invalid')).toBe('true')
+      expect(inputs[0]!.attributes('aria-describedby')).toBe(wrapper.find('ul[role=alert] li').attributes('id'))
+      expect(inputs[1]!.attributes('aria-invalid')).toBeUndefined()
+    })
+
+    it('announces a rectangle and the area being cleared', async () => {
+      const { wrapper } = await mountFilter()
+      for (const [i, value] of ['10.5', '46.2', '11.5', '46.9'].entries()) await wrapper.findAll('input')[i]!.setValue(value)
+      await wrapper.find('form').trigger('submit')
+      await new Promise((resolve) => setTimeout(resolve, 5))
+      expect(live(wrapper)).toBe('Rectangle set, 4 edges')
+      await wrapper.setProps({ modelValue: (wrapper.emitted('update:modelValue')!.at(-1) as [AreaFilterValue])[0] })
+      await buttonNamed(wrapper, 'Clear area').trigger('click')
+      await new Promise((resolve) => setTimeout(resolve, 5))
+      expect(live(wrapper)).toBe('Area cleared')
+      expect(wrapper.find('textarea').element.value).toBe('')
+    })
+
+    it('fills the fields from the current view and from the presets the page names', async () => {
+      const { wrapper } = await mountFilter({ presets: [{ label: 'South Tyrol', bbox: [10.38, 46.2, 12.48, 47.1] }] })
+      await buttonNamed(wrapper, 'Use the current view').trigger('click')
+      expect(wrapper.findAll('input').map((i) => i.element.value)).toEqual(['10', '46', '12', '47'])
+      await buttonNamed(wrapper, 'South Tyrol').trigger('click')
+      expect(wrapper.findAll('input').map((i) => i.element.value)).toEqual(['10.38', '46.2', '12.48', '47.1'])
+    })
+
+    it('gives an empty area over open sea the same way as any other, and clears it', async () => {
+      const { wrapper } = await mountFilter({ points: [{ id: 'a', lng: 11.2, lat: 46.2, label: 'A' }] })
+      for (const [i, value] of ['0', '0', '1', '1'].entries()) await wrapper.findAll('input')[i]!.setValue(value)
+      await wrapper.find('form').trigger('submit')
+      const [value] = wrapper.emitted('update:modelValue')!.at(-1) as [AreaFilterValue]
+      expect(value.bbox).toEqual([0, 0, 1, 1])
+    })
   })
 })

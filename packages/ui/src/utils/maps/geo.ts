@@ -2,7 +2,7 @@
 //
 // SPDX-License-Identifier: AGPL-3.0-or-later
 
-import type { Bbox, MapGeometry, MapShapeGeometry, PolygonGeometry, Position } from './types'
+import type { Bbox, MapGeometry, MapShapeGeometry, MultiPolygonGeometry, PolygonGeometry, Position } from './types'
 
 export function bboxOfPositions(positions: Position[]): Bbox | undefined {
   if (!positions.length) return undefined
@@ -68,12 +68,16 @@ export interface Located {
   lat: number
 }
 
-/** The items that lie inside the polygon; the bbox is checked first so a large list costs one comparison per item outside it. */
-export function withinArea<T extends Located>(items: T[], polygon: PolygonGeometry, bbox: Bbox = bboxOfGeometry(polygon)): T[] {
+/** Whether a position lies in a polygon or in any polygon of a multi-polygon. */
+export function inShape(position: Position, shape: PolygonGeometry | MultiPolygonGeometry): boolean {
+  if (shape.type === 'Polygon') return inPolygon(position, shape)
+  return shape.coordinates.some((coordinates) => inPolygon(position, { type: 'Polygon', coordinates }))
+}
+
+/** The items that lie inside the area; the bbox is checked first so a large list costs one comparison per item outside it. */
+export function withinArea<T extends Located>(items: T[], area: PolygonGeometry | MultiPolygonGeometry, bbox: Bbox = bboxOfPositions(flattenPositions(area.coordinates))!): T[] {
   const [west, south, east, north] = bbox
-  return items.filter(
-    (item) => item.lng >= west && item.lng <= east && item.lat >= south && item.lat <= north && inPolygon([item.lng, item.lat], polygon),
-  )
+  return items.filter((item) => item.lng >= west && item.lng <= east && item.lat >= south && item.lat <= north && inShape([item.lng, item.lat], area))
 }
 
 export const round = (value: number, digits = 6) => Number(value.toFixed(digits))
