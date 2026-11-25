@@ -17,7 +17,7 @@ const meta = {
   component: AppShell,
   parameters: { layout: 'fullscreen', showcase: { height: 420, viewports: [1280, 375] } },
   args: {
-    productName: 'OpenDataHub / Console',
+    productName: 'Open Data Hub / Console',
     navItems: [
       { label: 'Overview', href: '#overview', current: true },
       { label: 'Tokens', href: '#tokens' },

@@ -10,9 +10,9 @@ const user = { name: 'Anna Bauer', initials: 'AB' }
 
 describe('AppHeader logo and position', () => {
   it('links the logo to opendatahub.com in the same tab, named by its alt text', () => {
-    const wrapper = mount(AppHeader, { props: { productName: 'Data / Platform', logoAlt: 'OpenDataHub' } })
+    const wrapper = mount(AppHeader, { props: { productName: 'Data / Platform', logoAlt: 'Open Data Hub' } })
     const link = wrapper.get('a[href="https://opendatahub.com"]')
-    expect(link.get('img').attributes('alt')).toBe('OpenDataHub')
+    expect(link.get('img').attributes('alt')).toBe('Open Data Hub')
     expect(link.attributes('target')).toBeUndefined()
   })
 
@@ -204,11 +204,11 @@ describe('AppHeader texts', () => {
 
 describe('AppHeader accessible names', () => {
   it('names the wordmark link by its visible lines, with no aria-label that could disagree with them', () => {
-    const wrapper = mount(AppHeader, { props: { productName: 'OpenDataHub / Console' } })
+    const wrapper = mount(AppHeader, { props: { productName: 'Open Data Hub / Console' } })
     const wordmark = wrapper.get('a[href="/"]')
     expect(wordmark.attributes('aria-label')).toBeUndefined()
     expect(wordmark.findAll('span').map((line) => [line.text(), line.attributes('aria-hidden')])).toEqual([
-      ['OpenDataHub', undefined],
+      ['Open Data Hub', undefined],
       ['Console', undefined],
     ])
   })

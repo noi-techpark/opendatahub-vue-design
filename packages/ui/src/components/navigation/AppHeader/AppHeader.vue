@@ -91,7 +91,7 @@ const props = withDefaults(
   {
     navItems: () => [],
     homeHref: '/',
-    logoAlt: 'OpenDataHub',
+    logoAlt: 'Open Data Hub',
     logoHref: 'https://opendatahub.com',
     menuLabel: 'Menu',
     navLabel: 'Main',
