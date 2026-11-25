@@ -496,4 +496,169 @@ describe('MapView with layers', () => {
       expect(event.layer.id).toBe('t')
     })
   })
+
+  describe('live layers (TS-06)', () => {
+    const vehicles = (count: number, shift = 0): MapFeatureInput[] =>
+      Array.from({ length: count }, (_, i) => place(`bus-${i}`, 11 + (i % 100) * 0.001 + shift, 46.4 + Math.floor(i / 100) * 0.001, { title: `Bus ${i}`, properties: { id: `bus-${i}`, route: `R${i % 7}` } }))
+    const live = (features: MapFeatureInput[], extra: Partial<MapLayerSpec> = {}): MapLayerSpec => ({ id: 'vehicles', title: 'Vehicles', source: { type: 'live', features }, ...extra })
+    const calls = (map: FakeMap) => map.layers.length
+
+    it('draws the positions on the canvas, above the static layers, with an arrow layer under the disc', async () => {
+      const { map } = await mountMap({ layers: [layer('a'), live(vehicles(3))] })
+      expect(data(map, 'mapview-live-0').features).toHaveLength(3)
+      const ids = map.layers.map((l) => l.id)
+      expect(ids.indexOf('mapview-live-0|arrow')).toBeLessThan(ids.indexOf('mapview-live-0|dot'))
+      expect(ids.indexOf('mapview-points|pins')).toBeLessThan(ids.indexOf('mapview-live-0|arrow'))
+      expect(ids.at(-1)).toBe('mapview-focus-ring')
+      expect(map.getSource('mapview-live-0')!.spec.cluster).toBe(false)
+    })
+
+    it('replaces the positions in place: a setData on the live source, no source or layer rebuilt, the static data left alone', async () => {
+      const statics = layer('a')
+      const { wrapper, map } = await mountMap({ layers: [statics, live(vehicles(3))] })
+      const staticSet = vi.spyOn(map.getSource('mapview-points')!, 'setData')
+      const liveSet = vi.spyOn(map.getSource('mapview-live-0')!, 'setData')
+      const sources = map.sources.size
+      const layers = calls(map)
+      await wrapper.setProps({ layers: [statics, live(vehicles(3, 0.5))] })
+      expect(liveSet).toHaveBeenCalledTimes(1)
+      expect(staticSet).not.toHaveBeenCalled()
+      expect(map.sources.size).toBe(sources)
+      expect(calls(map)).toBe(layers)
+      expect((data(map, 'mapview-live-0').features[0]!.geometry.coordinates as number[])[0]).toBeCloseTo(11.5)
+    })
+
+    it('keeps the selection through an update by id, and keeps the details open, marked no longer reported, when the place disappears', async () => {
+      const { wrapper, map } = await mountMap({ layers: [live(vehicles(3))], selected: 'vehicles:bus-1' }, { detail: '<template #detail="{ record, gone }"><p class="d">{{ record.title }}{{ gone ? " (gone)" : "" }}</p></template>' })
+      expect(wrapper.find('.d').text()).toBe('Bus 1')
+      await wrapper.setProps({ layers: [live(vehicles(3, 0.1))] })
+      expect(wrapper.find('.d').text()).toBe('Bus 1')
+      expect(wrapper.emitted('update:selected')).toBeUndefined()
+      await wrapper.setProps({ layers: [live([vehicles(3)[0]!])] })
+      expect(wrapper.find('.d').text()).toBe('Bus 1 (gone)')
+      expect(wrapper.find('aside').text()).toContain('No longer reported')
+      expect(map.getSource('mapview-live-0')).toBeDefined()
+    })
+
+    it('draws the look the page gives each feature: colour, state, bearing and label', async () => {
+      const style = vi.fn((feature: { properties: Record<string, unknown> }) => ({ color: feature.properties.route === 'R0' ? '#336699' : undefined, state: feature.properties.route === 'R1' ? ('stale' as const) : undefined, bearing: 90, label: String(feature.properties.route) }))
+      const { map } = await mountMap({ layers: [live(vehicles(2))], featureStyle: style })
+      const [first, second] = data(map, 'mapview-live-0').features
+      expect(first!.properties).toMatchObject({ color: '#336699', bearing: 90, label: 'R0' })
+      expect(second!.properties).toMatchObject({ state: 'stale', bearing: 90, label: 'R1' })
+      const arrow = map.getLayer('mapview-live-0|arrow') as unknown as { layout: Record<string, unknown> }
+      expect(arrow.layout['icon-rotate']).toBeDefined()
+      expect(arrow.layout['icon-rotation-alignment']).toBe('map')
+    })
+
+    it('draws the arrow and the disc when MapLibre asks for them', async () => {
+      stubCanvas()
+      const { map } = await mountMap({ layers: [live(vehicles(1))] })
+      await map.resolver!('arrow|rgb(1, 2, 3)')
+      await map.resolver!('dot|normal|rgb(1, 2, 3)|V|')
+      expect(map.hasImage('arrow|rgb(1, 2, 3)')).toBe(true)
+      expect(map.hasImage('dot|normal|rgb(1, 2, 3)|V|')).toBe(true)
+    })
+
+    it('does not cluster below 300 vehicles and clusters above, with a cluster layer', async () => {
+      const small = await mountMap({ layers: [live(vehicles(300))] })
+      expect(small.map.getSource('mapview-live-0')!.spec.cluster).toBe(false)
+      expect(small.map.getLayer('mapview-live-0|cluster')).toBeUndefined()
+      const big = await mountMap({ layers: [live(vehicles(301))] })
+      expect(big.map.getSource('mapview-live-0')!.spec.cluster).toBe(true)
+      expect(big.map.getLayer('mapview-live-0|cluster')).toBeDefined()
+    })
+
+    it('puts the vehicles on the keyboard route and the features list, and Enter selects one', async () => {
+      const { wrapper, map } = await mountMap({ layers: [live(vehicles(2))] })
+      const found = data(map, 'mapview-live-0').features[1]!
+      await paint(map, [{ source: 'mapview-live-0', layer: 'mapview-live-0|dot', properties: { id: 'vehicles:bus-1' }, geometry: found.geometry }])
+      expect([...document.body.querySelectorAll('[role=option]')].map((o) => o.textContent!.trim())).toEqual(['Bus 1'])
+      await key('Enter')
+      expect(wrapper.emitted('update:selected')![0]).toEqual(['vehicles:bus-1'])
+    })
+
+    it('shows the page\'s status over the map, polite, and fetches nothing itself', async () => {
+      const fetcher = vi.fn()
+      vi.stubGlobal('fetch', fetcher)
+      const { wrapper } = await mountMap({ layers: [live(vehicles(2))] }, { status: '<template #status><span class="st">2 vehicles, updated 12 s ago</span></template>' })
+      expect(wrapper.find('[role=status] .st').text()).toBe('2 vehicles, updated 12 s ago')
+      expect(fetcher).not.toHaveBeenCalled()
+      vi.unstubAllGlobals()
+    })
+
+    it('takes an update of 5,000 positions at a cost the main thread can carry (MAP-508 counts the JavaScript side here; the GPU side is measured in a browser)', async () => {
+      const statics = layer('a', 50)
+      const { wrapper, map } = await mountMap({ layers: [statics, live(vehicles(5000))] })
+      const liveSet = vi.spyOn(map.getSource('mapview-live-0')!, 'setData')
+      const started = performance.now()
+      await wrapper.setProps({ layers: [statics, live(vehicles(5000, 0.2))] })
+      const elapsed = performance.now() - started
+      expect(liveSet).toHaveBeenCalledTimes(1)
+      expect(elapsed).toBeLessThan(250)
+    })
+  })
+
+  describe('attribution (TS-23)', () => {
+    const attributionOf = (map: FakeMap) => map.controls.find((control) => control && typeof control === 'object' && 'options' in control && 'compact' in (control as { options: object }).options) as { options: { compact: boolean; customAttribution?: string | string[] } }
+    const credit = (inner: string) => {
+      const box = document.createElement('div')
+      box.className = 'maplibregl-ctrl-attrib maplibregl-compact maplibregl-compact-show'
+      box.innerHTML = inner
+      return box
+    }
+
+    it('is MapLibre\'s compact control by default, expanded at the start and folding to the (i) after the first move', async () => {
+      const { map } = await mountMap({ layers: [layer('a')] })
+      expect(map.options.attributionControl).toBe(false)
+      expect(attributionOf(map).options).toEqual({ compact: true, customAttribution: undefined })
+    })
+
+    it.each([
+      ['full', false],
+      ['compact', true],
+    ] as const)('takes the %s form', async (attribution, compact) => {
+      const { map } = await mountMap({ layers: [layer('a')], attribution })
+      expect(attributionOf(map).options.compact).toBe(compact)
+    })
+
+    it('folds a compact credit from the first frame', async () => {
+      const wrapper = mount(MapView, { props: { layers: [layer('a')], attribution: 'compact' }, attachTo: document.body })
+      const box = credit('<a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a>')
+      wrapper.element.querySelector('div')!.append(box)
+      await vi.waitFor(() => expect(fakes.maps.length).toBeGreaterThan(0))
+      await flushPromises()
+      expect(box.classList.contains('maplibregl-compact-show')).toBe(false)
+    })
+
+    it('takes a custom text as text, never as markup, and a timeout or never to fold', async () => {
+      const { map } = await mountMap({ layers: [layer('a')], attribution: { custom: '<b>Data</b> by us', collapse: 'never' } })
+      expect(attributionOf(map).options).toEqual({ compact: false, customAttribution: '&lt;b&gt;Data&lt;/b&gt; by us' })
+    })
+
+    it('appends the OpenStreetMap credit and its licence link when a style leaves them out, and leaves a complete credit alone', async () => {
+      const wrapper = mount(MapView, { props: { layers: [layer('a')] }, attachTo: document.body })
+      await vi.waitFor(() => expect(fakes.maps.length).toBeGreaterThan(0))
+      await flushPromises()
+      const map = fakes.maps[0]!
+      wrapper.element.querySelector('div')!.append(credit('<a href="https://example.test">Our tiles</a>'))
+      map.fire('style.load')
+      map.fire('idle')
+      const last = attributionOf(map)
+      expect(last.options.customAttribution).toEqual([expect.stringContaining('https://www.openstreetmap.org/copyright')])
+      expect(String(last.options.customAttribution)).toContain('OpenStreetMap contributors')
+
+      document.body.innerHTML = ''
+      fakes.reset()
+      const full = mount(MapView, { props: { layers: [layer('a')] }, attachTo: document.body })
+      await vi.waitFor(() => expect(fakes.maps.length).toBeGreaterThan(0))
+      await flushPromises()
+      const other = fakes.maps[0]!
+      const controls = other.controls.length
+      full.element.querySelector('div')!.append(credit('<a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a>'))
+      other.fire('style.load')
+      other.fire('idle')
+      expect(other.controls.length).toBe(controls)
+    })
+  })
 })

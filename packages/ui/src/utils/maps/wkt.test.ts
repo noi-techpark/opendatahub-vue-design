@@ -4,7 +4,7 @@
 
 import { describe, expect, it } from 'vitest'
 import { parseWkt, toWkt } from './wkt'
-import type { MapGeometry } from './types'
+import type { MapGeometry, MultiPolygonGeometry } from './types'
 
 const samples: Array<[string, MapGeometry]> = [
   ['POINT (11.35 46.49)', { type: 'Point', coordinates: [11.35, 46.49] }],
@@ -16,7 +16,25 @@ const samples: Array<[string, MapGeometry]> = [
   ],
 ]
 
+const multi: MultiPolygonGeometry = {
+  type: 'MultiPolygon',
+  coordinates: [
+    [[[10, 45], [13, 45], [13, 48], [10, 45]], [[11, 46], [12, 46], [12, 47], [11, 46]]],
+    [[[20, 45], [21, 45], [21, 46], [20, 45]]],
+  ],
+}
+
 describe('WKT', () => {
+  it('round-trips a MULTIPOLYGON with a hole', () => {
+    const wkt = 'MULTIPOLYGON (((10 45, 13 45, 13 48, 10 45), (11 46, 12 46, 12 47, 11 46)), ((20 45, 21 45, 21 46, 20 45)))'
+    expect(parseWkt(wkt)).toEqual({ geometry: multi })
+    expect(toWkt(multi)).toBe(wkt)
+  })
+
+  it('writes the decimals asked for', () => {
+    expect(toWkt({ type: 'Point', coordinates: [11.123456789, 46.987654321] }, 5)).toBe('POINT (11.12346 46.98765)')
+  })
+
   it.each(samples)('round-trips %s', (wkt, geometry) => {
     expect(parseWkt(wkt)).toEqual({ geometry })
     expect(toWkt(geometry)).toBe(wkt)
@@ -40,6 +58,9 @@ describe('WKT', () => {
     ['POINT (11 46) trailing', 'syntax'],
     ['CIRCLE (1 2)', 'syntax'],
     ['MULTIPOINT ((1 2), (3 4))', 'unsupported'],
+    ['MULTILINESTRING ((1 2, 3 4))', 'unsupported'],
+    ['MULTIPOLYGON (((1 2, 3 4)))', 'tooFewPositions'],
+    ['MULTIPOLYGON ()', 'syntax'],
     ['GEOMETRYCOLLECTION (POINT (1 2))', 'unsupported'],
     ['POINT (200 46)', 'range'],
     ['POINT (11 96)', 'range'],

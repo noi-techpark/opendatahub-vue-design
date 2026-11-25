@@ -479,6 +479,7 @@ let stateTimer: ReturnType<typeof setTimeout> | undefined
 
 const sceneOptions = () => ({
   features: features.value,
+  parts: compiled.value.parts,
   live: compiled.value.live,
   clustering: clustering.value,
   clusterSettings: settings.value,

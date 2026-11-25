@@ -76,6 +76,8 @@ export interface TileSpec {
 
 export interface SceneOptions {
   features: readonly SceneFeature[]
+  /** The arrays `features` was made from; the static sources are set again only when one is new. */
+  parts?: ReadonlyArray<readonly SceneFeature[]>
   live: readonly LiveSet[]
   /** Whether the points of `features` merge into clusters. */
   clustering: boolean
@@ -156,6 +158,7 @@ export function createScene(map: MapLibreMap, options: () => SceneOptions, callb
   let bandedLayers: LayerInfo[] = []
   const bandSets = new Map<string, BandSet>()
   let version = 0
+  let uploaded: { parts: ReadonlyArray<readonly SceneFeature[]> | undefined; kinds: string; style: unknown } | undefined
   const marked: Record<FeatureState, StateTarget | undefined> = { selected: undefined, focused: undefined }
   let theme: PinTheme = pinTheme(root)
   let hoverFrame = 0
@@ -334,6 +337,7 @@ export function createScene(map: MapLibreMap, options: () => SceneOptions, callb
     byId = allFeatures(current)
     const { clusterSettings: settings } = current
     const data = collectionsOf(current.features, looks, { withLayer: withLayerProperty(), style: current.featureStyle })
+    uploaded = { parts: current.parts, kinds: JSON.stringify(current.kinds), style: current.featureStyle }
     const clusterProperties = bandedLayers.length
       ? Object.fromEntries(bandedLayers.map((layer, i) => [`n${i}`, ['+', ['case', ['==', ['get', 'layer'], layer.id], 1, 0]]]))
       : undefined
@@ -403,9 +407,20 @@ export function createScene(map: MapLibreMap, options: () => SceneOptions, callb
     if (installedKey !== structureKey(current)) return install()
     byId = allFeatures(current)
     const looks = looksOf(current.kinds)
-    const data = collectionsOf(current.features, looks, { withLayer: withLayerProperty(), style: current.featureStyle })
-    for (const entry of pointSources) (map.getSource(entry.source) as GeoJSONSource).setData(pointsOf(data.points, entry.layerIds))
-    ;(map.getSource(SHAPES) as GeoJSONSource).setData(data.shapes)
+    const kinds = JSON.stringify(current.kinds)
+    const unchanged =
+      uploaded !== undefined &&
+      uploaded.kinds === kinds &&
+      uploaded.style === current.featureStyle &&
+      !!current.parts &&
+      uploaded.parts?.length === current.parts.length &&
+      current.parts.every((part, index) => part === uploaded!.parts![index])
+    if (!unchanged) {
+      const data = collectionsOf(current.features, looks, { withLayer: withLayerProperty(), style: current.featureStyle })
+      for (const entry of pointSources) (map.getSource(entry.source) as GeoJSONSource).setData(pointsOf(data.points, entry.layerIds))
+      ;(map.getSource(SHAPES) as GeoJSONSource).setData(data.shapes)
+      uploaded = { parts: current.parts, kinds, style: current.featureStyle }
+    }
     current.live.forEach((live, index) => (map.getSource(`${LIVE}-${index}`) as GeoJSONSource | undefined)?.setData(liveData(current, looks, live)))
     setAreaData(current)
     look()

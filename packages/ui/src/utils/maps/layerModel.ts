@@ -30,6 +30,8 @@ export interface LiveSet {
 
 export interface Compiled {
   features: SceneFeature[]
+  /** The arrays `features` was made from, which are the same objects while a layer does not change: the scene uploads the static data again only when one of them is new. */
+  parts: ReadonlyArray<readonly SceneFeature[]>
   live: LiveSet[]
   tiles: TileSpec[]
   kinds: MapKinds
@@ -93,7 +95,7 @@ function tileSpecOf(spec: MapLayerSpec, source: MapTilesSource, keys: MapLayerSp
 export function compileLayers(specs: readonly MapLayerSpec[], visible: readonly string[] | undefined, kinds: MapKinds | undefined): Compiled {
   const tree = allLayers(specs)
   const isOn = (spec: MapLayerSpec) => !visible || visible.includes(spec.id)
-  const compiled: Compiled = { features: [], live: [], tiles: [], kinds: kindsOf(tree, kinds), layers: [], specs: new Map(tree.map((spec) => [spec.id, spec])) }
+  const compiled: Compiled = { features: [], parts: [], live: [], tiles: [], kinds: kindsOf(tree, kinds), layers: [], specs: new Map(tree.map((spec) => [spec.id, spec])) }
   const info = (spec: MapLayerSpec, source: LayerInfo['source']): LayerInfo => {
     const kind = spec.kind ?? spec.id
     return { id: spec.id, kind, title: spec.title, initial: compiled.kinds[kind]?.initial ?? firstLetter(spec.title), source }
@@ -114,7 +116,10 @@ export function compileLayers(specs: readonly MapLayerSpec[], visible: readonly 
     const features = featuresOf(spec.id, kind, (source as { features: readonly MapFeatureInput[] }).features)
     compiled.layers.push(info(spec, source.type))
     if (source.type === 'live') compiled.live.push({ layerId: spec.id, kind, features })
-    else compiled.features.push(...features)
+    else {
+      compiled.features.push(...features)
+      ;(compiled.parts as Array<readonly SceneFeature[]>).push(features)
+    }
   }
   return compiled
 }
@@ -137,7 +142,7 @@ export function compileLegacy(points: readonly MapFeature[], features: readonly 
     seen.add(tile.layerId)
     layers.push({ id: tile.layerId, kind: tile.kind ?? '', title: kinds?.[tile.kind ?? '']?.label ?? tile.layerId, initial: tile.initial ?? kinds?.[tile.kind ?? '']?.initial ?? '', source: 'tiles' })
   }
-  return { features: scene, live: [], tiles: tileSpecs, kinds: kinds ?? {}, layers, specs: new Map() }
+  return { features: scene, parts: [scene], live: [], tiles: tileSpecs, kinds: kinds ?? {}, layers, specs: new Map() }
 }
 
 export type { MapLiveSource }

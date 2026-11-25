@@ -3,7 +3,7 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
 
 import { describe, expect, it } from 'vitest'
-import { countOf, isClusterFeature, labelOf, membersOf, recordOf, withClustering } from './tiles'
+import { countOf, countsOf, isClusterFeature, keysOf, labelOf, membersOf, recordOf, withClustering } from './tiles'
 
 describe('withClustering', () => {
   const url = 'https://t.test/{z}/{x}/{y}.pbf'
@@ -49,5 +49,43 @@ describe('clusters', () => {
     expect(isClusterFeature({ id: 'x' })).toBe(false)
     expect(countOf({ count: '12' })).toBe(12)
     expect(countOf({})).toBe(1)
+  })
+})
+
+describe('tile attributes of the multi-key endpoint', () => {
+  it('uses the radius the component derived when the layer does not name one', () => {
+    expect(withClustering('https://t.test/{z}', {}, 139)).toBe('https://t.test/{z}?clusterradius=139&clustermaxzoom=16')
+    expect(withClustering('https://t.test/{z}', { radius: 60 }, 139)).toContain('clusterradius=60')
+  })
+
+  it('reads the counts per layer key, and refuses malformed, oversized and empty ones', () => {
+    expect(countsOf({ counts: '{"a":4,"b":"3","c":0,"d":"x"}' })).toEqual({ a: 4, b: 3 })
+    expect(countsOf({ counts: { a: 2 } })).toEqual({ a: 2 })
+    expect(countsOf({ counts: '{broken' })).toBeUndefined()
+    expect(countsOf({ counts: '[1,2]' })).toBeUndefined()
+    expect(countsOf({ counts: '{"a":0}' })).toBeUndefined()
+    expect(countsOf({ counts: `{"a":1,"pad":"${'x'.repeat(200_000)}"}` })).toBeUndefined()
+    expect(countsOf({})).toBeUndefined()
+  })
+
+  it('does not let a key such as __proto__ reach a prototype', () => {
+    const counts = countsOf({ counts: '{"__proto__":5,"a":1}' })!
+    expect(Object.getPrototypeOf(counts)).toBeNull()
+    expect(({} as Record<string, unknown>).polluted).toBeUndefined()
+  })
+
+  it('reads the keys of a feature or of a cluster, and maps the names another server uses', () => {
+    expect(keysOf({ key: 'a,b' })).toEqual(['a', 'b'])
+    expect(keysOf({})).toEqual([])
+    const names = { cluster: 'is_cluster', count: 'n', members: 'm', counts: 'by_layer', key: 'layer' }
+    expect(keysOf({ layer: 'x' }, names)).toEqual(['x'])
+    expect(countOf({ n: 7 }, names)).toBe(7)
+    expect(isClusterFeature({ is_cluster: true }, names)).toBe(true)
+    expect(countsOf({ by_layer: '{"x":2}' }, names)).toEqual({ x: 2 })
+    expect(membersOf({ m: JSON.stringify([{ id: 'a', data: 'A' }]) }, undefined, 'id', names)).toEqual([{ id: 'a', label: 'A' }])
+  })
+
+  it('leaves the multi-key bookkeeping out of a record\'s properties', () => {
+    expect(recordOf({ id: 'a', key: 'x', counts: '{}', data: '{"title":"T"}' })).toEqual({ id: 'a', title: 'T' })
   })
 })
