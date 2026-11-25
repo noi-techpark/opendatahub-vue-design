@@ -64,6 +64,9 @@ responsive patterns.
 - Native semantic HTML first; Reka UI for dialogs, drawers, toggle groups, tabs, menus.
 - User-facing strings that are not content are overridable props (i18n happens in the apps).
 
+## URL state
+- A view's tab, page, search, filters, sort, map layers and view, selected record and addressable panel live in the URL, through `@odh/design-system/url-state` (ADR 0002, `docs/url-state.md`). Components never read or write the URL; the page does, and documents its schema next to its route.
+
 ## Dependencies
 - Only OSI-licensed open-source packages. Today: vue, reka-ui, @lucide/vue (icons). Adding one
   needs a reason.

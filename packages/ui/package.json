@@ -30,6 +30,14 @@
       "types": "./dist/shape.d.ts",
       "import": "./dist/shape.js"
     },
+    "./url-state": {
+      "types": "./dist/url-state.d.ts",
+      "import": "./dist/url-state.js"
+    },
+    "./url-state/vue": {
+      "types": "./dist/url-state-vue.d.ts",
+      "import": "./dist/url-state-vue.js"
+    },
     "./map.css": "./dist/map.css",
     "./tailwind-preset": "./tailwind/preset.cjs",
     "./tokens.css": "./dist/tokens.css",

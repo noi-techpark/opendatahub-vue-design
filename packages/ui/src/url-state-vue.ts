@@ -1,0 +1,11 @@
+// SPDX-FileCopyrightText: NOI Techpark <digital@noi.bz.it>
+//
+// SPDX-License-Identifier: AGPL-3.0-or-later
+
+// Vue part of the URL state: `@odh/design-system/url-state/vue`. The codecs and the schema are in
+// `@odh/design-system/url-state`, which has no Vue import.
+
+export { urlStateEvent, useUrlState } from './utils/url-state/useUrlState'
+export type { SetOptions, UrlRouter, UrlState, UseUrlStateOptions } from './utils/url-state/useUrlState'
+export { mapUrlState } from './utils/url-state/mapUrlState'
+export type { MapFlyTarget, MapUrlBinding, MapUrlOptions, MapUrlSource } from './utils/url-state/mapUrlState'

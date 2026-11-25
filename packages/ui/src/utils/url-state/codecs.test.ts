@@ -1,0 +1,208 @@
+// SPDX-FileCopyrightText: NOI Techpark <digital@noi.bz.it>
+//
+// SPDX-License-Identifier: AGPL-3.0-or-later
+
+import { describe, expect, it } from 'vitest'
+import { fieldKey, flag, int, isDefault, list, oneOf, text, triState } from './codecs'
+import type { Codec } from './codecs'
+import { bbox, coordinateDigits, mapView, parseSelectionKey, selection, selectionKey, shape } from './geo'
+import { shapeLimits } from '../maps/shape'
+
+type Case<T> = { name: string; raw: string[]; value: T; written: string[] }
+
+function roundTrips<T>(codec: Codec<T>, cases: Case<T>[]) {
+  it.each(cases)('$name', ({ raw, value, written }) => {
+    expect(codec.parse(raw)).toEqual(value)
+    expect(codec.format(value)).toEqual(written)
+  })
+}
+
+function invalid<T>(codec: Codec<T>, inputs: string[]) {
+  it.each(inputs)('drops %j', (input) => expect(codec.parse([input])).toBeUndefined())
+}
+
+describe('text', () => {
+  roundTrips(text(), [
+    { name: 'plain', raw: ['parking'], value: 'parking', written: ['parking'] },
+    { name: 'trimmed', raw: ['  parking '], value: 'parking', written: ['parking'] },
+    { name: 'empty', raw: [''], value: '', written: [''] },
+  ])
+  invalid(text({ maxLength: 3 }), ['abcd'])
+  invalid(text({ pattern: /^\d+$/ }), ['abc'])
+  it('keeps what the pattern accepts and defaults to the empty string', () => {
+    expect(text({ pattern: /^\d+$/ }).parse(['42'])).toBe('42')
+    expect(text().default).toBe('')
+    expect(text({ default: 'x' }).default).toBe('x')
+  })
+  it('replaces by default, as typing does', () => expect(text().history).toBe('replace'))
+})
+
+describe('int', () => {
+  const page = int({ min: 1, max: 9999, default: 1 })
+  roundTrips(page, [
+    { name: 'a page', raw: ['3'], value: 3, written: ['3'] },
+    { name: 'the lowest', raw: ['1'], value: 1, written: ['1'] },
+  ])
+  invalid(page, ['0', '10000', '-2', '1.5', 'x', '', '1e3', '99999999999999999'])
+  it('has no value when it has no default', () => {
+    expect(int().default).toBeUndefined()
+    expect(int().format(undefined)).toEqual([])
+    expect(int({ min: -5 }).parse(['-3'])).toBe(-3)
+  })
+  it('pushes by default', () => expect(page.history).toBe('push'))
+})
+
+describe('oneOf', () => {
+  const sort = oneOf(['relevance', 'modified', 'title'], { default: 'relevance' })
+  roundTrips(sort, [{ name: 'a member', raw: ['title'], value: 'title', written: ['title'] }])
+  invalid(sort, ['Title', 'name', '', '__proto__'])
+  it('has no value without a default', () => {
+    expect(oneOf(['a']).default).toBeUndefined()
+    expect(oneOf(['a']).format(undefined)).toEqual([])
+  })
+})
+
+describe('flag', () => {
+  const off = flag()
+  it.each([
+    ['', true],
+    ['1', true],
+    ['true', true],
+    ['TRUE', true],
+    ['0', false],
+    ['false', false],
+  ])('reads %j as %s', (raw, value) => expect(off.parse([raw])).toBe(value))
+  invalid(off, ['yes', '2'])
+  it('writes 1 for on and 0 for off', () => {
+    expect(off.format(true)).toEqual(['1'])
+    expect(flag({ default: true }).format(false)).toEqual(['0'])
+  })
+})
+
+describe('triState', () => {
+  const closed = triState()
+  roundTrips(closed, [
+    { name: 'yes', raw: ['true'], value: true, written: ['true'] },
+    { name: 'no', raw: ['false'], value: false, written: ['false'] },
+  ])
+  invalid(closed, ['1', ''])
+  it('writes nothing when not chosen', () => expect(closed.format(undefined)).toEqual([]))
+})
+
+describe('list', () => {
+  const layers = list(text({ pattern: /^[^\s,]+$/ }), { optional: true })
+  roundTrips(layers, [
+    { name: 'two items', raw: ['a,b'], value: ['a', 'b'], written: ['a,b'] },
+    { name: 'an empty list is not "not set"', raw: [''], value: [], written: [''] },
+  ])
+  it('drops invalid and repeated items and keeps the rest', () => {
+    expect(layers.parse(['a,a,b c,,d'])).toEqual(['a', 'd'])
+  })
+  it('cuts the list at max', () => expect(list(text(), { max: 2 }).parse(['a,b,c'])).toEqual(['a', 'b']))
+  it('is not set when optional and absent, empty otherwise', () => {
+    expect(layers.default).toBeUndefined()
+    expect(list(text()).default).toEqual([])
+  })
+  it('escapes commas and percent signs inside an item', () => {
+    const free = list(text())
+    const written = free.format(['a,b', '50%'])
+    expect(written).toEqual(['a%2Cb,50%25'])
+    expect(free.parse(written)).toEqual(['a,b', '50%'])
+  })
+  describe('in the repeat style', () => {
+    const facet = list(oneOf(['mobility', 'tourism'] as const), { style: 'repeat' })
+    it('reads every value and drops unknown ones', () => expect(facet.parse(['mobility', 'x', 'tourism'])).toEqual(['mobility', 'tourism']))
+    it('writes one value each', () => expect(facet.format(['tourism', 'mobility'])).toEqual(['tourism', 'mobility']))
+    it('writes nothing for the empty list', () => expect(facet.format([])).toEqual([]))
+  })
+})
+
+describe('bbox', () => {
+  const codec = bbox()
+  roundTrips(codec, [{ name: 'a box', raw: ['10.5,46.25,12,47.1'], value: [10.5, 46.25, 12, 47.1], written: ['10.5,46.25,12,47.1'] }])
+  invalid(codec, ['1,2,3', '1,2,3,x', '-181,0,0,0', '0,0,181,0', '0,91,0,92', '0,50,1,40', ''])
+  it('rounds to five decimals', () => expect(codec.format([10.123456789, 46, 11, 47])).toEqual(['10.12346,46,11,47']))
+})
+
+describe('mapView', () => {
+  const codec = mapView()
+  roundTrips(codec, [
+    { name: 'a view', raw: ['14/46.4983/11.3548'], value: { zoom: 14, center: [11.3548, 46.4983] }, written: ['14/46.4983/11.3548'] },
+    { name: 'the world', raw: ['0/0/0'], value: { zoom: 0, center: [0, 0] }, written: ['0/0/0'] },
+    { name: 'a fractional zoom', raw: ['9.5/46.5/11.3'], value: { zoom: 9.5, center: [11.3, 46.5] }, written: ['9.5/46.5/11.3'] },
+  ])
+  invalid(codec, ['14/46.4', '14/91/11.3', '14/46/181', '25/46/11', '-1/46/11', 'a/b/c', '14/46/11/1', ''])
+  it.each([
+    [0, 0],
+    [1, 0],
+    [2, 1],
+    [5, 3],
+    [9, 4],
+    [14, 4],
+    [17, 5],
+  ])('writes the coordinates of zoom %s with %s decimals', (zoom, digits) => expect(coordinateDigits(zoom)).toBe(digits))
+  it('rounds the coordinates by the zoom and the zoom to two decimals', () => {
+    expect(codec.format({ zoom: 14.456, center: [11.35481234, 46.49831234] })).toEqual(['14.46/46.4983/11.3548'])
+    expect(codec.format({ zoom: 3, center: [11.35481234, 46.49831234] })).toEqual(['3/46.5/11.35'])
+  })
+  it('writes the same text for views a pixel apart', () => {
+    const a = fieldKey(codec, { zoom: 14, center: [11.35481, 46.49831] })
+    const b = fieldKey(codec, { zoom: 14, center: [11.35483, 46.49832] })
+    expect(a).toBe(b)
+  })
+  it('replaces by default, as panning does', () => expect(codec.history).toBe('replace'))
+})
+
+describe('selection', () => {
+  const codec = selection()
+  roundTrips(codec, [
+    { name: 'a record', raw: ['parking.stations:P12'], value: { layer: 'parking.stations', id: 'P12' }, written: ['parking.stations:P12'] },
+    { name: 'an id with colons', raw: ['urn:a:b:c'], value: { layer: 'urn', id: 'a:b:c' }, written: ['urn:a:b:c'] },
+  ])
+  invalid(codec, ['nolayer', ':id', 'layer:', ''])
+  it('does not write a layer that holds a colon', () => expect(codec.format({ layer: 'a:b', id: 'c' })).toEqual([]))
+  it('converts to and from the key of the map', () => {
+    expect(selectionKey({ layer: 'a', id: 'b:c' })).toBe('a:b:c')
+    expect(parseSelectionKey('a:b:c')).toEqual({ layer: 'a', id: 'b:c' })
+  })
+})
+
+describe('shape', () => {
+  const codec = shape()
+  const square = 'POLYGON((11 46,12 46,12 47,11 47,11 46))'
+  it('reads and writes WKT', () => {
+    const value = codec.parse([square])!
+    expect(value.type).toBe('Polygon')
+    expect(codec.format(value)).toEqual([square])
+  })
+  invalid(codec, ['POINT(1 2)', 'POLYGON((1 2,3 4))', 'SRID=4326;POLYGON((11 46,12 46,12 47,11 47,11 46))', 'nonsense', '', '{"type":"Polygon","coordinates":[[[11,46],[12,46],[12,47],[11,47],[11,46]]]}'])
+  it('rejects a shape over the limits', () => {
+    const ring = Array.from({ length: shapeLimits.vertices + 5 }, (_, i) => `${(i * 0.001).toFixed(3)} ${i % 2}`)
+    expect(codec.parse([`POLYGON((${ring.join(',')},${ring[0]}))`])).toBeUndefined()
+  })
+  it('reads the GeoJSON of older discovery links when asked to, and writes WKT', () => {
+    const geo = shape({ acceptGeoJson: true })
+    const value = geo.parse(['{"type":"Polygon","coordinates":[[[11,46],[12,46],[12,47],[11,47],[11,46]]]}'])!
+    expect(geo.format(value)).toEqual([square])
+    expect(geo.parse(['{"type":"Point","coordinates":[1,2]}'])).toBeUndefined()
+    expect(geo.parse(['{broken'])).toBeUndefined()
+  })
+  it('simplifies a long shape on write and writes nothing for one that cannot fit', () => {
+    const many = Array.from({ length: 400 }, (_, i) => [11 + Math.cos(i / 63.7) * 0.5, 46 + Math.sin(i / 63.7) * 0.5] as [number, number])
+    const written = codec.format({ type: 'Polygon', coordinates: [[...many, many[0]!]] })
+    expect(written).toHaveLength(1)
+    expect(codec.parse(written)).toBeDefined()
+    const tooMany = { type: 'MultiPolygon' as const, coordinates: Array.from({ length: shapeLimits.polygons + 1 }, () => [[[0, 0], [1, 0], [1, 1], [0, 0]] as [number, number][]].flat()).map((ring) => [ring]) }
+    expect(codec.format(tooMany)).toEqual([])
+  })
+})
+
+describe('isDefault', () => {
+  it('compares what would be written', () => {
+    expect(isDefault(int({ default: 1 }), 1)).toBe(true)
+    expect(isDefault(int({ default: 1 }), 2)).toBe(false)
+    expect(isDefault(list(text(), { optional: true }), [])).toBe(false)
+    expect(isDefault(list(text(), { optional: true }), undefined)).toBe(true)
+    expect(isDefault(list(text()), [])).toBe(true)
+  })
+})

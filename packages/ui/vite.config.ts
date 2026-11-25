@@ -45,6 +45,8 @@ export default defineConfig({
         charts: fileURLToPath(new URL('./src/charts.ts', import.meta.url)),
         map: fileURLToPath(new URL('./src/map.ts', import.meta.url)),
         shape: fileURLToPath(new URL('./src/shape.ts', import.meta.url)),
+        'url-state': fileURLToPath(new URL('./src/url-state.ts', import.meta.url)),
+        'url-state-vue': fileURLToPath(new URL('./src/url-state-vue.ts', import.meta.url)),
       },
       formats: ['es'],
     },
