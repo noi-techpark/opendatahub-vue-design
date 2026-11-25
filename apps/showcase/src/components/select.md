@@ -20,6 +20,10 @@ SPDX-License-Identifier: CC0-1.0
 
 The list is a bordered panel with the menus' radius and shadow, 36px rows, the chosen option in bold with an accent check mark and a shaded row under the pointer or the keyboard. It opens below the control, as wide as the control at least, flips above it when there is no room and scrolls past 320px. An option may use the empty string as its `value` (a "choose a field" row); the component carries it through the list transparently.
 
+## Testing
+
+In the designed list the control carries the chosen `value` as `data-value` and every row its own, so a browser test can pick `[role="option"][data-value="de"]` after clicking the `combobox`; on a touch screen the native `<select>` takes `selectOption` as usual.
+
 ## Responsive
 
 No layout change. It fits its content by default, or fills its container's width with `block`; long option text is truncated in the control, while the list is as wide as its longest option.

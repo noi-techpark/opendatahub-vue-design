@@ -114,6 +114,7 @@ const itemClasses =
       <SelectTrigger
         :id="id"
         v-bind="triggerAttrs"
+        :data-value="model"
         :aria-invalid="isInvalid ? true : undefined"
         :class="[
           'flex h-full min-w-0 flex-1 cursor-pointer items-center bg-transparent text-left outline-none disabled:cursor-not-allowed',
@@ -139,6 +140,7 @@ const itemClasses =
               v-for="option in options"
               :key="option.value"
               :value="toItem(option.value) as string"
+              :data-value="option.value"
               :disabled="option.disabled"
               :class="itemClasses"
             >

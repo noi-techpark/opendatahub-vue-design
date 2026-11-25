@@ -189,6 +189,18 @@ describe('Select with a mouse or keyboard', () => {
     wrapper.unmount()
   })
 
+  it('exposes the value of the chosen option and of every option as data-value, the stable hook for browser tests', async () => {
+    const { wrapper } = await openSelect({ modelValue: 'name' })
+    expect(wrapper.get('[role="combobox"]').attributes('data-value')).toBe('name')
+    expect([...document.body.querySelectorAll('[role="option"]')].map((o) => o.getAttribute('data-value'))).toEqual([
+      'recent',
+      'name',
+      'old',
+      'size',
+    ])
+    wrapper.unmount()
+  })
+
   it('puts the prefix inside the control, hidden from assistive technology, so the list lines up with the whole control', () => {
     const wrapper = mount(Select, { props: { label: 'Sort by', prefix: 'Sort:', options: sortOptions, modelValue: 'name' } })
     const prefix = wrapper.get('[role="combobox"] [aria-hidden="true"]')
