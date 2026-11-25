@@ -51,12 +51,29 @@ describe('MapLayerRail', () => {
   it('has buttons to turn every layer on or off when it gets their texts', async () => {
     const wrapper = setup(['a'], { allLabel: 'Show all', clearLabel: 'Hide all' })
     const [all, none] = wrapper.findAll('button')
-    expect(all!.attributes('disabled')).toBeUndefined()
+    expect(all!.attributes('aria-disabled')).toBe('false')
     await all!.trigger('click')
     expect(wrapper.props('selected')).toEqual(['a', 'b', 'c'])
-    expect(all!.attributes('disabled')).toBeDefined()
+    expect(all!.attributes('aria-disabled')).toBe('true')
     await none!.trigger('click')
     expect(wrapper.props('selected')).toEqual([])
+  })
+
+  it('keeps the focus on the button it was pressed on, which then does nothing', async () => {
+    const wrapper = setup(['a', 'b', 'c'], { allLabel: 'Show all', clearLabel: 'Hide all' })
+    const none = wrapper.findAll('button')[1]!
+    none.element.focus()
+    await none.trigger('click')
+    expect(wrapper.props('selected')).toEqual([])
+    expect(none.attributes('aria-disabled')).toBe('true')
+    expect(none.attributes('disabled')).toBeUndefined()
+    await none.trigger('click')
+    expect(wrapper.props('selected')).toEqual([])
+  })
+
+  it('writes the initial of a layer in its swatch', () => {
+    const wrapper = setup(['a'], { layers: [{ id: 'a', label: 'A', color: 'map-kind-1', initial: 'B' }] })
+    expect(wrapper.get('li span[style]').text()).toBe('B')
   })
 
   it('has no buttons without their texts', () => {

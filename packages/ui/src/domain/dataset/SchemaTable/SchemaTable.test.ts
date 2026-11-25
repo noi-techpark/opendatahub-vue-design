@@ -101,4 +101,14 @@ describe('SchemaTable', () => {
     const wrapper = mount(SchemaTable, { props: { fields: [{ id: 'a', name: 'a', type: 'string', nullPercent: 0.3, distinct: 1 }] } })
     expect(wrapper.text()).toContain('99.7%')
   })
+
+  it('draws the field-help slot in the Field heading', () => {
+    const wrapper = mount(SchemaTable, {
+      props: { fields: [{ id: 'a', name: 'a', type: 'string', nullPercent: 0, distinct: 1 }] },
+      slots: { 'field-help': '<button>?</button>' },
+    })
+    const heading = wrapper.findAll('th')[0]!
+    expect(heading.text()).toContain('Field')
+    expect(heading.find('button').exists()).toBe(true)
+  })
 })

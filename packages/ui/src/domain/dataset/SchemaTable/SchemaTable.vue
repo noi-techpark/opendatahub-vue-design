@@ -70,6 +70,11 @@ const props = withDefaults(
   },
 )
 
+defineSlots<{
+  /** Next to the Field column heading, such as a help button that explains the notation of the names; keep it small. */
+  'field-help'?: () => unknown
+}>()
+
 /** Fields sent to the Field Inspector. */
 const inspected = defineModel<string[]>('inspected', { default: () => [] })
 const folded = ref<Set<string>>(new Set())
@@ -135,6 +140,7 @@ function setInspected(id: string, on: boolean) {
               class="w-[34%] px-4 py-3 font-bold"
             >
               {{ labels.field }}
+              <slot name="field-help" />
             </th>
             <th
               scope="col"

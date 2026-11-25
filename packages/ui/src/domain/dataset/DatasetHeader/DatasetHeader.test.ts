@@ -25,4 +25,25 @@ describe('DatasetHeader', () => {
     expect(full.text()).toContain('Bookmark')
     expect(full.text()).toContain('Updated')
   })
+
+  it('draws the tabs under the header and lets their rule close it', () => {
+    const wrapper = mount(DatasetHeader, {
+      props: {
+        title: 'T',
+        tabs: [
+          { label: 'Overview', href: '/d', current: true },
+          { label: 'Map', href: '/d/map' },
+        ],
+        tabsLabel: 'Sections',
+      },
+    })
+    const nav = wrapper.get('nav')
+    expect(nav.attributes('aria-label')).toBe('Sections')
+    expect(nav.get('a[aria-current="page"]').text()).toBe('Overview')
+    expect(wrapper.get('header').classes()).not.toContain('border-b')
+  })
+
+  it('keeps its own rule without tabs', () => {
+    expect(mount(DatasetHeader, { props: { title: 'T' } }).get('header').classes()).toContain('border-b')
+  })
 })

@@ -5,12 +5,22 @@ SPDX-License-Identifier: AGPL-3.0-or-later
 -->
 
 <script setup lang="ts">
-defineProps<{
-  /** Dataset name, rendered as the page's `h1`. */
-  title: string
-  /** Short summary under the title. */
-  description?: string
-}>()
+import TabNav from '../../../components/navigation/TabNav/TabNav.vue'
+import type { TabNavItem } from '../../../components/navigation/TabNav/TabNav.vue'
+
+withDefaults(
+  defineProps<{
+    /** Dataset name, rendered as the page's `h1`. */
+    title: string
+    /** Short summary under the title. */
+    description?: string
+    /** Section navigation drawn under the header, whose own rule then closes it; hidden when empty. */
+    tabs?: TabNavItem[]
+    /** Accessible name of the tab navigation; pass a translation whenever `tabs` is set. */
+    tabsLabel?: string
+  }>(),
+  { tabs: () => [], tabsLabel: 'Dataset sections' },
+)
 
 defineSlots<{
   /** Trail above the header, e.g. a Breadcrumb; omitted when empty. */
@@ -25,7 +35,7 @@ defineSlots<{
 </script>
 
 <template>
-  <header class="border-b border-line pb-6 sm:pb-8">
+  <header :class="tabs.length ? '' : 'border-b border-line pb-6 sm:pb-8'">
     <div
       v-if="$slots.breadcrumb"
       class="mb-4 text-caption text-ink-muted"
@@ -63,5 +73,11 @@ defineSlots<{
         <slot name="actions" />
       </div>
     </div>
+    <TabNav
+      v-if="tabs.length"
+      class="mt-6"
+      :items="tabs"
+      :label="tabsLabel"
+    />
   </header>
 </template>

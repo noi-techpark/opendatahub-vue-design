@@ -37,8 +37,11 @@ describe('DistributionHeader', () => {
     expect(nav.get('a[aria-current="page"]').text()).toBe('Overview')
   })
 
-  it('says the actions apply to this distribution only', () => {
-    const wrapper = mount(DistributionHeader, { props, slots: { actions: '<button>Try the API</button>' } })
+  it('draws the note under the actions when it is given', () => {
+    const wrapper = mount(DistributionHeader, {
+      props: { ...props, actionsNote: 'Actions apply to this distribution only' },
+      slots: { actions: '<button>Try the API</button>' },
+    })
     expect(wrapper.text()).toContain('Actions apply to this distribution only')
   })
 

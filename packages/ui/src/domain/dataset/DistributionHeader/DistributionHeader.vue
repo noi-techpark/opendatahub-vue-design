@@ -40,13 +40,12 @@ withDefaults(
     tabs?: TabNavItem[]
     /** Accessible name of the tab navigation; pass a translation. */
     tabsLabel?: string
-    /** Caption under the actions, clarifying that they act on the distribution and not the dataset; pass a translation. */
+    /** Caption under the actions, such as a note that they act on the distribution and not the dataset; none is drawn when it is not set. */
     actionsNote?: string
   }>(),
   {
     siblings: () => [],
     tabsLabel: 'Distribution sections',
-    actionsNote: 'Actions apply to this distribution only',
   },
 )
 
