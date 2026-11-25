@@ -1,0 +1,34 @@
+// SPDX-FileCopyrightText: NOI Techpark <digital@noi.bz.it>
+//
+// SPDX-License-Identifier: AGPL-3.0-or-later
+
+import type { Meta, StoryObj } from '@storybook/vue3-vite'
+import { ref } from 'vue'
+import MapLayerRail from './MapLayerRail.vue'
+
+const meta = {
+  title: 'Components/Maps/MapLayerRail',
+  component: MapLayerRail,
+  args: {
+    title: 'Distributions on the map',
+    selected: [],
+    allLabel: 'Show all',
+    clearLabel: 'Hide all',
+    layers: [
+      { id: 'inventory', label: 'Parking stations, inventory', description: 'Static', color: 'map-kind-1' },
+      { id: 'facilities', label: 'Parking facilities, inventory', description: 'Static', color: 'map-kind-2' },
+      { id: 'gtfs', label: 'GTFS static', description: 'Static', color: 'map-kind-3' },
+    ],
+  },
+  render: (args) => ({
+    components: { MapLayerRail },
+    setup: () => ({ args, selected: ref(args.layers.map((layer) => layer.id)) }),
+    template:
+      '<MapLayerRail v-bind="args" v-model:selected="selected"><div class="flex h-80 items-center justify-center rounded-control border border-line bg-surface-muted text-body-sm text-ink-muted">The map goes here: {{ selected.join(", ") || "nothing" }}</div></MapLayerRail>',
+  }),
+} satisfies Meta<typeof MapLayerRail>
+
+export default meta
+type Story = StoryObj<typeof meta>
+
+export const Default: Story = {}

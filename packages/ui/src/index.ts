@@ -48,6 +48,7 @@ export { default as AuthLayout } from './components/layout/AuthLayout/AuthLayout
 export { default as Stepper } from './components/navigation/Stepper/Stepper.vue'
 export { default as AccountNav } from './domain/account/AccountNav/AccountNav.vue'
 export { default as FilterGroup } from './components/forms/FilterGroup/FilterGroup.vue'
+export { default as HelpPopover } from './components/overlays/HelpPopover/HelpPopover.vue'
 export { default as Modal } from './components/overlays/Modal/Modal.vue'
 export { default as Tabs } from './components/navigation/Tabs/Tabs.vue'
 export { default as SummaryList } from './components/data-display/SummaryList/SummaryList.vue'

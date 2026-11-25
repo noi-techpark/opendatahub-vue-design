@@ -19,3 +19,5 @@ export { default as MapAreaFilter } from './components/maps/MapAreaFilter/MapAre
 export type { AreaFilterValue, MapAreaFilterLabels } from './components/maps/MapAreaFilter/MapAreaFilter.vue'
 export { default as GeometryEditor } from './components/maps/GeometryEditor/GeometryEditor.vue'
 export type { GeometryEditorError, GeometryEditorLabels } from './components/maps/GeometryEditor/GeometryEditor.vue'
+export { default as MapLayerRail } from './components/maps/MapLayerRail/MapLayerRail.vue'
+export type { MapLayer } from './components/maps/MapLayerRail/MapLayerRail.vue'
