@@ -1008,7 +1008,7 @@ function areaOf(item: SceneItem, positions: readonly Position[]): MapAreaContext
 function clusterEvent(state: ClusterState): MapClusterEvent {
   const { item } = state
   return {
-    ...areaOf(item, state.positions.length >= item.count ? state.positions : []),
+    ...areaOf(item, state.positions.length >= (item.leaves ?? item.count) ? state.positions : []),
     layer: layerOf(item.layerId),
     layerCounts: item.layerCounts,
     members: state.members.map((member) => {
@@ -1045,7 +1045,7 @@ async function loadMore(limit = CLUSTER_MORE) {
     const position = leaf.position ?? byId.value.get(leaf.id)?.position
     if (position) state.positions.push(position)
   }
-  state.more = state.members.length < item.count && leaves.length > 0
+  state.more = state.members.length < (item.leaves ?? item.count) && leaves.length > 0
   state.loading = false
 }
 
@@ -1229,7 +1229,7 @@ const panelLabel = computed(() => {
 })
 const partial = computed(() => {
   const state = cluster.value
-  return state && !state.more && state.members.length < state.item.count ? text.value.clusterPartial : undefined
+  return state && !state.more && state.members.length < (state.item.leaves ?? state.item.count) ? text.value.clusterPartial : undefined
 })
 const clusterLayers = computed(() => Object.entries(cluster.value?.item.layerCounts ?? {}).sort((a, b) => b[1] - a[1]).map(([id, count]) => ({ id, title: layerTitle(id), count })))
 

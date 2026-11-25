@@ -113,11 +113,14 @@ const propsOf = (context: LayerContext) => context.tileProps ?? defaultTilePrope
 /** A cluster, as the source marks it: supercluster's `point_count`, or the tile's own flag or count. Only points are ever clusters (MAP-200): a flag on a line is ignored. */
 function isCluster(context: LayerContext): Expression {
   const { cluster, count } = propsOf(context)
-  return ['all', geometryIs(pointTypes), ['any', ['has', 'point_count'], ['==', ['get', cluster], true], ['==', ['get', cluster], 'true'], ['>', ['to-number', ['get', count], 1], 1], ['>', ['to-number', ['get', 'w'], 1], 1]]]
+  return ['all', geometryIs(pointTypes), ['any', ['has', 'point_count'], ['==', ['get', cluster], true], ['==', ['get', cluster], 'true'], ['>', ['to-number', ['get', count], 1], 1], ['>', ['to-number', ['get', weightProperty], 1], 1]]]
 }
 
-// A point carries a weight `w` (a closed group is its size); a cluster of weighted points sums it.
-const countOf = (context: LayerContext): Expression => ['coalesce', ['get', 'w'], ['get', 'point_count'], ['to-number', ['get', propsOf(context).count], 1]]
+/** The weight of a point in the client points source: 1, or the size of a closed group. A name no tile attribute is likely to have, since tile sources share the expressions. */
+export const weightProperty = 'mapviewWeight'
+
+// A cluster of weighted points sums the weight; a tile source has none and reads its own count.
+const countOf = (context: LayerContext): Expression => ['coalesce', ['get', weightProperty], ['get', 'point_count'], ['to-number', ['get', propsOf(context).count], 1]]
 
 /** The number a cluster shows: in full up to 9,999, then `12k` and `1.4M`. */
 function countText(context: LayerContext): Expression {

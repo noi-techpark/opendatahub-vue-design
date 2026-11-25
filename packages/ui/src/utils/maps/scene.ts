@@ -54,6 +54,7 @@ import {
   ringLayer,
   shapeColor,
   shapeLayers,
+  weightProperty,
 } from './layers'
 import type { LayerContext, LayerPalette } from './layers'
 import { drawArrow, drawDot, drawDotRing, drawPin, parseArrowImageId, parseDotImageId, parseDotRingImageId, parsePinImageId, pinTheme } from './pinImage'
@@ -162,6 +163,8 @@ export interface SceneItem {
   lng: number
   lat: number
   count: number
+  /** How many points the cluster is made of, which is fewer than `count` when closed groups, which weigh their size, are in it. */
+  leaves?: number
   /** The zoom the cluster was drawn at: its cell, for an area action, is that of this zoom whatever the map does next. */
   zoom?: number
   clusterId?: number
@@ -474,7 +477,7 @@ export function createScene(map: MapLibreMap, options: () => SceneOptions, callb
         data.points.features.push({
           type: 'Feature',
           geometry: { type: 'Point', coordinates: centre.position },
-          properties: { id: `group:${group.id}`, group: group.id, w: group.keys.length, layer: centre.layerId, ...(kind ? { color: looks.pin(kind), kind } : {}), initial: (centre.source as MapPoint).initial ?? (kind ? looks.initial(kind) : undefined) ?? '' },
+          properties: { id: `group:${group.id}`, group: group.id, [weightProperty]: group.keys.length, layer: centre.layerId, ...(kind ? { color: looks.pin(kind), kind } : {}), initial: (centre.source as MapPoint).initial ?? (kind ? looks.initial(kind) : undefined) ?? '' },
         })
       }
     }
@@ -542,10 +545,10 @@ export function createScene(map: MapLibreMap, options: () => SceneOptions, callb
       name: 'client',
       key: clientKey,
       add: () => {
-        // `w` is the weight of a point: 1, or the size of a closed group. Clusters sum it, so they count the places of the groups in them.
+        // A point weighs 1, or the size of a closed group; clusters sum it, so they count the places of the groups in them.
         const clusterProperties = {
-          ...Object.fromEntries(bandedLayers.map((layer, i) => [`n${i}`, ['+', ['case', ['==', ['get', 'layer'], layer.id], ['coalesce', ['get', 'w'], 1], 0]]])),
-          w: ['+', ['coalesce', ['get', 'w'], 1]],
+          ...Object.fromEntries(bandedLayers.map((layer, i) => [`n${i}`, ['+', ['case', ['==', ['get', 'layer'], layer.id], ['coalesce', ['get', weightProperty], 1], 0]]])),
+          [weightProperty]: ['+', ['coalesce', ['get', weightProperty], 1]],
         }
         const sources: string[] = []
         const layers: string[] = []
@@ -952,7 +955,7 @@ export function createScene(map: MapLibreMap, options: () => SceneOptions, callb
       const [lng, lat] = (feature.geometry as unknown as { coordinates: Position }).coordinates
       // The closed marker of a group is a weighted point of the points source.
       if (properties.group !== undefined && properties.cluster !== true) {
-        return { key: `g:${properties.group}`, type: 'group', sourceId: feature.source, tiles: false, label: '', lng, lat, count: Number(properties.w), groupId: String(properties.group) }
+        return { key: `g:${properties.group}`, type: 'group', sourceId: feature.source, tiles: false, label: '', lng, lat, count: Number(properties[weightProperty]), groupId: String(properties.group) }
       }
       if (properties.cluster === true) {
         const counts = layerCountsOf(properties, entry.context.bands?.setKey)
@@ -966,7 +969,8 @@ export function createScene(map: MapLibreMap, options: () => SceneOptions, callb
           label: '',
           lng,
           lat,
-          count: Number(properties.w ?? properties.point_count),
+          count: Number(properties[weightProperty] ?? properties.point_count),
+          leaves: Number(properties.point_count),
           clusterId: Number(properties.cluster_id),
           zoom: map.getZoom(),
           layerCounts: counts,

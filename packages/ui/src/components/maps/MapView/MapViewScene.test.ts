@@ -243,7 +243,7 @@ describe('MapView scene', () => {
       expect(data(map, 'mapview-groups').features).toHaveLength(0)
       const points = data(map, 'mapview-points').features
       expect(points.map((f) => f.properties.id)).toEqual(['p:105', 'group:607440'])
-      expect(points[1]!.properties).toMatchObject({ group: '607440', w: 3, layer: 'p' })
+      expect(points[1]!.properties).toMatchObject({ group: '607440', mapviewWeight: 3, layer: 'p' })
     })
 
     it('opens a group from the expand zoom into its centre, a disc at 0.2 opacity and satellites on a ring, the parent in the centre', async () => {
@@ -299,7 +299,7 @@ describe('MapView scene', () => {
 
     it('puts the satellites on the keyboard route and in the list, and the closed marker as one "N places here"', async () => {
       const { map } = await mountMap({ layers: [parking()], grouping: rule, zoom: 12, center: [11.65, 46.71] })
-      await paint(map, [{ source: 'mapview-points', layer: 'mapview-points|pins', properties: { id: 'group:607440', group: '607440', w: 3 }, geometry: { type: 'Point', coordinates: [11.65, 46.71] } }])
+      await paint(map, [{ source: 'mapview-points', layer: 'mapview-points|pins', properties: { id: 'group:607440', group: '607440', mapviewWeight: 3 }, geometry: { type: 'Point', coordinates: [11.65, 46.71] } }])
       expect(options()).toEqual(['3 places here'])
     })
 
@@ -459,16 +459,16 @@ describe('MapView scene', () => {
       const { map } = await mountMap({ layers: [stations(30)], grouping: rule, zoom: 9, center: [10.8, 46.5] })
       const source = map.getSource('mapview-points')!.spec as { cluster: boolean; clusterProperties: Record<string, unknown> }
       expect(source.cluster).toBe(true)
-      expect(Object.keys(source.clusterProperties)).toContain('w')
+      expect(Object.keys(source.clusterProperties)).toContain('mapviewWeight')
       const points = data(map, 'mapview-points').features
       expect(points).toHaveLength(30)
-      expect(points.every((f) => f.properties.w === 3 && typeof f.properties.group === 'string')).toBe(true)
-      expect(JSON.stringify((map.getLayer('mapview-points|pins') as unknown as { layout: Record<string, unknown> }).layout['icon-image'])).toContain('"w"')
+      expect(points.every((f) => f.properties.mapviewWeight === 3 && typeof f.properties.group === 'string')).toBe(true)
+      expect(JSON.stringify((map.getLayer('mapview-points|pins') as unknown as { layout: Record<string, unknown> }).layout['icon-image'])).toContain('mapviewWeight')
     })
 
     it('names a cluster by the places of the groups in it', async () => {
       const { map } = await mountMap({ layers: [stations(30)], grouping: rule, zoom: 9, center: [10.8, 46.5] })
-      await paint(map, [{ source: 'mapview-points', layer: 'mapview-points|pins', properties: { cluster: true, cluster_id: 4, point_count: 4, w: 12, n0: 12 }, geometry: { type: 'Point', coordinates: [10.6, 46.5] } }])
+      await paint(map, [{ source: 'mapview-points', layer: 'mapview-points|pins', properties: { cluster: true, cluster_id: 4, point_count: 4, mapviewWeight: 12, n0: 12 }, geometry: { type: 'Point', coordinates: [10.6, 46.5] } }])
       expect(options()).toEqual(['12 places'])
     })
 
@@ -485,10 +485,38 @@ describe('MapView scene', () => {
       expect(data(map, 'mapview-points').features).toHaveLength(3)
     })
 
+    it('lists the leaves of a cluster of groups, not the places they weigh: no "Show more", no notice for places that are not missing', async () => {
+      fakes.leaves[4] = ['group:g0', 'group:g1', 'group:g2']
+      fakes.positions['group:g0'] = [10.5, 46.5]
+      fakes.positions['group:g1'] = [10.52, 46.5]
+      fakes.positions['group:g2'] = [10.51, 46.52]
+      const { wrapper, map } = await mountMap({ layers: [stations(3)], grouping: rule, zoom: 9, center: [10.5, 46.5], clusterAbove: 1 })
+      await paint(map, [{ source: 'mapview-points', layer: 'mapview-points|pins', properties: { cluster: true, cluster_id: 4, point_count: 3, mapviewWeight: 9, n0: 9 }, geometry: { type: 'Point', coordinates: [10.51, 46.5] } }])
+      expect(options()).toEqual(['9 places'])
+      await key('Enter', { shiftKey: true })
+      await flushPromises()
+      const panel = wrapper.find('aside')
+      expect(panel.attributes('aria-label')).toBe('9 places')
+      expect(panel.findAll('li button')).toHaveLength(3)
+      expect(panel.findAll('button').some((b) => b.text() === 'Show more')).toBe(false)
+      expect(panel.text()).not.toContain('shows only some of the places')
+      const event = wrapper.emitted('selectcluster')![0]![0] as { count: number; bbox: number[]; shape: { coordinates: number[][][] } }
+      expect(event.count).toBe(9)
+      expect(event.bbox).toEqual([10.5, 46.5, 10.52, 46.52])
+      expect(event.shape.coordinates[0]).toHaveLength(4)
+    })
+
+    it('does not read a tile attribute called w, or any other, as a weight', async () => {
+      const { map } = await mountMap({ layers: [tiles('t')] })
+      await paint(map, [tilePin('x1', { w: 7, data: JSON.stringify({ title: 'Castle' }) })])
+      expect(options()).toEqual(['Castle'])
+      expect(JSON.stringify((map.getLayer('mapview-tiles-t|stops|pins') as unknown as { layout: Record<string, unknown> }).layout['icon-image'])).not.toContain('"w"')
+    })
+
     it('lists a closed group inside a cluster as one row that opens the group', async () => {
       fakes.leaves[4] = ['group:g0', 'group:g1']
       const { wrapper, map } = await mountMap({ layers: [stations(3)], grouping: rule, zoom: 9, center: [10.5, 46.5], clusterAbove: 1 })
-      await paint(map, [{ source: 'mapview-points', layer: 'mapview-points|pins', properties: { cluster: true, cluster_id: 4, point_count: 2, w: 6, n0: 6 }, geometry: { type: 'Point', coordinates: [10.5, 46.5] } }])
+      await paint(map, [{ source: 'mapview-points', layer: 'mapview-points|pins', properties: { cluster: true, cluster_id: 4, point_count: 2, mapviewWeight: 6, n0: 6 }, geometry: { type: 'Point', coordinates: [10.5, 46.5] } }])
       await key('Enter', { shiftKey: true })
       await flushPromises()
       expect(wrapper.findAll('aside li button').map((b) => b.text())).toEqual(['3 places here', '3 places here'])

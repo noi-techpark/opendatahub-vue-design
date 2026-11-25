@@ -370,7 +370,7 @@ describe('MapView with layers', () => {
       const { map } = await mountMap({ layers: many(2) })
       const spec = map.getSource('mapview-points')!.spec as { clusterRadius: number; clusterProperties: Record<string, unknown[]> }
       expect(spec.clusterRadius).toBe(133)
-      expect(Object.keys(spec.clusterProperties)).toEqual(['n0', 'n1', 'w'])
+      expect(Object.keys(spec.clusterProperties)).toEqual(['n0', 'n1', 'mapviewWeight'])
       expect(JSON.stringify(spec.clusterProperties.n1)).toContain('"l1"')
       expect(data(map, 'mapview-points').features.every((f) => typeof f.properties.layer === 'string')).toBe(true)
     })
