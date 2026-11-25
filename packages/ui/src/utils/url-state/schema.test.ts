@@ -6,7 +6,7 @@ import { describe, expect, it } from 'vitest'
 import { flag, int, list, oneOf, text, triState } from './codecs'
 import { mapView, selection, shape } from './geo'
 import { mapUrlFields } from './mapFields'
-import { defineUrlSchema, serialize, toParams, toQueryRecord, urlBudget } from './schema'
+import { defineUrlSchema, isQueryOnlyChange, serialize, toParams, toQueryRecord, urlBudget, urlQuery } from './schema'
 
 const search = defineUrlSchema({
   q: text(),
@@ -14,7 +14,7 @@ const search = defineUrlSchema({
   closed: triState(),
   sort: oneOf(['relevance', 'modified', 'title'], { default: 'relevance' }),
   page: int({ min: 1, default: 1 }),
-  shape: shape({ acceptGeoJson: true }),
+  shape: shape(),
 })
 
 describe('read', () => {
@@ -54,9 +54,15 @@ describe('write', () => {
     expect(serialize(out)).toBe('q=park&sort=title&page=2')
   })
 
-  it('keeps unknown parameters, after the schema’s own, in their order', () => {
+  it('keeps every parameter where it stands, the view’s own rewritten in place', () => {
     const out = search.write({ q: 'park' }, 'utm_source=mail&q=old&ref=a&ref=b')
-    expect(serialize(out)).toBe('q=park&utm_source=mail&ref=a&ref=b')
+    expect(serialize(out)).toBe('utm_source=mail&q=park&ref=a&ref=b')
+  })
+
+  it('places a new parameter after its predecessor in the schema, else before its successor', () => {
+    expect(serialize(search.write({ page: 2 }, 'q=x&utm=1'))).toBe('q=x&page=2&utm=1')
+    expect(serialize(search.write({ q: 'x' }, 'page=2&utm=1'))).toBe('q=x&page=2&utm=1')
+    expect(serialize(search.write({ sort: 'title' }, 'utm=1'))).toBe('utm=1&sort=title')
   })
 
   it('keeps the fields it was not told about, and removes one reset to its default', () => {
@@ -74,9 +80,9 @@ describe('write', () => {
     expect(serialize(search.write({ closed: undefined }, 'closed=true'))).toBe('')
   })
 
-  it('writes readable punctuation in a shape', () => {
+  it('writes the commas of a shape readable and its parentheses encoded, so a link in text keeps its end', () => {
     const area = search.read('shape=POLYGON((11 46,12 46,12 47,11 47,11 46))').shape
-    expect(serialize(search.write({ shape: area }))).toBe('shape=POLYGON((11+46,12+46,12+47,11+47,11+46))')
+    expect(serialize(search.write({ shape: area }))).toBe('shape=POLYGON%28%2811+46,12+46,12+47,11+47,11+46%29%29')
   })
 
   it('is stable: reading what it wrote and writing again gives the same query', () => {
@@ -111,7 +117,7 @@ describe('diff and equal', () => {
   it('compares by what would be written, so a move below the precision is no change', () => {
     const view = defineUrlSchema({ map: mapView() })
     const a = view.read('map=14/46.4983/11.3548')
-    const b = { map: { zoom: 14, center: [11.354801, 46.498302] as [number, number] } }
+    const b = { map: { zoom: 14, center: [11.3548000001, 46.4983000001] as [number, number] } }
     expect(view.equal(a, b)).toBe(true)
   })
 })
@@ -121,7 +127,7 @@ describe('prefix', () => {
 
   it('reads and writes only the prefixed names and leaves the host’s own alone', () => {
     expect(prefixed.read('page=5&m1.page=2').page).toBe(2)
-    expect(serialize(prefixed.write({ page: 3 }, 'page=5&q=host'))).toBe('m1.page=3&page=5&q=host')
+    expect(serialize(prefixed.write({ page: 3 }, 'page=5&q=host'))).toBe('page=5&q=host&m1.page=3')
   })
 
   it('names the parameter of a field', () => {
@@ -169,8 +175,20 @@ describe('helpers', () => {
     expect(given.get('a')).toBe('1')
   })
 
-  it('keeps an encoded percent sequence intact when it relaxes the punctuation', () => {
-    expect(serialize(new URLSearchParams([['a', '%2C'], ['b', 'x,y/z:(1)']]))).toBe('a=%252C&b=x,y/z:(1)')
+  it('encodes a percent sign once and relaxes only , / :', () => {
+    expect(serialize(new URLSearchParams([['a', '%2C'], ['b', 'x,y/z:(1)']]))).toBe('a=%252C&b=x,y/z:%281%29')
+  })
+
+  it('stringifies a router query the way serialize does, and reads it back', () => {
+    const query = { a: ['x,y', 'z'], b: 'POLYGON((1 2,3 4))', c: '50%', d: '' }
+    const text = urlQuery.stringifyQuery(query)
+    expect(text).toBe('a=x,y&a=z&b=POLYGON%28%281+2,3+4%29%29&c=50%25&d=')
+    expect(urlQuery.parseQuery(text)).toEqual(query)
+  })
+
+  it('knows a query-only navigation', () => {
+    expect(isQueryOnlyChange({ path: '/a', hash: '#x' }, { path: '/a', hash: '#x' })).toBe(true)
+    expect(isQueryOnlyChange({ path: '/b', hash: '' }, { path: '/a', hash: '' })).toBe(false)
   })
 
   it('has a budget of 8 KB', () => expect(urlBudget).toBe(8192))

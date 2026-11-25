@@ -32,7 +32,7 @@ export interface MapUrlBinding {
   visible: WritableComputedRef<string[] | undefined>
   /** `v-model:selected` of the map, `layer:id`. */
   selected: WritableComputedRef<string | undefined>
-  /** `@state` of the map; keeps the view in the URL. */
+  /** `@state` of the map; keeps the view in the URL. On a URL with no `map` the first view reported is the baseline and is not written. */
   onState(event: MapStateEvent): void
   /** Moves the map when the view in the URL changes by another way than the map's own (back, a pasted link). */
   follow(map: Ref<MapFlyTarget | null | undefined>): void
@@ -44,6 +44,8 @@ const viewCodec = mapView()
 export function mapUrlState(url: MapUrlSource, options: MapUrlOptions = {}): MapUrlBinding {
   const start = url.state.value.map
   let reported = start ? fieldKey(viewCodec, start) : undefined
+  // A map opened on a bare URL frames itself (`fit`); that first view is the baseline, not something a person chose to share.
+  let baseline = !start
 
   const visible = computed<string[] | undefined>({
     get() {
@@ -66,7 +68,8 @@ export function mapUrlState(url: MapUrlSource, options: MapUrlOptions = {}): Map
   function onState(event: MapStateEvent) {
     const view = { center: event.center, zoom: event.zoom }
     reported = fieldKey(viewCodec, view)
-    url.set({ map: view })
+    if (baseline) baseline = false
+    else url.set({ map: view })
   }
 
   function follow(map: Ref<MapFlyTarget | null | undefined>) {

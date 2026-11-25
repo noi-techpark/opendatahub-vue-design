@@ -10,6 +10,6 @@ export { bbox, coordinateDigits, mapView, parseSelectionKey, selection, selectio
 export type { MapViewport, Selection, ShapeOptions } from './utils/url-state/geo'
 export { fieldKey, flag, int, isDefault, list, oneOf, text, triState } from './utils/url-state/codecs'
 export type { Codec, CodecOptions, HistoryMode, IntOptions, ListOptions, TextOptions } from './utils/url-state/codecs'
-export { defineUrlSchema, serialize, toParams, toQueryRecord, urlBudget } from './utils/url-state/schema'
+export { defineUrlSchema, isQueryOnlyChange, serialize, toParams, toQueryRecord, urlBudget, urlQuery } from './utils/url-state/schema'
 export type { Fields, ParamsInput, QueryRecord, UrlDiff, UrlSchema, UrlStateOf } from './utils/url-state/schema'
 export { mapUrlFields } from './utils/url-state/mapFields'

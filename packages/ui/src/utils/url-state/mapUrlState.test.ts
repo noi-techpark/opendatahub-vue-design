@@ -59,18 +59,34 @@ describe('mapUrlState', () => {
   it('writes the view from the state event after the debounce, replacing', () => {
     const replace = vi.spyOn(window.history, 'replaceState')
     const { map } = setup('/v?other=1')
+    map.onState(event())
+    vi.advanceTimersByTime(50)
+    expect(window.location.search).toBe('?other=1')
     replace.mockClear()
     map.onState(event({ zoom: 12.004, center: [11.35481234, 46.49831234] }))
     vi.advanceTimersByTime(50)
-    expect(window.location.search).toBe('?map=12/46.4983/11.3548&other=1')
+    expect(window.location.search).toBe('?other=1&map=12/46.49831/11.35481')
     expect(replace).toHaveBeenCalledOnce()
     replace.mockRestore()
   })
 
-  it('writes the same view once: a state event a pixel away changes nothing', () => {
-    const { map } = setup('/v?map=12/46.4983/11.3548')
+  it('does not write the view a fitted map first reports on a bare URL', () => {
+    const { map } = setup('/v')
     const replace = vi.spyOn(window.history, 'replaceState')
-    map.onState(event({ center: [11.354801, 46.498302] }))
+    map.onState(event())
+    vi.advanceTimersByTime(500)
+    expect(window.location.search).toBe('')
+    expect(replace).not.toHaveBeenCalled()
+    map.onState(event({ zoom: 14 }))
+    vi.advanceTimersByTime(50)
+    expect(window.location.search).toBe('?map=14/46.4983/11.3548')
+    replace.mockRestore()
+  })
+
+  it('writes the same view once: a state event a pixel away changes nothing', () => {
+    const { map } = setup('/v?map=12/46.49831/11.35481')
+    const replace = vi.spyOn(window.history, 'replaceState')
+    map.onState(event({ center: [11.3548100001, 46.4983100001] }))
     vi.advanceTimersByTime(500)
     expect(replace).not.toHaveBeenCalled()
     replace.mockRestore()

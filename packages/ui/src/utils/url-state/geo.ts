@@ -29,23 +29,10 @@ export function bbox(options: { history?: HistoryMode } = {}): Codec<Bbox | unde
   }
 }
 
-/** A GeoJSON Polygon or MultiPolygon in the older links of discovery, which carried it as JSON. */
-function fromGeoJson(text: string): Shape | undefined {
-  try {
-    const geometry = JSON.parse(text) as { type?: string; coordinates?: unknown }
-    if (geometry.type !== 'Polygon' && geometry.type !== 'MultiPolygon') return undefined
-    return parseShape(toWkt(geometry as never)).shape
-  } catch {
-    return undefined
-  }
-}
-
 /** WKT without the spaces that only make it readable, which a URL pays for. */
 const compact = (wkt: string) => wkt.replace(/, /g, ',').replace(/^([A-Z]+) \(/, '$1(')
 
 export interface ShapeOptions {
-  /** Also read the GeoJSON older discovery links carry; links are always written as WKT. */
-  acceptGeoJson?: boolean
   history?: HistoryMode
 }
 
@@ -59,8 +46,7 @@ export function shape(options: ShapeOptions = {}): Codec<Shape | undefined> {
     default: undefined,
     history: options.history ?? 'push',
     parse(values) {
-      const raw = (values[0] ?? '').trim()
-      const parsed = options.acceptGeoJson && raw.startsWith('{') ? fromGeoJson(raw) : parseShape(raw).shape
+      const parsed = parseShape((values[0] ?? '').trim()).shape
       return parsed && !validateShape(parsed) ? parsed : undefined
     },
     format(value) {
@@ -75,12 +61,16 @@ export interface MapViewport {
   zoom: number
 }
 
-/** Decimals of a coordinate at a zoom, as OpenStreetMap writes its own links: finer as the map closes in. */
-export const coordinateDigits = (zoom: number): number => Math.max(0, Math.ceil(Math.log2(zoom)))
+/**
+ * Decimals of a coordinate at a zoom: a pixel of a 512 px tile map is 360 / (512 * 2^zoom) degrees of
+ * longitude (less of latitude), the digits that resolve it plus one, so the written view reopens within
+ * a tenth of a pixel of where it was.
+ */
+export const coordinateDigits = (zoom: number): number => Math.max(0, Math.ceil(Math.log10((2 ** zoom * 512) / 360))) + 1
 
 /**
- * The map's view as `zoom/lat/lon`, the order of OpenStreetMap's `#map=`. Precision follows the zoom,
- * so two views a pixel apart write the same text and a pan that moves nothing visible writes nothing.
+ * The map's view as `zoom/lat/lon`, the order of OpenStreetMap's `#map=`. Precision follows the zoom
+ * (`coordinateDigits`), so the text is as short as a view finer than a pixel allows.
  */
 export function mapView(options: { history?: HistoryMode } = {}): Codec<MapViewport | undefined> {
   return {
@@ -101,11 +91,13 @@ export function mapView(options: { history?: HistoryMode } = {}): Codec<MapViewp
   }
 }
 
-/** A record on a map: its layer and its id, as `layer:id`, the form of the map's `selected`. */
+/** A record on a map: its layer and its id, as `layer:id`, the form of the map's `selected`. A layer id holds no colon. */
 export interface Selection {
   layer: string
   id: string
 }
+
+const development = typeof process !== 'undefined' && process.env.NODE_ENV !== 'production'
 
 export const selectionKey = ({ layer, id }: Selection): string => `${layer}:${id}`
 
@@ -120,6 +112,13 @@ export function selection(options: { history?: HistoryMode } = {}): Codec<Select
     default: undefined,
     history: options.history ?? 'push',
     parse: (values) => parseSelectionKey(values[0] ?? ''),
-    format: (value) => (value && !value.layer.includes(':') && value.id ? [selectionKey(value)] : []),
+    format(value) {
+      if (!value?.id) return []
+      if (value.layer.includes(':')) {
+        if (development) throw new Error(`selection: the layer id "${value.layer}" holds a colon, which ends a layer in sel=<layer>:<id>`)
+        return []
+      }
+      return [selectionKey(value)]
+    },
   }
 }

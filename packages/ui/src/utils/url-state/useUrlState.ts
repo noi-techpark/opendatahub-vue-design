@@ -50,45 +50,86 @@ export interface UrlState<F extends Fields> {
 /** Fired on `window` after a write to the page's own URL, so other instances of the page re-read it. */
 export const urlStateEvent = 'odh-url-state'
 
+interface Queued<S> {
+  patch: Partial<S>
+}
+
+// One writer per router: two views of a page (a list and a map, say) must not each build a query from the route the other has not finished writing.
+const writers = new WeakMap<object, Promise<unknown>>()
+
+const rawOf = (params: URLSearchParams, name: string) => JSON.stringify(params.getAll(name))
+
 /**
  * The URL as the state of a view (docs/adr/0002). Reactive in both directions: the URL (typed, with
  * defaults) is read through the schema, and `set` writes it, pushing a history entry for a deliberate
  * step and replacing it, debounced, for a continuous change. Other parameters and the fragment stay.
- * With no `router` it works on the page's own URL and `popstate`, as a webcomponent has to.
+ * With no `router` it works on the page's own URL and `popstate`; that form is for a host without a
+ * router, and a host with one mirrors the element's `state` events through its own `useUrlState`.
+ *
+ * The state shows a change as soon as it is `set`. A change waits in two places until the URL has it: the
+ * writes already handed to the router, and the debounced replace. A change of the URL by anyone else
+ * cancels what waits for the same parameter and nothing else.
  */
 export function useUrlState<F extends Fields>(schema: UrlSchema<F>, options: UseUrlStateOptions = {}): UrlState<F> {
+  type S = UrlStateOf<F>
   const { router, debounce = 250, budget = urlBudget } = options
+  const keys = Object.keys(schema.fields) as Array<keyof F & string>
   const search = ref(typeof window === 'undefined' ? '' : window.location.search)
-  const pending = shallowRef<Partial<UrlStateOf<F>>>({})
+  const pending = shallowRef<Partial<S>>({})
+  const queued = shallowRef<Array<Queued<S>>>([])
   const overflow = ref(false)
   let timer: ReturnType<typeof setTimeout> | undefined
   let pendingPath: string | undefined
-  let written: string | undefined
-  let generation = 0
-  let chain: Promise<unknown> = Promise.resolve()
 
   const currentPath = () => (router ? router.currentRoute.value.path : window.location.pathname)
   const currentParams = () => toParams(router ? router.currentRoute.value.query : window.location.search)
   const currentHash = () => (router ? router.currentRoute.value.hash : window.location.hash)
 
+  // What each own parameter held when the URL was last looked at, and what this instance wrote and is waiting to see.
+  const seen = new Map<string, string>()
+  const written = new Map<string, string>()
+  const remember = (params: URLSearchParams) => keys.forEach((key) => seen.set(schema.nameOf(key), rawOf(params, schema.nameOf(key))))
+  if (typeof window !== 'undefined') remember(currentParams())
+
   const fromUrl = computed(() => schema.read(router ? router.currentRoute.value.query : search.value))
-  const state = computed<UrlStateOf<F>>(() => ({ ...fromUrl.value, ...pending.value }))
+  const state = computed<S>(() => {
+    let current = fromUrl.value
+    for (const { patch } of queued.value) current = { ...current, ...patch }
+    return { ...current, ...pending.value }
+  })
 
   function clearTimer() {
     if (timer) clearTimeout(timer)
     timer = undefined
   }
 
-  function drop(sent: Partial<UrlStateOf<F>>) {
-    const rest = { ...pending.value }
-    for (const key of Object.keys(sent) as Array<keyof F & string>) if (rest[key] === sent[key]) delete rest[key]
-    pending.value = rest
+  function cancel(key: keyof F & string) {
+    if (key in pending.value) {
+      const rest = { ...pending.value }
+      delete rest[key]
+      pending.value = rest
+      if (!Object.keys(rest).length) clearTimer()
+    }
+    for (const entry of queued.value) delete entry.patch[key]
+    queued.value = [...queued.value]
   }
 
-  function write(patch: Partial<UrlStateOf<F>>, mode: HistoryMode): Promise<unknown> | undefined {
-    const params = schema.write(patch, currentParams())
+  function urlChanged(params: URLSearchParams) {
+    for (const key of keys) {
+      const name = schema.nameOf(key)
+      const now = rawOf(params, name)
+      if (now === seen.get(name)) continue
+      seen.set(name, now)
+      if (written.get(name) === now) written.delete(name)
+      else cancel(key)
+    }
+  }
+
+  function write(patch: Partial<S>, mode: HistoryMode): Promise<unknown> | undefined {
+    const before = currentParams()
+    const params = schema.write(patch, before)
     const query = serialize(params)
-    if (query === serialize(currentParams())) return undefined
+    if (query === serialize(before)) return undefined
     const hash = currentHash()
     const length = currentPath().length + query.length + hash.length + 1
     if (length > budget) {
@@ -97,97 +138,93 @@ export function useUrlState<F extends Fields>(schema: UrlSchema<F>, options: Use
       return undefined
     }
     overflow.value = false
-    written = query
-    if (router) return Promise.resolve(router[mode]({ query: toQueryRecord(params), hash }))
+    if (router) {
+      for (const key of Object.keys(patch)) {
+        const name = schema.nameOf(key as keyof F & string)
+        const after = rawOf(params, name)
+        if (after !== seen.get(name)) written.set(name, after)
+      }
+      return Promise.resolve(router[mode]({ query: toQueryRecord(params), hash }))
+    }
     window.history[mode === 'push' ? 'pushState' : 'replaceState'](window.history.state, '', `${window.location.pathname}${query ? `?${query}` : ''}${hash}`)
     search.value = window.location.search
+    remember(params)
     window.dispatchEvent(new Event(urlStateEvent))
     return undefined
   }
 
-  // Router navigations settle later than they start, so writes run one after the other, each reading the route its predecessor left.
-  function commit(patch: Partial<UrlStateOf<F>>, mode: HistoryMode) {
+  function enqueue(patch: Partial<S>, mode: HistoryMode, path: string | undefined) {
+    const entry: Queued<S> = { patch: { ...patch } }
+    const run = () => (path === currentPath() && Object.keys(entry.patch).length ? write(entry.patch, mode) : undefined)
     if (!router) {
-      write(patch, mode)
-      return drop(patch)
+      run()
+      return
     }
-    const issued = generation
-    const run = () => (issued === generation ? write(patch, mode) : undefined)
-    chain = chain.then(run, run).finally(() => drop(patch))
+    queued.value = [...queued.value, entry]
+    const next = (writers.get(router) ?? Promise.resolve()).then(run, run)
+    writers.set(router, next.catch(() => undefined))
+    void next
+      .catch(() => undefined)
+      .finally(() => {
+        queued.value = queued.value.filter((other) => other !== entry)
+        for (const key of Object.keys(patch)) written.delete(schema.nameOf(key as keyof F & string))
+      })
   }
 
   function flush() {
     clearTimer()
     const patch = pending.value
     const path = pendingPath
+    pending.value = {}
     pendingPath = undefined
-    if (!Object.keys(patch).length) return
-    if (path !== currentPath()) {
-      pending.value = {}
-      return
-    }
-    commit(patch, 'replace')
+    if (Object.keys(patch).length && path === currentPath()) enqueue(patch, 'replace', path)
   }
 
-  function set(patch: Partial<UrlStateOf<F>>, setOptions: SetOptions = {}) {
+  function set(patch: Partial<S>, setOptions: SetOptions = {}) {
     const before = state.value
     const after = { ...before }
     for (const key of Object.keys(patch) as Array<keyof F & string>) after[key] = (patch[key] ?? schema.fields[key]!.default) as never
     const { changed, history } = schema.diff(before, after)
     if (!changed.length) return
-    const changes = Object.fromEntries(changed.map((key) => [key, after[key]])) as Partial<UrlStateOf<F>>
-    const mode = setOptions.history ?? history!
-    if (mode === 'replace') {
+    const changes = Object.fromEntries(changed.map((key) => [key, after[key]])) as Partial<S>
+    if ((setOptions.history ?? history!) === 'replace') {
       pending.value = { ...pending.value, ...changes }
       pendingPath ??= currentPath()
       clearTimer()
       timer = setTimeout(flush, debounce)
       return
     }
+    const rest = { ...pending.value }
+    for (const key of changed) delete rest[key]
+    pending.value = rest
     flush()
-    pending.value = { ...pending.value, ...changes }
-    commit(changes, 'push')
+    enqueue(changes, 'push', currentPath())
   }
 
   function model<K extends keyof F & string>(key: K) {
-    return computed<UrlStateOf<F>[K]>({
+    return computed<S[K]>({
       get: () => state.value[key],
-      set: (value) => set({ [key]: value } as Partial<UrlStateOf<F>>),
+      set: (value) => set({ [key]: value } as Partial<S>),
     })
   }
 
-  function reset(keys?: Array<keyof F & string>) {
-    set(Object.fromEntries((keys ?? (Object.keys(schema.fields) as Array<keyof F & string>)).map((key) => [key, undefined])) as Partial<UrlStateOf<F>>)
+  function reset(which?: Array<keyof F & string>) {
+    set(Object.fromEntries((which ?? keys).map((key) => [key, undefined])) as Partial<S>)
   }
 
-  function sync() {
-    clearTimer()
-    pending.value = {}
-    pendingPath = undefined
+  const reread = () => {
     search.value = window.location.search
+    urlChanged(currentParams())
   }
-
   if (router) {
-    watch(
-      () => router.currentRoute.value.query,
-      (query) => {
-        if (serialize(toParams(query)) === written) return
-        generation++
-        clearTimer()
-        pending.value = {}
-        pendingPath = undefined
-      },
-      { flush: 'sync' },
-    )
-  }
-  if (!router && typeof window !== 'undefined') {
-    const onOther = () => (search.value = window.location.search)
-    window.addEventListener('popstate', sync)
-    window.addEventListener(urlStateEvent, onOther)
+    watch(() => router.currentRoute.value.query, () => urlChanged(currentParams()), { flush: 'sync' })
+  } else if (typeof window !== 'undefined') {
+    window.addEventListener('popstate', reread)
+    window.addEventListener(urlStateEvent, reread)
     if (getCurrentScope()) {
       onScopeDispose(() => {
-        window.removeEventListener('popstate', sync)
-        window.removeEventListener(urlStateEvent, onOther)
+        window.removeEventListener('popstate', reread)
+        window.removeEventListener(urlStateEvent, reread)
       })
     }
   }

@@ -39,10 +39,29 @@ export function toQueryRecord(params: URLSearchParams): Record<string, string | 
   return record
 }
 
-/** The query string with the characters RFC 3986 allows in a query left readable: `,` `/` `:` `(` `)`. */
+/** The query string with `,` `/` `:` left readable, which RFC 3986 allows in a query. Parentheses stay encoded: a link in running text would lose a trailing `)`. */
 export function serialize(params: URLSearchParams): string {
-  return params.toString().replace(/%2C/g, ',').replace(/%2F/g, '/').replace(/%3A/g, ':').replace(/%28/g, '(').replace(/%29/g, ')')
+  return params.toString().replace(/%2C/g, ',').replace(/%2F/g, '/').replace(/%3A/g, ':')
 }
+
+/**
+ * `parseQuery` and `stringifyQuery` for `createRouter`, so a router writes the query the way
+ * `serialize` does and a link looks the same under a router and without one.
+ */
+export const urlQuery = {
+  parseQuery: (search: string): Record<string, string | string[]> => toQueryRecord(toParams(search)),
+  stringifyQuery(query: Record<string, unknown> | undefined): string {
+    const params = new URLSearchParams()
+    for (const [name, value] of Object.entries(query ?? {})) {
+      if (value === undefined) continue
+      for (const item of Array.isArray(value) ? value : [value]) params.append(name, item === null ? '' : String(item))
+    }
+    return serialize(params)
+  },
+}
+
+/** For a router's `scrollBehavior`: a navigation that only changed the query, which must neither scroll nor jump to the anchor. */
+export const isQueryOnlyChange = (to: { path: string; hash: string }, from: { path: string; hash: string }): boolean => to.path === from.path && to.hash === from.hash
 
 export interface UrlDiff<F extends Fields> {
   changed: Array<keyof F & string>
@@ -59,8 +78,9 @@ export interface UrlSchema<F extends Fields> {
   /** The typed state of a URL's query; missing and invalid parameters give the field's default. */
   read(input?: ParamsInput): UrlStateOf<F>
   /**
-   * The query with `state` written into it. Fields not in `state` keep what `current` has, defaults are
-   * left out, other parameters are kept after the schema's own, which follow the schema's order.
+   * The query with `state` written into it. Fields not in `state` keep what `current` has and defaults are
+   * left out. No parameter of `current` moves: the view's own are rewritten where they stand, new ones are
+   * placed in schema order, and other parameters stay as they were.
    */
   write(state: Partial<UrlStateOf<F>>, current?: ParamsInput): URLSearchParams
   diff(before: UrlStateOf<F>, after: UrlStateOf<F>): UrlDiff<F>
@@ -94,16 +114,37 @@ export function defineUrlSchema<F extends Fields>(fields: F, options: { prefix?:
 
   function write(state: Partial<UrlStateOf<F>>, current?: ParamsInput) {
     const from = toParams(current)
-    const out = new URLSearchParams()
+    const values = new Map<string, string[]>()
     for (const key of keys) {
       const codec = fields[key]!
       const name = nameOf(key)
       const given = key in state
-      const values = given ? (isDefault(codec, state[key] ?? codec.default) ? [] : codec.format(state[key] ?? codec.default)) : from.getAll(name)
-      for (const value of values) out.append(name, value)
+      const value = state[key] ?? codec.default
+      values.set(name, given ? (isDefault(codec, value) ? [] : codec.format(value)) : from.getAll(name))
     }
-    for (const [name, value] of from) if (!names.has(name)) out.append(name, value)
-    return out
+    // Parameters stay where they are: the view's own are rewritten in place, new ones go after their predecessor in the schema, and nothing else moves.
+    const out: Array<[string, string]> = []
+    const placed = new Set<string>()
+    for (const [name, value] of from) {
+      if (!names.has(name)) out.push([name, value])
+      else if (!placed.has(name)) {
+        placed.add(name)
+        for (const item of values.get(name)!) out.push([name, item])
+      }
+    }
+    keys.forEach((key, index) => {
+      const name = nameOf(key)
+      if (placed.has(name) || !values.get(name)!.length) return
+      const present = (candidate: string) => out.some(([other]) => other === candidate)
+      const before = keys.slice(0, index).map(nameOf).reverse().find(present)
+      const after = keys.slice(index + 1).map(nameOf).find(present)
+      let at = out.length
+      if (before) at = out.map(([other]) => other).lastIndexOf(before) + 1
+      else if (after) at = out.findIndex(([other]) => other === after)
+      out.splice(at, 0, ...values.get(name)!.map((item): [string, string] => [name, item]))
+      placed.add(name)
+    })
+    return new URLSearchParams(out)
   }
 
   function diff(before: UrlStateOf<F>, after: UrlStateOf<F>): UrlDiff<F> {

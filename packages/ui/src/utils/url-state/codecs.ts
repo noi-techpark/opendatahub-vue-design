@@ -136,12 +136,14 @@ const unescapeItem = (item: string) => item.replace(/%2C/gi, ',').replace(/%25/g
 /**
  * Several values of one codec, without repeats. Invalid items are dropped and the rest kept. In the
  * comma style `optional` tells "not set" (parameter absent) from an empty list (`layers=`), which is
- * how "every layer" differs from "no layer".
+ * how "every layer" differs from "no layer". The repeat style cannot write an empty list, so it takes
+ * neither `optional` nor a default with items: a person could never empty it.
  */
 export function list<I>(item: Codec<I>, options: ListOptions<I> & { optional: true }): Codec<I[] | undefined>
 export function list<I>(item: Codec<I>, options?: ListOptions<I>): Codec<I[]>
 export function list<I>(item: Codec<I>, options: ListOptions<I> & { optional?: boolean } = {}): Codec<I[] | undefined> {
   const { style = 'comma', max = 100 } = options
+  if (style === 'repeat' && (options.optional || options.default?.length)) throw new Error("list: the repeat style cannot be optional or have a default with items, an empty list is not writable")
   const parseItems = (raws: string[]): I[] => {
     const seen = new Set<string>()
     const items: I[] = []
@@ -155,7 +157,7 @@ export function list<I>(item: Codec<I>, options: ListOptions<I> & { optional?: b
     }
     return items.slice(0, max)
   }
-  const formatItems = (items: I[]): string[] => items.flatMap((value) => item.format(value).slice(0, 1))
+  const formatItems = (items: I[]): string[] => items.slice(0, max).flatMap((value) => item.format(value).slice(0, 1))
   return {
     default: options.optional ? undefined : (options.default ?? []),
     history: options.history ?? 'push',

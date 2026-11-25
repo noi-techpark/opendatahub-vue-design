@@ -98,7 +98,10 @@ describe('list', () => {
   it('drops invalid and repeated items and keeps the rest', () => {
     expect(layers.parse(['a,a,b c,,d'])).toEqual(['a', 'd'])
   })
-  it('cuts the list at max', () => expect(list(text(), { max: 2 }).parse(['a,b,c'])).toEqual(['a', 'b']))
+  it('cuts the list at max, reading and writing', () => {
+    expect(list(text(), { max: 2 }).parse(['a,b,c'])).toEqual(['a', 'b'])
+    expect(list(text(), { max: 2 }).format(['a', 'b', 'c'])).toEqual(['a,b'])
+  })
   it('is not set when optional and absent, empty otherwise', () => {
     expect(layers.default).toBeUndefined()
     expect(list(text()).default).toEqual([])
@@ -110,6 +113,11 @@ describe('list', () => {
     expect(free.parse(written)).toEqual(['a,b', '50%'])
   })
   describe('in the repeat style', () => {
+    it('cannot be optional or default to items, because it could not be emptied', () => {
+      expect(() => list(text(), { style: 'repeat', optional: true })).toThrow(/empty list/)
+      expect(() => list(text(), { style: 'repeat', default: ['a'] })).toThrow(/empty list/)
+      expect(() => list(text(), { style: 'repeat', default: [] })).not.toThrow()
+    })
     const facet = list(oneOf(['mobility', 'tourism'] as const), { style: 'repeat' })
     it('reads every value and drops unknown ones', () => expect(facet.parse(['mobility', 'x', 'tourism'])).toEqual(['mobility', 'tourism']))
     it('writes one value each', () => expect(facet.format(['tourism', 'mobility'])).toEqual(['tourism', 'mobility']))
@@ -133,22 +141,31 @@ describe('mapView', () => {
   ])
   invalid(codec, ['14/46.4', '14/91/11.3', '14/46/181', '25/46/11', '-1/46/11', 'a/b/c', '14/46/11/1', ''])
   it.each([
-    [0, 0],
-    [1, 0],
-    [2, 1],
+    [0, 2],
+    [1, 2],
+    [2, 2],
     [5, 3],
     [9, 4],
-    [14, 4],
-    [17, 5],
+    [14, 6],
+    [17, 7],
   ])('writes the coordinates of zoom %s with %s decimals', (zoom, digits) => expect(coordinateDigits(zoom)).toBe(digits))
   it('rounds the coordinates by the zoom and the zoom to two decimals', () => {
-    expect(codec.format({ zoom: 14.456, center: [11.35481234, 46.49831234] })).toEqual(['14.46/46.4983/11.3548'])
-    expect(codec.format({ zoom: 3, center: [11.35481234, 46.49831234] })).toEqual(['3/46.5/11.35'])
+    expect(codec.format({ zoom: 14.456, center: [11.35481234, 46.49831234] })).toEqual(['14.46/46.498312/11.354812'])
+    expect(codec.format({ zoom: 3, center: [11.35481234, 46.49831234] })).toEqual(['3/46.498/11.355'])
   })
-  it('writes the same text for views a pixel apart', () => {
-    const a = fieldKey(codec, { zoom: 14, center: [11.35481, 46.49831] })
-    const b = fieldKey(codec, { zoom: 14, center: [11.35483, 46.49832] })
-    expect(a).toBe(b)
+  it.each([0, 3, 9, 14, 18])('reopens within a tenth of a pixel of where the map was at zoom %s', (zoom) => {
+    const pixel = 360 / (512 * 2 ** zoom)
+    for (const [lng, lat] of [[11.35481234, 46.49831234], [-73.98571, 40.74844], [179.99999, -85.05]] as const) {
+      const back = codec.parse(codec.format({ zoom, center: [lng, lat] }))!
+      expect(Math.abs(back.center[0] - lng)).toBeLessThan(pixel / 10 + 1e-12)
+      expect(Math.abs(back.center[1] - lat)).toBeLessThan(pixel / 10 + 1e-12)
+    }
+  })
+  it('writes the same text for views half a pixel apart only when the digits agree, and a different one a pixel away', () => {
+    const pixel = 360 / (512 * 2 ** 14)
+    const base = fieldKey(codec, { zoom: 14, center: [11.3548, 46.4983] })
+    expect(fieldKey(codec, { zoom: 14, center: [11.3548 + pixel / 100, 46.4983] })).toBe(base)
+    expect(fieldKey(codec, { zoom: 14, center: [11.3548 + pixel, 46.4983] })).not.toBe(base)
   })
   it('replaces by default, as panning does', () => expect(codec.history).toBe('replace'))
 })
@@ -160,7 +177,7 @@ describe('selection', () => {
     { name: 'an id with colons', raw: ['urn:a:b:c'], value: { layer: 'urn', id: 'a:b:c' }, written: ['urn:a:b:c'] },
   ])
   invalid(codec, ['nolayer', ':id', 'layer:', ''])
-  it('does not write a layer that holds a colon', () => expect(codec.format({ layer: 'a:b', id: 'c' })).toEqual([]))
+  it('refuses a layer that holds a colon in development', () => expect(() => codec.format({ layer: 'a:b', id: 'c' })).toThrow(/colon/))
   it('converts to and from the key of the map', () => {
     expect(selectionKey({ layer: 'a', id: 'b:c' })).toBe('a:b:c')
     expect(parseSelectionKey('a:b:c')).toEqual({ layer: 'a', id: 'b:c' })
@@ -180,13 +197,7 @@ describe('shape', () => {
     const ring = Array.from({ length: shapeLimits.vertices + 5 }, (_, i) => `${(i * 0.001).toFixed(3)} ${i % 2}`)
     expect(codec.parse([`POLYGON((${ring.join(',')},${ring[0]}))`])).toBeUndefined()
   })
-  it('reads the GeoJSON of older discovery links when asked to, and writes WKT', () => {
-    const geo = shape({ acceptGeoJson: true })
-    const value = geo.parse(['{"type":"Polygon","coordinates":[[[11,46],[12,46],[12,47],[11,47],[11,46]]]}'])!
-    expect(geo.format(value)).toEqual([square])
-    expect(geo.parse(['{"type":"Point","coordinates":[1,2]}'])).toBeUndefined()
-    expect(geo.parse(['{broken'])).toBeUndefined()
-  })
+  it('does not read the GeoJSON form', () => expect(codec.parse(['{"type":"Polygon","coordinates":[[[11,46],[12,46],[12,47],[11,47],[11,46]]]}'])).toBeUndefined())
   it('simplifies a long shape on write and writes nothing for one that cannot fit', () => {
     const many = Array.from({ length: 400 }, (_, i) => [11 + Math.cos(i / 63.7) * 0.5, 46 + Math.sin(i / 63.7) * 0.5] as [number, number])
     const written = codec.format({ type: 'Polygon', coordinates: [[...many, many[0]!]] })

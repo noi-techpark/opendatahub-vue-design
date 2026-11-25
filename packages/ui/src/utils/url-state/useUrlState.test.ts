@@ -54,6 +54,12 @@ describe('on the page’s own URL', () => {
     expect(url.state.value.tab).toBe('data')
   })
 
+  it('keeps the history state, which a host router stores its position in', () => {
+    window.history.replaceState({ position: 4 }, '', '/data?q=park')
+    use().set({ page: 2 })
+    expect(window.history.state).toEqual({ position: 4 })
+  })
+
   it('replaces a continuous change, once, after the debounce, and shows it in the state at once', () => {
     const before = window.history.length
     const url = use({ debounce: 100 })
@@ -172,7 +178,7 @@ describe('on the page’s own URL', () => {
       const url = scoped(() => useUrlState(schema.withPrefix('m1.')))
       expect(url.state.value.page).toBe(2)
       url.set({ page: 3 })
-      expect(window.location.search).toBe('?m1.page=3&page=7')
+      expect(window.location.search).toBe('?page=7&m1.page=3')
     })
 
     it('lets two instances with different prefixes see each other’s writes', async () => {

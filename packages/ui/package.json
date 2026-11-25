@@ -104,6 +104,7 @@
     "vite-plugin-dts": "^5.1.2",
     "vitest": "^4.0.0",
     "vue": "^3.5.17",
+    "vue-router": "^4.6.5",
     "vue-tsc": "^3.3.14"
   }
 }
