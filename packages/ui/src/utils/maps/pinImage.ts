@@ -7,11 +7,11 @@
 // made, so nothing is hard-coded; the count is a text layer, because it differs per feature.
 import { tokenCss } from './colors'
 
-const outline =
+export const outline =
   'M54.8432 53.2249C61.0773 47.6404 65 39.5283 65 30.5C65 13.6553 51.3447 0 34.5 0C17.6553 0 4 13.6553 4 30.5C4 39.5283 7.92275 47.6404 14.1568 53.2249C14.1776 53.246 14.1984 53.2669 14.2194 53.2879L24.591 63.6595C30.0636 69.1321 38.9364 69.1321 44.409 63.6595L54.7806 53.2879C54.8016 53.2669 54.8224 53.246 54.8432 53.2249Z'
-const disc =
+export const disc =
   'M59.4324 30.7162C59.4324 44.3666 48.3666 55.4324 34.7162 55.4324C21.0658 55.4324 10 44.3666 10 30.7162C10 17.0658 21.0658 6 34.7162 6C48.3666 6 59.4324 17.0658 59.4324 30.7162Z'
-const countPatch = 'M23.5 55.5L11.5 43.5L9.5 39.5H60.5L59.5 43L52.5 53.5L45 56.5L31 58L23.5 55.5Z'
+export const countPatch = 'M23.5 55.5L11.5 43.5L9.5 39.5H60.5L59.5 43L52.5 53.5L45 56.5L31 58L23.5 55.5Z'
 
 export const pinWidth = 69
 export const pinHeight = 76
@@ -33,8 +33,8 @@ export interface PinSpec {
   color: string
   /** Letter or two in the disc. */
   initial: string
-  /** `'1'` draws the count of a single place into the patch; empty leaves it to a text layer, as for a cluster. */
-  count: '1' | ''
+  /** The count drawn into the white patch, such as `1`, `207` or `12k`; empty draws none. It is part of the image so that a pin on top covers the count of one beneath. */
+  count: string
 }
 
 export interface PinTheme {
@@ -66,14 +66,14 @@ export function pinImageId({ state, color, initial, count }: PinSpec) {
 export function parsePinImageId(id: string): PinSpec | undefined {
   const [head, state, color = '', ...rest] = id.split('|')
   const count = rest.pop()
-  if (head !== prefix || (state !== 'normal' && state !== 'dim' && state !== 'active' && state !== 'ring') || (count !== '1' && count !== '')) return undefined
+  if (head !== prefix || (state !== 'normal' && state !== 'dim' && state !== 'active' && state !== 'ring') || count === undefined) return undefined
   return { state, color, initial: rest.join('|'), count }
 }
 
-function canvasOf(ratio: number) {
+export function canvasOf(ratio: number, width = pinWidth, height = pinHeight) {
   const canvas = document.createElement('canvas')
-  canvas.width = pinWidth * ratio
-  canvas.height = pinHeight * ratio
+  canvas.width = Math.ceil(width * ratio)
+  canvas.height = Math.ceil(height * ratio)
   return canvas
 }
 
@@ -107,30 +107,116 @@ function drawBody(ctx: CanvasRenderingContext2D, spec: PinSpec, theme: PinTheme)
 }
 
 /**
- * The pin as pixels at `ratio` device pixels per CSS pixel. It is drawn on its own canvas first so
- * that the drop shadow (dy 4, blur 2, as in the SVG) falls under the whole pin, not under each part.
- * `ring` is the focus outline alone, transparent inside, to be laid over any pin.
+ * Draws `paint` on its own canvas first and then onto the result with the drop shadow (dy 4, blur 2,
+ * as in the SVG), so the shadow falls under the whole marker, not under each part.
  */
-export function drawPin(spec: PinSpec, theme: PinTheme, ratio: number): ImageData | undefined {
+export function shadowed(paint: (ctx: CanvasRenderingContext2D) => void, width: number, height: number, ratio: number, state: PinState): ImageData | undefined {
   if (typeof document === 'undefined') return undefined
-  const layer = canvasOf(ratio)
-  const canvas = canvasOf(ratio)
+  const layer = canvasOf(ratio, width, height)
+  const canvas = canvasOf(ratio, width, height)
   // The pixels are read back at once; a canvas on the GPU makes that a stall of a hundred milliseconds or more per image.
   const layerContext = layer.getContext('2d', { willReadFrequently: true })
   const ctx = canvas.getContext('2d', { willReadFrequently: true })
   if (!layerContext || !ctx) return undefined
   layerContext.scale(ratio, ratio)
-  if (spec.state === 'ring') {
-    layerContext.lineWidth = 3
-    layerContext.strokeStyle = theme.focus
-    layerContext.stroke(new Path2D(outline))
-    return layerContext.getImageData(0, 0, layer.width, layer.height)
-  }
-  drawBody(layerContext, spec, theme)
+  paint(layerContext)
   ctx.shadowColor = 'rgba(0, 0, 0, 0.25)'
   ctx.shadowBlur = 4 * ratio
   ctx.shadowOffsetY = 4 * ratio
-  if (spec.state === 'active') ctx.filter = 'saturate(2)'
+  if (state === 'active') ctx.filter = 'saturate(2)'
   ctx.drawImage(layer, 0, 0)
+  return ctx.getImageData(0, 0, canvas.width, canvas.height)
+}
+
+/** The pin as pixels at `ratio` device pixels per CSS pixel. `ring` is the focus outline alone, transparent inside, to be laid over any pin. */
+export function drawPin(spec: PinSpec, theme: PinTheme, ratio: number): ImageData | undefined {
+  if (typeof document === 'undefined') return undefined
+  if (spec.state === 'ring') {
+    const canvas = canvasOf(ratio)
+    const ctx = canvas.getContext('2d', { willReadFrequently: true })
+    if (!ctx) return undefined
+    ctx.scale(ratio, ratio)
+    ctx.lineWidth = 3
+    ctx.strokeStyle = theme.focus
+    ctx.stroke(new Path2D(outline))
+    return ctx.getImageData(0, 0, canvas.width, canvas.height)
+  }
+  return shadowed((ctx) => drawBody(ctx, spec, theme), pinWidth, pinHeight, ratio, spec.state)
+}
+
+const dotPrefix = 'dot'
+
+export const dotImageId = ({ state, color, initial, count }: PinSpec) => `${dotPrefix}|${state}|${color}|${initial}|${count}`
+
+export function parseDotImageId(id: string): PinSpec | undefined {
+  const [head, state, color = '', initial = '', count = ''] = id.split('|')
+  if (head !== dotPrefix || (state !== 'normal' && state !== 'dim' && state !== 'active')) return undefined
+  return { state, color, initial, count }
+}
+
+/** Diameter of a dot marker: 16 px for a place, a bubble of 28, 36 or 46 px for a cluster by its count. */
+export function dotDiameter(count: string): number {
+  if (count === '' || count === '1') return 16
+  const n = Number.parseInt(count, 10)
+  return !Number.isFinite(n) || n < 10 ? 28 : n < 100 ? 36 : 46
+}
+
+/** The `dot` marker: a disc with a white rim, the layer's letter inside a place and the count inside a bubble, so colour is never the only cue. */
+export function drawDot(spec: PinSpec, theme: PinTheme, ratio: number): ImageData | undefined {
+  const diameter = dotDiameter(spec.count)
+  const size = diameter + 10
+  return shadowed(
+    (ctx) => {
+      const centre = size / 2
+      ctx.beginPath()
+      ctx.arc(centre, centre, diameter / 2, 0, Math.PI * 2)
+      ctx.fillStyle = theme.surface
+      ctx.fill()
+      ctx.beginPath()
+      ctx.arc(centre, centre, diameter / 2 - 2, 0, Math.PI * 2)
+      ctx.fillStyle = spec.state === 'dim' ? theme.dimmed : spec.color || theme.neutral
+      ctx.fill()
+      if (spec.state === 'active') {
+        ctx.lineWidth = 1
+        ctx.strokeStyle = spec.color || theme.neutral
+        ctx.stroke()
+      }
+      const text = diameter > 16 ? spec.count : spec.initial
+      if (!text) return
+      ctx.fillStyle = theme.ink
+      ctx.font = `700 ${diameter > 16 ? 12 : 10}px ${theme.font}`
+      ctx.textAlign = 'center'
+      ctx.textBaseline = 'middle'
+      ctx.fillText(text, centre, centre + 0.5)
+    },
+    size,
+    size,
+    ratio,
+    spec.state,
+  )
+}
+
+const arrowPrefix = 'arrow'
+export const arrowImageId = (color: string) => `${arrowPrefix}|${color}`
+export const parseArrowImageId = (id: string) => (id.startsWith(`${arrowPrefix}|`) ? { color: id.slice(arrowPrefix.length + 1) } : undefined)
+
+/** The bearing arrow of a live marker: a triangle pointing north around the disc, which the layer rotates by the bearing. */
+export function drawArrow(color: string, theme: PinTheme, ratio: number): ImageData | undefined {
+  if (typeof document === 'undefined') return undefined
+  const size = 40
+  const canvas = canvasOf(ratio, size, size)
+  const ctx = canvas.getContext('2d', { willReadFrequently: true })
+  if (!ctx) return undefined
+  ctx.scale(ratio, ratio)
+  ctx.beginPath()
+  ctx.moveTo(size / 2, 1)
+  ctx.lineTo(size / 2 + 7, 13)
+  ctx.lineTo(size / 2 - 7, 13)
+  ctx.closePath()
+  ctx.fillStyle = color || theme.neutral
+  ctx.fill()
+  ctx.lineWidth = 1.5
+  ctx.strokeStyle = theme.surface
+  ctx.stroke()
   return ctx.getImageData(0, 0, canvas.width, canvas.height)
 }

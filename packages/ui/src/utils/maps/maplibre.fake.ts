@@ -27,11 +27,14 @@ export const fakes = {
   rendered: [] as RenderedFeature[],
   /** Leaves `getClusterLeaves` hands out, by cluster id. */
   leaves: {} as Record<number, string[]>,
+  /** Where a leaf is, by its id; leaves without a position come without geometry. */
+  positions: {} as Record<string, [number, number]>,
   reset() {
     this.maps = []
     this.markers = []
     this.rendered = []
     this.leaves = {}
+    this.positions = {}
     this.fail = false
   },
 }
@@ -46,7 +49,9 @@ export class FakeSource {
   }
   getClusterExpansionZoom = async () => 12
   getClusterLeaves = async (id: number, limit: number, offset: number) =>
-    (fakes.leaves[id] ?? []).slice(offset, offset + limit).map((leaf) => ({ properties: { id: leaf } }))
+    (fakes.leaves[id] ?? [])
+      .slice(offset, offset + limit)
+      .map((leaf) => ({ properties: { id: leaf }, ...(fakes.positions[leaf] ? { geometry: { type: 'Point', coordinates: fakes.positions[leaf] } } : {}) }))
 }
 
 export class FakeMap {
@@ -79,8 +84,24 @@ export class FakeMap {
   fire(name: string, event?: unknown) {
     for (const handler of this.handlers.get(name) ?? []) handler(event)
   }
-  addControl(control: unknown) {
+  once(name: string, handler: Handler) {
+    const wrapper: Handler = (event) => {
+      this.off(name, wrapper)
+      handler(event)
+    }
+    return this.on(name, wrapper)
+  }
+  addControl(control: unknown, position?: string) {
     this.controls.push(control)
+    this.calls.push(['addControl', control, position])
+  }
+  removeControl(control: unknown) {
+    this.controls = this.controls.filter((item) => item !== control)
+    this.calls.push(['removeControl', control])
+  }
+  setZoom(zoom: number) {
+    this.zoom = zoom
+    this.calls.push(['setZoom', zoom])
   }
   setMissingStyleImageResolver(resolver: (id: string) => unknown) {
     this.resolver = resolver
@@ -181,6 +202,10 @@ export class FakeMarker {
 
 export class FakeNavigationControl {}
 
+export class FakeAttributionControl {
+  constructor(public options: { compact?: boolean; customAttribution?: string | string[] } = {}) {}
+}
+
 export class FakeLngLatBounds {
   points: Array<[number, number]> = []
   extend(point: [number, number]) {
@@ -190,7 +215,7 @@ export class FakeLngLatBounds {
 }
 
 let workerUrl = ''
-export { FakeMap as Map, FakeMarker as Marker, FakeNavigationControl as NavigationControl, FakeLngLatBounds as LngLatBounds }
+export { FakeMap as Map, FakeMarker as Marker, FakeNavigationControl as NavigationControl, FakeAttributionControl as AttributionControl, FakeLngLatBounds as LngLatBounds }
 export const setWorkerUrl = (url: string) => {
   workerUrl = url
 }

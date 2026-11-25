@@ -1,0 +1,499 @@
+// SPDX-FileCopyrightText: NOI Techpark <digital@noi.bz.it>
+//
+// SPDX-License-Identifier: AGPL-3.0-or-later
+
+// MapView as the layer model drives it: layers in, events out, banded clusters, live layers,
+// attribution and the view. The scenario ids (TS-nn) are those of docs/map/requirements.md.
+import { flushPromises, mount } from '@vue/test-utils'
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
+import type { MapFeatureInput, MapLayerSpec } from '../../../utils/maps/contract'
+import { fakes } from '../../../utils/maps/maplibre.fake'
+import type { FakeMap, RenderedFeature } from '../../../utils/maps/maplibre.fake'
+import MapView from './MapView.vue'
+
+vi.mock('maplibre-gl', async () => await import('../../../utils/maps/maplibre.fake'))
+
+const place = (id: string, lng: number, lat: number, extra: Partial<MapFeatureInput> = {}): MapFeatureInput => ({
+  id,
+  title: `Place ${id}`,
+  geometry: { type: 'Point', coordinates: [lng, lat] },
+  properties: { id, kind: 'poi' },
+  ...extra,
+})
+
+const features = (layer: string, count: number, lng = 11): MapFeatureInput[] => Array.from({ length: count }, (_, i) => place(`${layer}${i}`, lng + i * 0.01, 46.5))
+
+const layer = (id: string, count = 2, extra: Partial<MapLayerSpec> = {}): MapLayerSpec => ({
+  id,
+  title: id.toUpperCase(),
+  meta: { distributionId: `${id}.main` },
+  source: { type: 'features', features: features(id, count) },
+  ...extra,
+})
+
+const tileLayer = (id: string, extra: Partial<MapLayerSpec> = {}): MapLayerSpec => ({
+  id,
+  title: id.toUpperCase(),
+  source: { type: 'tiles', url: 'https://tiles.test/{z}/{x}/{y}.pbf', layers: ['points', 'shapes'], minzoom: 4, maxzoom: 16 },
+  ...extra,
+})
+
+async function mountMap(props: Record<string, unknown> = {}, slots: Record<string, string> = {}) {
+  const before = fakes.maps.length
+  const wrapper = mount(MapView, { props, slots, attachTo: document.body })
+  await vi.waitFor(() => expect(fakes.maps.length).toBeGreaterThan(before))
+  await flushPromises()
+  const map = fakes.maps[before] as FakeMap
+  map.fire('style.load')
+  return { wrapper, map }
+}
+
+async function paint(map: FakeMap, rendered: RenderedFeature[]) {
+  fakes.rendered = rendered
+  map.fire('idle')
+  await new Promise((resolve) => requestAnimationFrame(() => resolve(undefined)))
+  await flushPromises()
+}
+
+const proxy = () => document.body.querySelector<HTMLElement>('[role=listbox]')!
+const key = async (name: string, init: KeyboardEventInit = {}) => {
+  proxy().dispatchEvent(new KeyboardEvent('keydown', { key: name, bubbles: true, ...init }))
+  await flushPromises()
+}
+const data = (map: FakeMap, id: string) => map.getSource(id)!.data as { features: Array<{ properties: Record<string, unknown>; geometry: { type: string; coordinates: unknown } }> }
+const pinsLayer = (map: FakeMap, source: string) => map.getLayer(`${source}|pins`) as unknown as { layout: Record<string, unknown>; filter: unknown }
+const clientPin = (map: FakeMap, id: string, source = 'mapview-points'): RenderedFeature => {
+  const found = data(map, source).features.find((feature) => feature.properties.id === id)!
+  return { source, layer: `${source}|pins`, properties: { id }, geometry: found.geometry }
+}
+const tilePin = (id: string, properties: Record<string, unknown>, coordinates = [11.2, 46.6], source = 'mapview-tiles-t'): RenderedFeature => ({
+  source,
+  layer: `${source}|points|pins`,
+  sourceLayer: 'points',
+  properties: { id, ...properties },
+  geometry: { type: 'Point', coordinates },
+})
+
+function stubCanvas() {
+  const texts: string[] = []
+  const context = new Proxy({ fillStyle: '' } as Record<string, unknown>, {
+    get(target, name: string) {
+      if (name === 'fillText') return (text: string) => texts.push(text)
+      if (name === 'getImageData') return (_x: number, _y: number, w: number, h: number) => ({ width: w, height: h })
+      return name in target ? target[name] : () => undefined
+    },
+    set(target, name: string, value) {
+      target[name] = value
+      return true
+    },
+  })
+  vi.stubGlobal('Path2D', class { arc() {} closePath() {} })
+  vi.spyOn(HTMLCanvasElement.prototype, 'getContext').mockReturnValue(context as never)
+  return texts
+}
+
+/** The key of the band set a merged source's pin layer names, read from its `icon-image` expression. */
+const bandSetKey = (map: FakeMap, source = 'mapview-points') => {
+  const expression = pinsLayer(map, source).layout['icon-image'] as unknown[]
+  return ((expression[2] as unknown[])[2] as string)
+}
+
+describe('MapView with layers', () => {
+  beforeEach(() => fakes.reset())
+  afterEach(() => {
+    document.body.innerHTML = ''
+    vi.restoreAllMocks()
+  })
+
+  describe('the core contract (TS-11a)', () => {
+    it('draws the features of a layer, prefixed by their layer so ids cannot clash, and takes no default position', async () => {
+      const { map } = await mountMap({ layers: [layer('a'), layer('b')] })
+      expect(data(map, 'mapview-points').features.map((f) => f.properties.id)).toEqual(['a:a0', 'a:a1', 'b:b0', 'b:b1'])
+      expect(map.options.center).toEqual([10, 30])
+      expect(map.options.zoom).toBe(1)
+      expect(map.options).toMatchObject({ minZoom: 2, maxZoom: 18 })
+    })
+
+    it('emits select with the feature, its layer with meta untouched, and where the choice came from, then clear', async () => {
+      const { wrapper, map } = await mountMap({ layers: [layer('a'), layer('b')] })
+      await paint(map, [clientPin(map, 'b:b1')])
+      await key('Enter')
+      await wrapper.setProps({ selected: 'b:b1' })
+      const [event] = wrapper.emitted('select')![0] as [{ feature: { layerId: string; id: string; title: string; properties: Record<string, unknown>; geometry: unknown }; layer: MapLayerSpec; source: string }]
+      expect(event.source).toBe('keyboard')
+      expect(event.feature).toMatchObject({ layerId: 'b', id: 'b1', title: 'Place b1', properties: { id: 'b1', kind: 'poi' }, geometry: { type: 'Point' } })
+      expect(event.layer.meta).toEqual({ distributionId: 'b.main' })
+      await wrapper.setProps({ selected: undefined })
+      expect(wrapper.emitted('clear')![0]![0]).toMatchObject({ previous: { id: 'b1' } })
+    })
+
+    it('says "api" when the selection is set from outside', async () => {
+      const { wrapper } = await mountMap({ layers: [layer('a')] })
+      await wrapper.setProps({ selected: 'a:a0' })
+      expect((wrapper.emitted('select')![0]![0] as { source: string }).source).toBe('api')
+    })
+
+    it('renders a caller slot with the feature, the layer and a close function, and the actions beside the default details', async () => {
+      const { wrapper } = await mountMap(
+        { layers: [layer('a')], selected: 'a:a0' },
+        {
+          detail: '<template #detail="{ record, layer, close }"><p class="mine">{{ record.title }} on {{ layer.meta.distributionId }}</p><button class="shut" @click="close">x</button></template>',
+        },
+      )
+      expect(wrapper.find('aside .mine').text()).toBe('Place a0 on a.main')
+      await wrapper.find('.shut').trigger('click')
+      expect(wrapper.emitted('update:selected')!.at(-1)).toEqual([undefined])
+    })
+
+    it('shows default details without a slot: title, kind and scalar rows, with the actions slot under them', async () => {
+      const list: MapFeatureInput[] = [place('p', 11, 46, { properties: { Opening: 'daily', nested: { a: 1 }, empty: '', count: 3, site: 'https://example.test/x' } })]
+      const { wrapper } = await mountMap(
+        { layers: [{ id: 'a', title: 'A', kind: 'lodging', source: { type: 'features', features: list } }], selected: 'a:p' },
+        { actions: '<template #actions="{ record }"><button class="act">Go {{ record.id }}</button></template>' },
+      )
+      const panel = wrapper.find('aside')
+      expect(panel.attributes('role')).toBe('dialog')
+      expect(panel.find('h3').text()).toBe('Place p')
+      expect(panel.text()).toContain('lodging')
+      expect(panel.findAll('dt').map((dt) => dt.text())).toEqual(['Opening', 'Count', 'Site'])
+      expect(panel.find('a').attributes('href')).toBe('https://example.test/x')
+      expect(panel.find('.act').text()).toBe('Go p')
+    })
+
+    it('reorders, renames and formats the default rows with detailFields', async () => {
+      const list = [place('p', 11, 46, { properties: { a: 'one', n: 1234567, d: '2026-01-02', secret: 'x' } })]
+      const { wrapper } = await mountMap({
+        layers: [{ id: 'a', title: 'A', source: { type: 'features', features: list } }],
+        selected: 'a:p',
+        detailFields: [{ key: 'n', label: 'Number', format: 'number' }, { key: 'a', label: 'Text' }, { key: 'missing' }],
+      })
+      const panel = wrapper.find('aside')
+      expect(panel.findAll('dt').map((dt) => dt.text())).toEqual(['Number', 'Text'])
+      expect(panel.findAll('dd')[0]!.text()).toBe(new Intl.NumberFormat().format(1234567))
+    })
+
+    it('makes no request on behalf of a selection', async () => {
+      const fetcher = vi.fn()
+      vi.stubGlobal('fetch', fetcher)
+      const { wrapper } = await mountMap({ layers: [layer('a')] })
+      await wrapper.setProps({ selected: 'a:a0' })
+      expect(fetcher).not.toHaveBeenCalled()
+      vi.unstubAllGlobals()
+    })
+
+    it('puts the page\'s search into the list header and keeps no search field of its own', async () => {
+      const { wrapper } = await mountMap({ layers: [layer('a')] }, { header: '<template #header><input class="mine" aria-label="Find" /></template>' })
+      await wrapper.find('button[aria-expanded]').trigger('click')
+      expect(wrapper.find('.mine').exists()).toBe(true)
+      expect(wrapper.find('input[type=search]').exists()).toBe(false)
+    })
+  })
+
+  describe('the view (TS-24)', () => {
+    it('keeps today\'s South Tyrol start for the older props and none for layers', async () => {
+      const { map } = await mountMap({ points: [] })
+      expect(map.options.center).toEqual([11.35, 46.5])
+      const { map: layered } = await mountMap({ layers: [layer('a')] })
+      expect(layered.calls.some(([name]) => name === 'fitBounds')).toBe(false)
+    })
+
+    it('starts exactly where the page says', async () => {
+      const { map } = await mountMap({ layers: [layer('a')], center: [10, 45], zoom: 6 })
+      expect(map.options).toMatchObject({ center: [10, 45], zoom: 6 })
+      expect(map.calls.some(([name]) => name === 'fitBounds')).toBe(false)
+    })
+
+    it('fits the loaded data once, padded and up to zoom 15, and never moves a map after that', async () => {
+      const { wrapper, map } = await mountMap({ layers: [layer('a', 3)], fit: true })
+      const fits = () => map.calls.filter(([name]) => name === 'fitBounds')
+      expect(fits()).toHaveLength(1)
+      expect(fits()[0]![1]).toEqual([[11, 46.5], [11.02, 46.5]])
+      expect(fits()[0]![2]).toMatchObject({ padding: 40, maxZoom: 15 })
+      await wrapper.setProps({ layers: [layer('a', 3), layer('b', 2, { source: { type: 'features', features: features('b', 2, 5) } })] })
+      expect(fits()).toHaveLength(1)
+    })
+
+    it('fits to the union of the declared bounds of tile layers, and raises the view to their lowest zoom', async () => {
+      const bounded = (id: string, bounds: [number, number, number, number]): MapLayerSpec => tileLayer(id, { source: { type: 'tiles', url: 'u', layers: ['points'], minzoom: 7, bounds } })
+      const { map } = await mountMap({ layers: [bounded('a', [10, 45, 11, 46]), bounded('b', [11, 46, 13, 47.5])], fit: true })
+      expect(map.calls.find(([name]) => name === 'fitBounds')![1]).toEqual([[10, 45], [13, 47.5]])
+      expect(map.calls.find(([name]) => name === 'setZoom')![1]).toBe(7)
+    })
+
+    it('fits to bounds the page gives, again when they change', async () => {
+      const { wrapper, map } = await mountMap({ layers: [layer('a')], bounds: [9, 44, 12, 47] })
+      expect(map.calls.find(([name]) => name === 'fitBounds')![1]).toEqual([[9, 44], [12, 47]])
+      await wrapper.setProps({ bounds: [1, 2, 3, 4] })
+      expect(map.calls.filter(([name]) => name === 'fitBounds')).toHaveLength(2)
+    })
+
+    it('says "zoom in" for a tile layer that starts above the current zoom, with a button to go there', async () => {
+      const { wrapper, map } = await mountMap({ layers: [tileLayer('bike', { title: 'Bike sharing', source: { type: 'tiles', url: 'u', layers: ['points'], minzoom: 13 } })] })
+      map.fire('moveend')
+      await flushPromises()
+      expect(wrapper.text()).toContain('Zoom in to see Bike sharing')
+      await wrapper.findAll('button').find((b) => b.text() === 'Zoom in')!.trigger('click')
+      expect(map.calls.find(([name]) => name === 'easeTo')![1]).toMatchObject({ zoom: 13 })
+    })
+
+    it('emits state once the view or the selection has settled, with the ids of the layers on', async () => {
+      const { wrapper, map } = await mountMap({ layers: [layer('a'), layer('b')], visible: ['a'] })
+      map.fire('moveend')
+      map.fire('moveend')
+      await new Promise((resolve) => setTimeout(resolve, 260))
+      expect(wrapper.emitted('state')).toHaveLength(1)
+      expect(wrapper.emitted('state')![0]![0]).toMatchObject({ center: [11, 46.5], zoom: 1, layers: ['a'], selected: undefined })
+      await wrapper.setProps({ selected: 'a:a0' })
+      await new Promise((resolve) => setTimeout(resolve, 260))
+      expect((wrapper.emitted('state')!.at(-1)![0] as { selected: string }).selected).toBe('a:a0')
+    })
+
+    it('reports an area it cannot read, draws one it can, and says when it holds nothing', async () => {
+      const { wrapper, map } = await mountMap({ layers: [layer('a')], shape: 'POINT (1 2)' })
+      expect(wrapper.emitted('error')![0]![0]).toMatchObject({ code: 'shape-invalid', message: 'unsupported' })
+      await wrapper.setProps({ shape: 'POLYGON ((0 0, 1 0, 1 1, 0 0))' })
+      expect((data(map, 'mapview-area') as unknown as { geometry: { type: string } }).geometry.type).toBe('Polygon')
+      map.fire('idle')
+      await new Promise((resolve) => requestAnimationFrame(() => resolve(undefined)))
+      await flushPromises()
+      expect(wrapper.text()).toContain('No places in this area.')
+    })
+  })
+
+  describe('layers on and off (TS-03)', () => {
+    const sta = (): MapLayerSpec => ({
+      id: 'sta',
+      title: 'STA',
+      source: { type: 'tiles', url: 'https://tiles.test/{z}/{x}/{y}.pbf', layers: ['stops', 'shapes'] },
+      children: [
+        { id: 'sta.gtfs', title: 'GTFS static', meta: { distributionId: 'sta.gtfs' } },
+        { id: 'sta.netex', title: 'NeTEx', meta: { distributionId: 'sta.netex' } },
+      ],
+    })
+
+    it('draws a multi-key source with the look of each key, and hides one key without touching the other', async () => {
+      const { wrapper, map } = await mountMap({ layers: [sta()] })
+      const all = JSON.stringify(pinsLayer(map, 'mapview-tiles-sta|stops').layout['icon-image'])
+      expect(all).toContain('"match"')
+      expect(all).toContain('sta.netex')
+      await wrapper.setProps({ visible: ['sta', 'sta.gtfs'] })
+      const filter = JSON.stringify(pinsLayer(map, 'mapview-tiles-sta|stops').filter)
+      expect(filter).toContain('"sta.gtfs"')
+      expect(filter).not.toContain('sta.netex')
+    })
+
+    it('draws a cluster that spans keys as the neutral pin with the total unless it carries counts, and bands from counts', async () => {
+      const { map } = await mountMap({ layers: [sta()] })
+      const image = JSON.stringify(pinsLayer(map, 'mapview-tiles-sta|stops').layout['icon-image'])
+      expect(image).toContain('bandsjson|')
+      expect(image).toContain('["in",","')
+    })
+  })
+
+  describe('lines are never clusters (TS-02)', () => {
+    it('ignores a cluster flag and a count on a track or an area, and lists one route once', async () => {
+      const { wrapper, map } = await mountMap({ layers: [tileLayer('t')] })
+      const track = (coordinates: number[][]): RenderedFeature => ({
+        source: 'mapview-tiles-t',
+        layer: 'mapview-tiles-t|shapes|line',
+        sourceLayer: 'shapes',
+        properties: { id: 'route-1', cluster: true, count: 5, data: JSON.stringify({ title: 'Route 1' }) },
+        geometry: { type: 'LineString', coordinates },
+      })
+      await paint(map, [track([[11, 46], [11.1, 46.1]]), track([[11.1, 46.1], [11.2, 46.2]])])
+      await wrapper.find('button[aria-expanded]').trigger('click')
+      const rows = wrapper.findAll('ul button')
+      expect(rows.map((row) => row.text())).toEqual(['Route 1'])
+      expect(wrapper.text()).not.toContain('more in clusters')
+      expect(proxy().textContent).not.toContain('places')
+    })
+
+    it('keeps the pin layer to points, whatever a feature claims', async () => {
+      const { map } = await mountMap({ layers: [tileLayer('t')] })
+      expect(JSON.stringify(pinsLayer(map, 'mapview-tiles-t|points').filter)).toContain('Point')
+      const image = JSON.stringify(pinsLayer(map, 'mapview-tiles-t|points').layout['icon-image'])
+      expect(image).toContain('"geometry-type"')
+    })
+  })
+
+  describe('the features list (TS-01)', () => {
+    it('lists records only, with one summary line for what sits in clusters, and no cluster rows', async () => {
+      const { wrapper, map } = await mountMap({ layers: [tileLayer('t', { title: 'Accommodation' })] })
+      await paint(map, [
+        tilePin('x1', { data: JSON.stringify({ title: 'Castle' }) }),
+        tilePin('', { cluster: true, count: 1234 }, [11.5, 46.5]),
+        tilePin('', { cluster: true, count: 6 }, [11.7, 46.5]),
+      ])
+      const toggle = wrapper.find('button[aria-expanded]')
+      expect(toggle.text()).toBe('Features in view (1)')
+      await toggle.trigger('click')
+      expect(wrapper.findAll('ul button').map((row) => row.text())).toEqual(['Castle'])
+      const list = wrapper.find(`#${toggle.attributes('aria-controls')}`)
+      expect(list.text()).toContain('and 1,240 more in clusters: zoom in')
+      expect(list.text()).not.toContain('Places')
+    })
+
+    it('offers a keyboard route to clusters, named by their count', async () => {
+      const { map } = await mountMap({ layers: [tileLayer('t')] })
+      await paint(map, [tilePin('', { cluster: true, count: 12 })])
+      expect([...document.body.querySelectorAll('[role=option]')].map((option) => option.textContent!.trim())).toEqual(['12 places'])
+    })
+  })
+
+  describe('hostile data (TS-12)', () => {
+    it('shows titles and values as text, links only http and https addresses, and injects nothing', async () => {
+      const hostile = place('h', 11, 46, {
+        title: '<img src=x onerror=alert(1)>',
+        properties: { note: '<script>alert(1)</script>', href: 'javascript:alert(1)', other: 'data:text/html,<b>x</b>', site: 'https://example.test/ok', 'rtl‮': 'x' },
+      })
+      const { wrapper } = await mountMap({ layers: [{ id: 'a', title: 'A', source: { type: 'features', features: [hostile] } }], selected: 'a:h' })
+      const panel = wrapper.find('aside')
+      expect(panel.find('h3').text()).toBe('<img src=x onerror=alert(1)>')
+      expect(panel.text()).toContain('<script>alert(1)</script>')
+      expect(panel.findAll('a').map((a) => a.attributes('href'))).toEqual(['https://example.test/ok'])
+      expect(document.querySelectorAll('img[src="x"]')).toHaveLength(0)
+      expect(panel.html()).not.toContain('<script>')
+    })
+
+    it('ignores a tile cluster\'s oversized or malformed JSON', async () => {
+      const { map } = await mountMap({ layers: [tileLayer('t')] })
+      await paint(map, [tilePin('', { cluster: true, count: 3, members: 'x'.repeat(200_000), counts: '{broken' })])
+      expect([...document.body.querySelectorAll('[role=option]')].map((option) => option.textContent!.trim())).toEqual(['3 places'])
+    })
+  })
+
+  describe('cross-layer clustering with the banded pin (TS-21, TS-22)', () => {
+    const many = (count: number) => Array.from({ length: count }, (_, i) => layer(`l${i}`, 3))
+
+    it('clusters all layers in one source with a count per layer, and derives the radius from the tallest pin', async () => {
+      const { map } = await mountMap({ layers: many(2) })
+      const spec = map.getSource('mapview-points')!.spec as { clusterRadius: number; clusterProperties: Record<string, unknown[]> }
+      expect(spec.clusterRadius).toBe(133)
+      expect(Object.keys(spec.clusterProperties)).toEqual(['n0', 'n1'])
+      expect(JSON.stringify(spec.clusterProperties.n1)).toContain('"l1"')
+      expect(data(map, 'mapview-points').features.every((f) => typeof f.properties.layer === 'string')).toBe(true)
+    })
+
+    it.each([[1, 103], [2, 133], [3, 139], [4, 152], [5, 166], [8, 166]])('uses a radius of %i layers = %i px', async (layers, radius) => {
+      const { map } = await mountMap({ layers: many(layers) })
+      expect(map.getSource('mapview-points')!.spec.clusterRadius).toBe(radius)
+    })
+
+    it('follows maxBands, the margin and an explicit radius, and warns when the radius is below the pin\'s diagonal', async () => {
+      expect((await mountMap({ layers: many(8), clustering: { maxBands: 6 } })).map.getSource('mapview-points')!.spec.clusterRadius).toBe(195)
+      expect((await mountMap({ layers: many(3), clustering: { radiusMargin: 1 } })).map.getSource('mapview-points')!.spec.clusterRadius).toBe(107)
+      const warn = vi.spyOn(console, 'warn').mockImplementation(() => undefined)
+      expect((await mountMap({ layers: many(1), clustering: { radius: 50 } })).map.getSource('mapview-points')!.spec.clusterRadius).toBe(50)
+      expect(warn).toHaveBeenCalledWith(expect.stringContaining('radius 50px'))
+    })
+
+    it('names the banded image from the counts of the cluster and draws it when MapLibre asks', async () => {
+      const texts = stubCanvas()
+      const { map } = await mountMap({ layers: many(3) })
+      const key = bandSetKey(map)
+      const id = `bands|${key}|12,0,4`
+      expect(JSON.stringify(pinsLayer(map, 'mapview-points').layout['icon-image'])).toContain('"n2"')
+      await map.resolver!(id)
+      expect(map.hasImage(id)).toBe(true)
+      expect(texts).toEqual(['L 4', 'L 12', '16'])
+    })
+
+    it('draws a cluster that holds one layer as that layer\'s pin with the total, also inside a merged set', async () => {
+      const texts = stubCanvas()
+      const { map } = await mountMap({ layers: many(2) })
+      await map.resolver!(`bands|${bandSetKey(map)}|0,40`)
+      expect(texts).toEqual(['L', '40'])
+    })
+
+    it('keeps single places as the layer\'s own pin, and the layer\'s colour and letter through a change of strategy', async () => {
+      const { wrapper, map } = await mountMap({ layers: many(2) })
+      const before = data(map, 'mapview-points').features.map((f) => [f.properties.color, f.properties.initial])
+      await wrapper.setProps({ clustering: { strategy: 'per-layer' } })
+      const after = ['mapview-points-0', 'mapview-points-1'].flatMap((id) => data(map, id).features.map((f) => [f.properties.color, f.properties.initial]))
+      expect(after).toEqual(before)
+      expect(map.getSource('mapview-points-1')!.spec.clusterRadius).toBe(103)
+    })
+
+    it('lets layers collide with per-layer, and hides the colliding marker with per-layer-hide', async () => {
+      const perLayer = await mountMap({ layers: many(2), clustering: { strategy: 'per-layer' } })
+      expect(pinsLayer(perLayer.map, 'mapview-points-0').layout['icon-allow-overlap']).toBe(true)
+      const hide = await mountMap({ layers: many(2), clustering: { strategy: 'per-layer-hide' } })
+      expect(pinsLayer(hide.map, 'mapview-points-0').layout['icon-allow-overlap']).toBe(false)
+    })
+
+    it('hangs the pin by its tip, so a taller banded pin grows upward, and sorts the biggest cluster on top', async () => {
+      const { map } = await mountMap({ layers: many(2) })
+      const layout = pinsLayer(map, 'mapview-points').layout
+      expect(layout['icon-anchor']).toBe('bottom')
+      expect(layout['icon-offset']).toEqual([0, 8])
+      expect(layout['symbol-sort-key']).toBeDefined()
+    })
+
+    it('scales the compact marker, centres the dot, and gives each its own radius (TS-22)', async () => {
+      const compact = await mountMap({ layers: many(3), marker: { shape: 'compact' } })
+      expect(pinsLayer(compact.map, 'mapview-points').layout['icon-size']).toBeCloseTo(0.58)
+      expect(compact.map.getSource('mapview-points')!.spec.clusterRadius).toBe(60)
+      const dot = await mountMap({ layers: many(1), marker: { shape: 'dot' } })
+      expect(pinsLayer(dot.map, 'mapview-points').layout['icon-anchor']).toBe('center')
+      expect(JSON.stringify(pinsLayer(dot.map, 'mapview-points').layout['icon-image'])).toContain('dot|')
+      expect(dot.map.getSource('mapview-points')!.spec.clusterRadius).toBe(40)
+    })
+
+    it('names a client cluster by its layers\' shares for a screen reader', async () => {
+      const { map } = await mountMap({ layers: many(2), clusterAbove: 1 })
+      await paint(map, [{ source: 'mapview-points', layer: 'mapview-points|pins', properties: { cluster: true, cluster_id: 3, point_count: 6, n0: 4, n1: 2 }, geometry: { type: 'Point', coordinates: [11, 46.5] } }])
+      expect([...document.body.querySelectorAll('[role=option]')].map((o) => o.textContent!.trim())).toEqual(['6 places (L0 4, L1 2)'])
+    })
+
+    it('names a server cluster by the counts it sends, and as the plain total without them', async () => {
+      const sta: MapLayerSpec = { ...tileLayer('t'), children: [{ id: 'g', title: 'GTFS' }, { id: 'n', title: 'NeTEx' }] }
+      const { map } = await mountMap({ layers: [sta] })
+      await paint(map, [tilePin('', { cluster: true, count: 7, key: 'g,n', counts: '{"g":4,"n":3}' }), tilePin('', { cluster: true, count: 5, key: 'g,n' }, [12, 46.7])])
+      expect([...document.body.querySelectorAll('[role=option]')].map((o) => o.textContent!.trim())).toEqual(['7 places (GTFS 4, NeTEx 3)', '5 places'])
+    })
+  })
+
+  describe('cluster context for area actions (TS-25)', () => {
+    const cluster = (map: FakeMap, id: number, count: number): RenderedFeature => ({ source: 'mapview-points', layer: 'mapview-points|pins', properties: { cluster: true, cluster_id: id, point_count: count, n0: count }, geometry: { type: 'Point', coordinates: [11, 46.5] } })
+
+    it('gives a cluster of 7 the hull and extent of its members', async () => {
+      const list = [place('a', 11, 46), place('b', 11.4, 46), place('c', 11.4, 46.4), place('d', 11, 46.4), place('e', 11.2, 46.2), place('f', 11.1, 46.1), place('g', 11.3, 46.3)]
+      fakes.leaves[9] = list.map((f) => `a:${f.id}`)
+      for (const f of list) fakes.positions[`a:${f.id}`] = (f.geometry as { coordinates: [number, number] }).coordinates
+      const { wrapper, map } = await mountMap({ layers: [{ id: 'a', title: 'A', source: { type: 'features', features: list } }], clusterAbove: 1 })
+      await paint(map, [cluster(map, 9, 7)])
+      await key('Enter', { shiftKey: true })
+      await flushPromises()
+      const event = wrapper.emitted('selectcluster')![0]![0] as { count: number; bbox: number[]; shape: { type: string; coordinates: number[][][] }; center: number[]; members: unknown[] }
+      expect(event.count).toBe(7)
+      expect(event.bbox).toEqual([11, 46, 11.4, 46.4])
+      expect(event.shape.type).toBe('Polygon')
+      expect(event.shape.coordinates[0]![0]).toEqual(event.shape.coordinates[0]!.at(-1))
+      expect(event.shape.coordinates[0]).toHaveLength(5)
+      expect(event.members).toHaveLength(7)
+    })
+
+    it('gives a cluster of 700 the grid cell it occupies, because its members are not all known', async () => {
+      fakes.leaves[9] = Array.from({ length: 700 }, (_, i) => `a:x${i}`)
+      const { wrapper, map } = await mountMap({ layers: [layer('a', 3)], clusterAbove: 1 })
+      await paint(map, [cluster(map, 9, 700)])
+      await key('Enter', { shiftKey: true })
+      await flushPromises()
+      const event = wrapper.emitted('selectcluster')![0]![0] as { bbox: number[]; shape: { coordinates: number[][][] } }
+      expect(event.bbox[0]).toBeLessThan(11)
+      expect(event.bbox[2]).toBeGreaterThan(11)
+      expect(event.shape.coordinates[0]).toHaveLength(5)
+    })
+
+    it('gives a server cluster that lists no members the same cell, and its members when it lists them', async () => {
+      const { wrapper, map } = await mountMap({ layers: [tileLayer('t')] })
+      await paint(map, [tilePin('', { cluster: true, count: 12, members: JSON.stringify([{ id: 'x1', data: 'Museum' }]) })])
+      await key('Enter', { shiftKey: true })
+      await flushPromises()
+      const event = wrapper.emitted('selectcluster')![0]![0] as { bbox: number[]; members: Array<{ id: string; title: string }>; layer: MapLayerSpec }
+      expect(event.members).toEqual([{ id: 'x1', title: 'Museum' }])
+      expect(event.bbox[0]).toBeLessThan(11.2)
+      expect(event.layer.id).toBe('t')
+    })
+  })
+})

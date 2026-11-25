@@ -7,14 +7,49 @@
 
 export { default as MapView } from './components/maps/MapView/MapView.vue'
 export type { MapFeature, MapKinds, MapKindStyle, MapPoint, MapShape, MapTileSource, MapViewLabels } from './components/maps/MapView/MapView.vue'
+export { allLayers, leafLayers } from './utils/maps/contract'
+export type {
+  ClusterBadge,
+  ClusterStrategy,
+  MapAreaContext,
+  MapClearEvent,
+  MapClusterEvent,
+  MapClustering,
+  MapErrorEvent,
+  MapFeatureGeometry,
+  MapFeatureInput,
+  MapFeatureState,
+  MapFeatureStyle,
+  MapFeaturesSource,
+  MapGroup,
+  MapGroupEvent,
+  MapGrouping,
+  MapLayerFeature,
+  MapLayerSource,
+  MapLayerSpec,
+  MapLiveSource,
+  MapMarker,
+  MapSelectEvent,
+  MapSelectSource,
+  MapStateEvent,
+  MapTileProperties,
+  MapTilesSource,
+  MarkerShape,
+} from './utils/maps/contract'
+export { groupByCoordinate, groupByParentId, groupByProperty, resolveGroups } from './utils/maps/grouping'
+export { bandedRadius, bandGeometry, tallestPin } from './utils/maps/bands'
+export { resolveClustering } from './utils/maps/clustering'
+export type { AttributionOption } from './utils/maps/attribution'
+export { bboxOf, parseShape, polygonsOf, rectangle, shapeLimits, simplifyShape, validateShape, vertexCount } from './utils/maps/shape'
+export type { Shape, ShapeErrorCode, ShapeResult, SimplifyResult } from './utils/maps/shape'
 export { kindColor } from './utils/maps/pin'
 export { mapKindTokens } from './utils/maps/kinds'
 export { configureMap, configuredMapStyle, defaultMapStyle } from './utils/maps/useMapInstance'
 export type { MapConfig } from './utils/maps/useMapInstance'
 export { bboxOfGeometry, bboxToPolygon, withinArea } from './utils/maps/geo'
 export { parseWkt, toWkt } from './utils/maps/wkt'
-export type { WktErrorCode, WktResult } from './utils/maps/wkt'
-export type { Bbox, GeometryKind, MapGeometry, MapShapeGeometry, Position } from './utils/maps/types'
+export type { WktErrorCode, WktGeometry, WktResult } from './utils/maps/wkt'
+export type { Bbox, GeometryKind, MapGeometry, MapShapeGeometry, MultiPolygonGeometry, PolygonGeometry, Position } from './utils/maps/types'
 export { default as MapAreaFilter } from './components/maps/MapAreaFilter/MapAreaFilter.vue'
 export type { AreaFilterValue, MapAreaFilterLabels } from './components/maps/MapAreaFilter/MapAreaFilter.vue'
 export { default as GeometryEditor } from './components/maps/GeometryEditor/GeometryEditor.vue'

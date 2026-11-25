@@ -10,17 +10,41 @@ import { computed, nextTick, onBeforeUnmount, ref, shallowRef, toRaw, useId, use
 import type { Map as MapLibreMap, Marker } from 'maplibre-gl'
 import { focusRing } from '../../../utils/classes'
 import { useMediaQuery } from '../../../utils/useMediaQuery'
-import { configuredMapStyle, useElementWidth, useMapInstance } from '../../../utils/maps/useMapInstance'
-import { distance2, inBbox, isShape, matchFeatures, sceneFeatures, unionBbox } from '../../../utils/maps/features'
+import type { AttributionOption } from '../../../utils/maps/attribution'
+import { radiusWarning, resolveClustering } from '../../../utils/maps/clustering'
+import type {
+  MapAreaContext,
+  MapClearEvent,
+  MapClusterEvent,
+  MapClustering,
+  MapErrorEvent,
+  MapFeatureStyle,
+  MapGroup,
+  MapGroupEvent,
+  MapGrouping,
+  MapLayerFeature,
+  MapLayerSpec,
+  MapMarker,
+  MapSelectEvent,
+  MapSelectSource,
+  MapStateEvent,
+} from '../../../utils/maps/contract'
+import { distance2, inBbox, layerKey, matchFeatures, recordOfScene, unionBbox } from '../../../utils/maps/features'
 import type { SceneFeature } from '../../../utils/maps/features'
+import { bboxOfPositions, bboxToPolygon, clusterCell, convexHull, inPolygon, round } from '../../../utils/maps/geo'
+import { resolveGroups } from '../../../utils/maps/grouping'
 import { closeKinds, pinColorOf } from '../../../utils/maps/kinds'
-import { pinClusterRadius } from '../../../utils/maps/pinImage'
+import { compileLayers, compileLegacy } from '../../../utils/maps/layerModel'
+import { parseShape } from '../../../utils/maps/shape'
 import { CLUSTER_MAX_ZOOM, createScene } from '../../../utils/maps/scene'
 import type { Scene, SceneItem, TileSpec } from '../../../utils/maps/scene'
+import { configuredMapStyle, useElementWidth, useMapInstance } from '../../../utils/maps/useMapInstance'
 import type { Bbox, MapShapeGeometry, Position } from '../../../utils/maps/types'
 import Button from '../../actions/Button/Button.vue'
 import MapClusterList from './MapClusterList.vue'
 import type { ClusterMember } from './MapClusterList.vue'
+import MapDefaultDetail from './MapDefaultDetail.vue'
+import type { DetailField } from './MapDefaultDetail.vue'
 import MapPlaces from './MapPlaces.vue'
 import type { PlaceRow } from './MapPlaces.vue'
 
@@ -97,7 +121,7 @@ export type MapKinds = Record<string, MapKindStyle>
 export interface MapViewLabels {
   /** Accessible name of the map region. */
   map: string
-  /** Text of the button that opens the list of places, which is the screen-reader and keyboard alternative to the pins and works without WebGL. */
+  /** Text of the button that opens the list of the features in view, which is the screen-reader and keyboard alternative to the pins and works without WebGL. */
   list: string
   /** Name of a cluster, in the keyboard's announcement, the list and the cluster panel's heading; `{count}` is replaced by the number of places it holds. */
   cluster: string
@@ -129,37 +153,77 @@ export interface MapViewLabels {
   clusterPartial: string
   /** Announced politely when a place is chosen; `{label}` is replaced by its name. */
   chosen: string
+  /** Line under the list when places sit in clusters the server drew; `{count}` is replaced. */
+  inClusters: string
+  /** Shown when no layer is switched on. */
+  nothingOn: string
+  /** Shown when a drawn or given area holds no places. */
+  noneInArea: string
+  /** Shown in the details of a live place its feed no longer reports. */
+  noLongerReported: string
+  /** Row of the list and name of the group panel for places that belong together; `{count}` is replaced. */
+  groupHere: string
+  /** Announced politely after a click on a cluster zoomed to its places; `{count}` is replaced. */
+  zoomed: string
+  /** Shown while a layer's tiles start at a zoom level the map has not reached; `{layer}` is replaced. */
+  zoomTo: string
+  /** Heading of the places per layer in a cluster's panel. */
+  perLayer: string
 }
 
 const props = withDefaults(
   defineProps<{
-    /** Points to show, one pin each. Replace the array to change them; the map refits when the set of ids changes. Kept beside `features`, which takes points as well; the two are shown together. */
+    /** The layers to draw: each has an `id`, a `title` and one source, either vector `tiles`, `features` the page holds or `live` features it pushes; `children` and `meta` ride along. Setting it switches the map to the layer model: no default position, ids prefixed by their layer (`layer:id`), default details, `select` events with the layer. Replace a layer's `features` array to change it. */
+    layers?: MapLayerSpec[]
+    /** Points to show, one pin each; kept for pages that have not moved to `layers`. Replace the array to change them; the map refits when the set of ids changes. Kept beside `features`, which takes points as well; the two are shown together. */
     points?: MapPoint[]
-    /** Places to hold in the page: points, and lines or areas as GeoJSON geometries, all selectable and listed. Points cluster above `clusterAbove`. Pass a `shallowRef` array for thousands: it is read once per change, not tracked per item. */
+    /** Places to hold in the page: points, and lines or areas as GeoJSON geometries, all selectable and listed; kept for pages that have not moved to `layers`. Points cluster above `clusterAbove`. Pass a `shallowRef` array for thousands: it is read once per change, not tracked per item. */
     features?: MapFeature[]
-    /** Vector-tile sources whose records the page never holds, such as geo-api's; the server clusters them and the map shows what the tiles contain. Replace the value to change sources. Their places can be chosen and listed while in view, but not searched. */
+    /** Vector-tile sources whose records the page never holds, such as geo-api's; kept for pages that have not moved to `layers`. The server clusters them and the map shows what the tiles contain. Replace the value to change sources. */
     tiles?: MapTileSource | MapTileSource[]
-    /** URL of a MapLibre style JSON; the default is the style set once with `configureMap({ styleUrl })`, else a quiet greyscale vector style that needs no key. Changing it restyles the map in place. The style must serve glyphs for "Noto Sans Regular", which the numbers in the pins use. */
+    /** URL of a MapLibre style JSON; the default is the style set once with `configureMap({ styleUrl })`, else a quiet greyscale vector style that needs no key. Changing it restyles the map in place. */
     styleUrl?: string
-    /** Longitude and latitude the map starts at, used until `fitToData` moves it; defaults to South Tyrol. */
+    /** Longitude and latitude the map starts at. With `layers` there is no default: the map shows the world until a view or an extent is known. The older props default to South Tyrol. */
     center?: Position
-    /** Zoom the map starts at, used until `fitToData` moves it. */
+    /** Zoom the map starts at, used with `center`. */
     zoom?: number
-    /** Moves the view to show every point and shape of `points` and `features` when the map loads and whenever the set of ids changes; tile data is never fitted. */
+    /** West, south, east and north to fit on load and whenever the value changes. */
+    bounds?: Bbox
+    /** With `layers`: fits the extent of the loaded `features` layers and of the tile layers' `bounds` once, when it is first known, with 40 px of padding and at most zoom 15. A map the user has moved is never refitted. */
+    fit?: boolean
+    /** Lowest zoom the user can reach; 2 with `layers`. */
+    minZoom?: number
+    /** Highest zoom the user can reach; 18 with `layers`. */
+    maxZoom?: number
+    /** Moves the view to show every point and shape of `points` and `features` when the map loads and whenever the set of ids changes; tile data is never fitted. Applies to the older props; `layers` use `fit`. */
     fitToData?: boolean
     /** Groups nearby points into numbered clusters once there are more points than this; `0` always clusters, `Infinity` never. Does not apply to `tiles`. */
     clusterAbove?: number
-    /** Distance in pixels within which points merge into one cluster. The default is the diagonal of the pin (103), at which neighbouring pins and clusters do not overlap; a smaller radius shows more, overlapping pins. Does not apply to `tiles`, whose radius is `MapTileSource.clustering`. */
+    /** Distance in pixels within which points merge into one cluster; the older name of `clustering.radius`. */
     clusterRadius?: number
-    /** Colour, name and letter per `kind`, to choose the colours instead of taking the hash of the kind: `{ parking: { color: 'map-kind-1', label: 'Car park' } }`. Kinds it does not list keep the hash. Kinds with a `label` make a key to the pins when there is no `legend` slot. In development a warning names kinds shown together whose hues are within 30 degrees. */
+    /** How points cluster: the `strategy` across layers (`merged` draws the banded pin where several layers share a cluster, `per-layer`, `per-layer-hide`), the `radius`, `maxZoom`, `maxBands` (layers that get a band, default 4) and `bandHeight`. Left out: today's pin and radius for one layer, the banded pin and a radius derived from its height as soon as two layers are on. */
+    clustering?: MapClustering
+    /** The marker: `shape` `pin` (today's 69 x 76 pin, the default), `compact` or `dot`, and a `size` scale. */
+    marker?: MapMarker
+    /** Per-feature look the component draws and knows no rule behind: `color`, `state` (`dimmed`, `inactive`, `stale`), a `label` and a `bearing` for live layers. Called for the features of `features` and `live` layers. */
+    featureStyle?: (feature: MapLayerFeature) => MapFeatureStyle | undefined
+    /** Which features belong together: a function from the features to groups. Features that name a `parentId` are grouped without it. Without either, nothing is grouped; `groupByCoordinate` and `groupByProperty` are two rules a page may pass. */
+    grouping?: MapGrouping
+    /** An area to show, as WKT: a POLYGON or MULTIPOLYGON, longitude then latitude. An invalid text raises `error` and draws nothing. Drawing and editing an area is `MapAreaFilter`'s. */
+    shape?: string
+    /** The attribution control: `auto` (compact, expanded at start and folded to the (i) after the first move), `full`, `compact` (folded from the start), or `{ custom, collapse }`. The OpenStreetMap credit and its licence link are always there; a style that omits them gets them appended. */
+    attribution?: AttributionOption
+    /** Rows of the default details, in order, with a label and a format; without it every scalar property is shown. */
+    detailFields?: DetailField[]
+    /** Colour, name and letter per `kind`, to choose the colours instead of taking the hash of the kind: `{ parking: { color: 'map-kind-1', label: 'Car park' } }`. Layers get theirs from their own `color` and `initial`. In development a warning names kinds shown together whose hues are within 30 degrees. */
     kinds?: MapKinds
     /** Pans to a place when it is selected, and zooms in far enough to leave its cluster when the selection comes from outside the pins. */
     centerOnSelect?: boolean
     /** Lets pins and shapes be focused and chosen; turn it off when the places are only context, as under a drawing tool. */
     selectable?: boolean
-    /** Shows the button that opens the list of places. Keep it on unless the page next to the map lists them already and says so. */
+    /** Shows the button that opens the list of features in view. Keep it on unless the page next to the map lists them already and says so. */
     showList?: boolean
-    /** Most places the list shows at once; the rest are reached by zooming or searching. */
+    /** Most features the list shows at once; the rest are reached by zooming. */
     listLimit?: number
     /** Strings of the component; any key left out keeps its English default. Pass translations. */
     labels?: Partial<MapViewLabels>
@@ -167,15 +231,27 @@ const props = withDefaults(
     controlLabels?: Record<string, string>
   }>(),
   {
+    layers: undefined,
     points: () => [],
     features: () => [],
     tiles: undefined,
     styleUrl: undefined,
-    center: () => [11.35, 46.5],
-    zoom: 8,
+    center: undefined,
+    zoom: undefined,
+    bounds: undefined,
+    fit: false,
+    minZoom: undefined,
+    maxZoom: undefined,
     fitToData: true,
     clusterAbove: 20,
     clusterRadius: undefined,
+    clustering: undefined,
+    marker: undefined,
+    featureStyle: undefined,
+    grouping: undefined,
+    shape: undefined,
+    attribution: undefined,
+    detailFields: undefined,
     kinds: undefined,
     centerOnSelect: true,
     selectable: true,
@@ -191,38 +267,75 @@ const emit = defineEmits<{
   ready: [map: MapLibreMap]
   /** The visible area changed (pan, zoom, fit); the payload is west, south, east, north in degrees. */
   boundschange: [bounds: Bbox]
+  /** A feature was chosen, by pointer, keyboard, the list or the `selected` model: the feature, its layer (with its `meta`) and where the choice came from. */
+  select: [event: MapSelectEvent]
+  /** The selection ended; the payload holds the feature that was selected. */
+  clear: [event: MapClearEvent]
+  /** A cluster's details were opened: how many places it holds, per layer when known, its members when known, and its `bbox`, `shape` (the hull of the members, else its grid cell) and `center`. */
+  selectcluster: [event: MapClusterEvent]
+  /** A group's details were opened: its members, its parent, and the same area context. */
+  selectgroup: [event: MapGroupEvent]
+  /** The view or the selection changed, after 200 ms of calm: centre, zoom, bounds, the selected id and the ids of the layers that are on. The component never reads or writes the page URL. */
+  state: [event: MapStateEvent]
+  /** Something the page should know: a selected feature that never came into view, a layer that failed, an invalid `shape`. */
+  error: [event: MapErrorEvent]
 }>()
 
-/** `id` of the selected place, or undefined. Choosing a pin, a shape or a list entry sets it; choosing the same one again, Escape and the close button clear it. Places of `tiles` can be selected from outside only once they have been in view. */
+/** `id` of the selected place, or undefined; with `layers` it is `<layerId>:<recordId>`. Choosing a pin, a shape or a list entry sets it; choosing the same one again, Escape and the close button clear it. Places of tile layers can be selected from outside only once they have been in view; if they never come, `error` is raised. */
 const selected = defineModel<string | undefined>('selected')
 
+/** Ids of the layers that are on, with `layers`; left undefined, every layer is on. The ids of children count: a tile layer's children are the keys it draws. */
+const visible = defineModel<string[] | undefined>('visible')
+
 defineSlots<{
-  /** Detail of the selected place, with the place and a function that closes the panel; `point` is the same object as `feature`, kept under its first name. A card over the map's bottom left, a bottom sheet when the map is narrow; without this slot a selection draws nothing but the pin or shape. */
-  detail?: (props: { point: MapFeature; feature: MapFeature; close: () => void }) => unknown
-  /** Key to the pins, drawn at the map's bottom right above the attribution; mark decorative parts `aria-hidden`. Without it, kinds with a `label` in `kinds` make the key. */
+  /** Detail of the selected place: `feature` (and `point`, its first name) is the place as the older props hold it, `record` the same place as the layer model has it, `layer` its layer with `meta`, `close` closes the panel, `back` returns to the cluster it was chosen from, `gone` says a live place is no longer reported. A card over the map's bottom left, a bottom sheet when the map is narrow; with `layers` and no slot the panel shows the title, the kind and the scalar properties. */
+  detail?: (props: { point: MapFeature; feature: MapFeature; record: MapLayerFeature; layer: MapLayerSpec | undefined; close: () => void; back?: () => void; gone: boolean }) => unknown
+  /** Details of a cluster, replacing the default list of its places: the `layer`, `count`, `layerCounts`, `members` when known, `bbox`, `shape`, `center`, `zoom` and `close`. Add actions here ("open these places elsewhere"). */
+  cluster?: (props: MapClusterEvent & { close: () => void }) => unknown
+  /** Details of a group of places that belong together, replacing the default list: `group`, `members`, `parent`, `bbox`, `shape`, `center`, `select` to choose one and `close`. */
+  group?: (props: MapGroupEvent & { close: () => void; select: (id: string) => void }) => unknown
+  /** Above the list of features in view: the page's own search field and its results. The map has no search of its own with `layers`. */
+  header?: () => unknown
+  /** Key to the pins, drawn at the map's bottom right above the attribution; mark decorative parts `aria-hidden`. Without it, layers and kinds with a name make the key. */
   legend?: () => unknown
   /** Extra controls in the top-left row beside the list button, such as drawing tools. */
   toolbar?: () => unknown
+  /** A polite status over the map's top centre, such as "12 vehicles, updated 5 s ago" with a "Read now" button. */
+  status?: () => unknown
+  /** Replaces the text shown when no layer is switched on. */
+  empty?: () => unknown
+  /** Actions under the content of the details, the same context as `detail`; used by the default details. */
+  actions?: (props: { feature: MapFeature; record: MapLayerFeature; layer: MapLayerSpec | undefined; close: () => void }) => unknown
 }>()
 
 interface ClusterState {
   item: SceneItem
   members: ClusterMember[]
+  positions: Position[]
   more: boolean
   loading: boolean
+}
+
+interface GroupState {
+  group: MapGroup
+  members: MapLayerFeature[]
+  parent?: MapLayerFeature
+  context: MapAreaContext
 }
 
 interface Row extends PlaceRow {
   item?: SceneItem
   feature?: MapFeature
+  group?: MapGroup
 }
 
-const CLUSTER_PAGE = 25
+const CLUSTER_FIRST = 500
+const CLUSTER_PAGE = 100
 const MAX_FOCUSABLE = 150
 
 const text = computed<MapViewLabels>(() => ({
   map: 'Map',
-  list: 'Places',
+  list: 'Features in view',
   cluster: '{count} places',
   close: 'Close details',
   loading: 'Loading map',
@@ -231,13 +344,21 @@ const text = computed<MapViewLabels>(() => ({
   search: 'Search places',
   inView: '{shown} of {total} places in view',
   matches: '{shown} of {total} places match',
-  noneInView: 'No places in view. Zoom out or search.',
+  noneInView: 'No places in view. Zoom out.',
   noMatches: 'No place matches.',
   zoomIn: 'Zoom in',
   back: 'Back to the list',
   showMore: 'Show more',
   clusterPartial: 'This list shows only some of the places. Zoom in to see them all.',
   chosen: '{label} selected',
+  inClusters: 'and {count} more in clusters: zoom in',
+  nothingOn: 'Nothing is switched on.',
+  noneInArea: 'No places in this area.',
+  noLongerReported: 'No longer reported',
+  groupHere: '{count} places here',
+  zoomed: 'Zoomed to {count} places',
+  zoomTo: 'Zoom in to see {layer}',
+  perLayer: 'Places per layer',
   ...props.labels,
 }))
 const fill = (template: string, values: Record<string, string | number>) =>
@@ -255,44 +376,93 @@ const listToggle = ref<HTMLElement>()
 const listId = useId()
 const hintId = useId()
 const proxyId = useId()
+const headingId = useId()
 const width = useElementWidth(root)
 const compact = computed(() => width.value > 0 && width.value < 560)
 const reducedMotion = useMediaQuery('(prefers-reduced-motion: reduce)')
 const duration = (ms: number) => (reducedMotion.value ? 0 : ms)
 
+const layered = computed(() => props.layers !== undefined)
+const tileList = computed(() => (Array.isArray(props.tiles) ? props.tiles : props.tiles ? [props.tiles] : []))
+const compiled = computed(() =>
+  layered.value ? compileLayers(toRaw(props.layers!), visible.value, props.kinds) : compileLegacy(toRaw(props.points), toRaw(props.features), tileList.value, props.kinds),
+)
+const features = computed(() => compiled.value.features)
+const tileSpecs = computed<TileSpec[]>(() => compiled.value.tiles)
+const kindsOf = computed(() => compiled.value.kinds)
+const byId = computed(() => new Map([...features.value, ...compiled.value.live.flatMap((live) => live.features)].map((feature) => [feature.id, feature])))
+const liveLayerIds = computed(() => new Set(compiled.value.live.map((live) => live.layerId)))
+const layerOf = (id: string | undefined) => (id === undefined ? undefined : compiled.value.specs.get(id))
+const layerTitle = (id: string) => compiled.value.specs.get(id)?.title ?? compiled.value.layers.find((layer) => layer.id === id)?.title ?? id
+const recordOf = (feature: SceneFeature) => recordOfScene(feature, compiled.value.layers.find((layer) => layer.id === feature.layerId)?.kind)
+
+const clustering = computed(() => features.value.filter((feature) => !feature.isShape).length > props.clusterAbove)
+const settings = computed(() => resolveClustering({ ...props.clustering, radius: props.clustering?.radius ?? props.clusterRadius }, props.marker, compiled.value.layers.length))
+
+const startCenter = computed<Position | undefined>(() => props.center ?? (!layered.value && !props.bounds ? [11.35, 46.5] : undefined))
 const styleUrl = computed(() => props.styleUrl ?? configuredMapStyle())
 const { map, maplibre, status, onStyleLoad, setStyle } = useMapInstance(canvas, () => ({
   style: styleUrl.value,
-  center: props.center,
-  zoom: props.zoom,
+  center: startCenter.value,
+  zoom: props.zoom ?? (startCenter.value ? 8 : undefined),
+  minZoom: props.minZoom ?? (layered.value ? 2 : undefined),
+  maxZoom: props.maxZoom ?? (layered.value ? 18 : undefined),
   locale: props.controlLabels,
+  attribution: props.attribution,
 }))
 defineExpose({ map })
 
-const features = computed(() => sceneFeatures([...toRaw(props.points), ...toRaw(props.features)]))
-const byId = computed(() => new Map(features.value.map((feature) => [feature.id, feature])))
-const clustering = computed(() => features.value.filter((feature) => !feature.isShape).length > props.clusterAbove)
-const tileSpecs = computed<TileSpec[]>(() => {
-  const list = Array.isArray(props.tiles) ? props.tiles : props.tiles ? [props.tiles] : []
-  return list.map((tile, index) => ({ ...tile, id: `mapview-tiles-${index}`, idProperty: tile.idProperty ?? 'id' }))
-})
+const parsedShape = computed(() => (props.shape ? parseShape(props.shape) : undefined))
+const areaGeometry = computed(() => parsedShape.value?.shape)
+watch(
+  parsedShape,
+  (result) => {
+    if (result?.error) emit('error', { code: 'shape-invalid', message: result.error })
+  },
+  { immediate: true },
+)
 
 // A place chosen from tiles is known only from what was drawn or listed when it was chosen.
 const pickedItem = shallowRef<SceneItem>()
 const pickedFeature = shallowRef<MapFeature>()
+const pickedKey = ref<string>()
+const pickedLayer = ref<string>()
+const retained = shallowRef<SceneFeature>()
 const selectedFeature = computed(() => {
   const id = selected.value
   if (id === undefined) return undefined
-  return byId.value.get(id)?.source ?? (pickedFeature.value?.id === id ? pickedFeature.value : undefined)
+  const own = byId.value.get(id) ?? (retained.value?.id === id ? retained.value : undefined)
+  if (own) return own.source
+  return pickedKey.value === id ? pickedFeature.value : undefined
 })
+const gone = computed(() => selected.value !== undefined && !byId.value.has(selected.value) && retained.value?.id === selected.value)
+const selectedRecord = computed<MapLayerFeature | undefined>(() => {
+  const id = selected.value
+  if (id === undefined) return undefined
+  const own = byId.value.get(id) ?? (retained.value?.id === id ? retained.value : undefined)
+  if (own) return recordOf(own)
+  const feature = pickedKey.value === id ? pickedFeature.value : undefined
+  if (!feature) return undefined
+  const shape = 'geometry' in feature
+  return {
+    layerId: pickedLayer.value ?? '',
+    id: pickedItem.value?.id ?? feature.id,
+    title: feature.label,
+    kind: feature.kind,
+    properties: feature.properties ?? {},
+    geometry: shape ? feature.geometry : { type: 'Point', coordinates: [feature.lng, feature.lat] },
+  }
+})
+const selectedLayer = computed(() => layerOf(selectedRecord.value?.layerId))
 
 let scene: Scene | undefined
-const visible = shallowRef<SceneItem[]>([])
-const view = ref<{ bounds: Bbox; center: Position }>()
+const visibleItems = shallowRef<SceneItem[]>([])
+const view = ref<{ bounds: Bbox; center: Position; zoom: number }>()
 const hovered = shallowRef<SceneItem>()
 const rovingKey = ref<string>()
 const proxyFocused = ref(false)
 const cluster = ref<ClusterState>()
+const groupState = ref<GroupState>()
 const listOpen = ref(false)
 const query = ref('')
 const announcement = ref('')
@@ -300,67 +470,154 @@ const chips = shallowRef<{ hover: Marker; selected: Marker; hoverElement: HTMLEl
 let pendingNearest: Position | undefined
 let viaCluster = false
 let fitted = ''
+let fittedOnce = false
 let frame = 0
+let source: MapSelectSource = 'api'
+let awaiting: string | undefined
+let lastRecord: MapLayerFeature | undefined
+let stateTimer: ReturnType<typeof setTimeout> | undefined
 
 const sceneOptions = () => ({
   features: features.value,
+  live: compiled.value.live,
   clustering: clustering.value,
-  clusterRadius: props.clusterRadius ?? pinClusterRadius,
-  kinds: props.kinds,
+  clusterSettings: settings.value,
+  layers: compiled.value.layers,
+  kinds: kindsOf.value,
   tiles: tileSpecs.value,
   activeKind: selectedFeature.value?.kind,
   activeId: selected.value,
+  activeTileId: pickedItem.value?.tiles ? pickedItem.value.id : selected.value,
   interactive: props.selectable,
+  area: areaGeometry.value as GeoJSON.Geometry | undefined,
+  featureStyle: props.featureStyle ? (feature: SceneFeature) => props.featureStyle!(recordOf(feature)) : undefined,
 })
+
+/** The id `selected` holds for an item: tile places carry their own id, which the layer prefixes in the layer model. */
+const keyOfItem = (item: SceneItem): string | undefined => (item.id === undefined ? undefined : item.tiles && layered.value && item.layerId ? layerKey(item.layerId, item.id) : item.id)
+
+const clusterName = (item: SceneItem) => {
+  const base = fill(text.value.cluster, { count: item.count })
+  const parts = item.layerCounts ? Object.entries(item.layerCounts).sort((a, b) => b[1] - a[1]).map(([id, count]) => `${layerTitle(id)} ${count}`) : []
+  return parts.length > 1 ? `${base} (${parts.join(', ')})` : base
+}
 
 // West to east, then north to south: the order the arrow keys walk. Past the cap the ones nearest the middle stay.
 const focusable = computed(() => {
-  let items = visible.value
+  let items = visibleItems.value
   const middle = view.value?.center
   if (items.length > MAX_FOCUSABLE && middle) items = [...items].sort((a, b) => distance2([a.lng, a.lat], middle) - distance2([b.lng, b.lat], middle)).slice(0, MAX_FOCUSABLE)
   return [...items].sort((a, b) => a.lng - b.lng || b.lat - a.lat)
 })
-const labelOfItem = (item: SceneItem) => (item.type === 'cluster' ? fill(text.value.cluster, { count: item.count }) : item.label)
+const labelOfItem = (item: SceneItem) => (item.type === 'cluster' ? clusterName(item) : item.label)
 const activeItem = computed(() => {
   const items = focusable.value
-  return items.find((item) => item.key === rovingKey.value) ?? items.find((item) => item.id !== undefined && item.id === selected.value) ?? items[0]
+  return items.find((item) => item.key === rovingKey.value) ?? items.find((item) => keyOfItem(item) !== undefined && keyOfItem(item) === selected.value) ?? items[0]
 })
 const optionId = (item: SceneItem) => `${proxyId}-${focusable.value.indexOf(item)}`
 
-function refresh() {
+const groups = computed<MapGroup[]>(() => {
+  if (!props.grouping && !features.value.some((feature) => feature.parentId)) return []
+  return resolveGroups(features.value.map(recordOf), props.grouping)
+})
+
+function refresh(idle = false) {
   if (!scene) return
-  visible.value = scene.inView()
+  visibleItems.value = scene.inView()
   if (pendingNearest) {
     const [lng, lat] = pendingNearest
     pendingNearest = undefined
-    const nearest = [...visible.value].sort((a, b) => distance2([a.lng, a.lat], [lng, lat]) - distance2([b.lng, b.lat], [lng, lat]))[0]
+    const nearest = [...visibleItems.value].sort((a, b) => distance2([a.lng, a.lat], [lng, lat]) - distance2([b.lng, b.lat], [lng, lat]))[0]
     if (nearest) rovingKey.value = nearest.key
   }
+  settleAwaited(idle)
 }
 
-function schedule() {
+function schedule(idle = false) {
   if (frame) return
   frame = requestAnimationFrame(() => {
     frame = 0
-    refresh()
+    refresh(idle)
   })
+}
+
+/** A feature selected from outside that the tiles had not drawn yet is chosen when it comes into view; if the map is idle and it is not there, `error` is raised and nothing is selected. */
+function settleAwaited(idle: boolean) {
+  if (awaiting === undefined) return
+  const id = awaiting
+  const item = visibleItems.value.find((entry) => entry.type !== 'cluster' && keyOfItem(entry) === id)
+  if (item) {
+    awaiting = undefined
+    pickedItem.value = item
+    pickedFeature.value = item.feature
+    pickedKey.value = id
+    pickedLayer.value = item.layerId
+    scene?.markSelected(item.tiles ? item.id : id, item)
+    scene?.look()
+    emitSelect()
+  } else if (idle) {
+    awaiting = undefined
+    emit('error', { code: 'selection-not-found', message: id })
+    selected.value = undefined
+  }
+}
+
+const extentOfData = (): Bbox | undefined => {
+  const boxes: Bbox[] = []
+  const own = unionBbox(features.value)
+  if (own) boxes.push(own)
+  for (const tile of tileSpecs.value) if (tile.bounds) boxes.push(tile.bounds)
+  return boxes.length ? [Math.min(...boxes.map((b) => b[0])), Math.min(...boxes.map((b) => b[1])), Math.max(...boxes.map((b) => b[2])), Math.max(...boxes.map((b) => b[3]))] : undefined
+}
+
+/** A view that lands below the lowest tile zoom is raised to it, so that something is drawn. */
+function raiseToTiles(instance: MapLibreMap) {
+  const lowest = Math.min(...tileSpecs.value.map((tile) => tile.minzoom ?? 0))
+  if (tileSpecs.value.length && Number.isFinite(lowest) && instance.getZoom() < lowest) instance.setZoom(lowest)
 }
 
 function fit(animate: boolean) {
   const instance = map.value
+  if (!instance) return
+  if (layered.value) {
+    if (!props.fit || fittedOnce) return
+    const box = extentOfData()
+    if (!box) return
+    fittedOnce = true
+    instance.fitBounds([[box[0], box[1]], [box[2], box[3]]], { padding: 40, maxZoom: 15, duration: animate ? duration(400) : 0 })
+    raiseToTiles(instance)
+    return
+  }
   const box = unionBbox(features.value)
   const signature = features.value.map((feature) => feature.id).join('|')
-  if (!props.fitToData || !instance || !box || signature === fitted) return
+  if (!props.fitToData || !box || signature === fitted) return
   fitted = signature
   instance.fitBounds([[box[0], box[1]], [box[2], box[3]]], { padding: { top: 90, right: 50, bottom: 30, left: 50 }, maxZoom: 14, duration: animate ? duration(400) : 0 })
+}
+
+function applyBounds(instance: MapLibreMap) {
+  if (!props.bounds) return
+  const [west, south, east, north] = props.bounds
+  instance.fitBounds([[west, south], [east, north]], { padding: 40, maxZoom: 15, duration: 0 })
+  raiseToTiles(instance)
 }
 
 function readView(instance: MapLibreMap): Bbox {
   const bounds = instance.getBounds()
   const box: Bbox = [bounds.getWest(), bounds.getSouth(), bounds.getEast(), bounds.getNorth()]
   const center = instance.getCenter()
-  view.value = { bounds: box, center: [center.lng, center.lat] }
+  view.value = { bounds: box, center: [center.lng, center.lat], zoom: instance.getZoom() }
   return box
+}
+
+function emitState() {
+  if (stateTimer) clearTimeout(stateTimer)
+  stateTimer = setTimeout(() => {
+    stateTimer = undefined
+    const current = view.value
+    if (!current) return
+    emit('state', { center: current.center, zoom: current.zoom, bounds: current.bounds, selected: selected.value, layers: layered.value ? (visible.value ?? compiled.value.layers.map((layer) => layer.id)) : [] })
+  }, 200)
 }
 
 function placeChip(marker: Marker | undefined, item: SceneItem | undefined) {
@@ -378,7 +635,7 @@ onStyleLoad((instance, module) => {
       {
         pick: (item) => {
           rovingKey.value = item.key
-          activate(item, false)
+          activate(item, 'pointer')
         },
         hover: (item) => {
           hovered.value = item
@@ -390,50 +647,74 @@ onStyleLoad((instance, module) => {
     const [hoverElement, selectedElement] = [element(), element()]
     const marker = (el: HTMLElement) => new module.Marker({ element: el, anchor: 'top-left', offset: [36.5, -44] })
     chips.value = { hover: marker(hoverElement), selected: marker(selectedElement), hoverElement, selectedElement }
-    instance.on('idle', schedule)
+    instance.on('idle', () => schedule(true))
     instance.on('moveend', () => {
       schedule()
       emit('boundschange', readView(instance))
+      emitState()
     })
     readView(instance)
     emit('ready', instance)
   }
   scene.install()
+  if (props.bounds) applyBounds(instance)
   fit(false)
   schedule()
 })
 
-watch([features, tileSpecs, clustering, () => props.kinds, () => props.clusterRadius], () => {
+watch(() => props.bounds, () => map.value && applyBounds(map.value))
+
+watch([compiled, clustering, settings, () => props.featureStyle, areaGeometry], () => {
   scene?.sync()
   fit(true)
   schedule()
+  emitState()
 })
 watch(styleUrl, (url) => setStyle(url))
 
+// A live place that stops being reported stays selected with its last position.
+watch(
+  [byId, selected],
+  () => {
+    const found = selected.value === undefined ? undefined : byId.value.get(selected.value)
+    if (found) retained.value = found
+    else if (selected.value === undefined) retained.value = undefined
+  },
+  { immediate: true },
+)
+
+watch(
+  () => radiusWarning(settings.value),
+  (message) => {
+    if (message && typeof process !== 'undefined' && process.env.NODE_ENV !== 'production') console.warn(message)
+  },
+  { immediate: true },
+)
+
 const transient = computed(() => {
   const item = hovered.value ?? (proxyFocused.value ? activeItem.value : undefined)
-  return item?.type === 'point' && item.id !== selected.value ? item : undefined
+  return item?.type === 'point' && keyOfItem(item) !== selected.value ? item : undefined
 })
-const selectedPin = computed(() => visible.value.find((item) => item.type === 'point' && item.id === selected.value))
+const selectedPin = computed(() => visibleItems.value.find((item) => item.type === 'point' && keyOfItem(item) === selected.value))
 watch(transient, (item) => placeChip(chips.value?.hover, item))
 watch(selectedPin, (item) => placeChip(chips.value?.selected, item))
 
 watch([activeItem, proxyFocused], () => {
   const item = proxyFocused.value ? activeItem.value : undefined
-  scene?.ring(item && (item.type === 'point' || item.type === 'cluster') ? [item.lng, item.lat] : undefined)
+  scene?.ring(item && (item.type === 'point' || item.type === 'cluster') ? [item.lng, item.lat] : undefined, item?.extra ?? 0)
   scene?.markFocused(item)
 })
 
 // Kinds shown together whose colours are alike are told apart by hue alone, which fails for many people.
 const warned = new Set<string>()
 watch(
-  [features, tileSpecs, () => props.kinds],
+  [compiled, () => props.kinds],
   () => {
     if (typeof process === 'undefined' || process.env.NODE_ENV === 'production') return
     const kinds = new Set<string>()
-    for (const { source } of features.value) if (source.kind) kinds.add(source.kind)
+    for (const { source: feature } of features.value) if (feature.kind) kinds.add(feature.kind)
     for (const tile of tileSpecs.value) if (tile.kind) kinds.add(tile.kind)
-    const colors = Object.fromEntries([...kinds].map((kind) => [kind, pinColorOf(kind, props.kinds, canvas.value)]))
+    const colors = Object.fromEntries([...kinds].map((kind) => [kind, pinColorOf(kind, kindsOf.value, canvas.value)]))
     for (const [a, b] of closeKinds(colors)) {
       const key = [a, b].sort().join('|')
       if (warned.has(key)) continue
@@ -444,30 +725,57 @@ watch(
   { immediate: true },
 )
 
-const legendKinds = computed(() =>
-  Object.entries(props.kinds ?? {}).flatMap(([kind, style]) => (style.label ? [{ kind, label: style.label, color: pinColorOf(kind, props.kinds, canvas.value) }] : [])),
-)
+const legendKinds = computed(() => {
+  const shown = layered.value ? [...new Set(compiled.value.layers.map((layer) => layer.kind))] : Object.keys(kindsOf.value)
+  return shown.flatMap((kind) => {
+    const style = kindsOf.value[kind]
+    return style?.label ? [{ kind, label: style.label, color: pinColorOf(kind, kindsOf.value, canvas.value) }] : []
+  })
+})
+const showLegend = computed(() => !!slots.legend || (layered.value ? legendKinds.value.length > 1 : legendKinds.value.length > 0))
 
 function announce(message: string) {
   announcement.value = ''
   void nextTick(() => (announcement.value = message))
 }
 
+function emitSelect() {
+  const record = selectedRecord.value
+  if (!record) return
+  lastRecord = record
+  emit('select', { feature: record, layer: layerOf(record.layerId), source })
+  source = 'api'
+}
+
 watch(selected, (id, previous) => {
   if (id === undefined) {
     pickedFeature.value = undefined
     pickedItem.value = undefined
-  } else if (!viaCluster) cluster.value = undefined
+    pickedKey.value = undefined
+    awaiting = undefined
+    if (previous !== undefined) emit('clear', { previous: lastRecord })
+    lastRecord = undefined
+  } else if (!viaCluster) {
+    cluster.value = undefined
+    groupState.value = undefined
+  }
   viaCluster = false
   scene?.look()
-  scene?.markSelected(id, pickedItem.value)
+  scene?.markSelected(pickedItem.value?.tiles ? pickedItem.value.id : id, pickedItem.value)
+  emitState()
   if (id === undefined || id === previous) return
   const found = byId.value.get(id)
+  if (!found && pickedKey.value !== id) {
+    awaiting = id
+    schedule()
+    return
+  }
+  emitSelect()
   announce(fill(text.value.chosen, { label: found?.label ?? pickedFeature.value?.label ?? id }))
   const instance = map.value
   if (!instance || !props.centerOnSelect) return
   if (!found) {
-    if (pickedItem.value?.id === id) instance.easeTo({ center: [pickedItem.value.lng, pickedItem.value.lat], duration: duration(500) })
+    if (pickedItem.value && pickedKey.value === id) instance.easeTo({ center: [pickedItem.value.lng, pickedItem.value.lat], duration: duration(500) })
     return
   }
   if (found.isShape) {
@@ -478,49 +786,96 @@ watch(selected, (id, previous) => {
     else instance.fitBounds([[west, south], [east, north]], { padding: 60, maxZoom: 16, duration: duration(500) })
     return
   }
-  const outside = !visible.value.some((item) => item.id === id && item.type === 'point')
+  const outside = !visibleItems.value.some((item) => keyOfItem(item) === id && item.type === 'point')
   instance.easeTo({
     center: found.position,
-    zoom: outside && clustering.value ? Math.max(instance.getZoom(), CLUSTER_MAX_ZOOM + 1) : instance.getZoom(),
+    zoom: outside && clustering.value ? Math.max(instance.getZoom(), settings.value.clientMaxZoom + 1) : instance.getZoom(),
     duration: duration(500),
   })
 })
 
-function activate(item: SceneItem, viaKeyboard: boolean) {
+watch(visible, () => emitState())
+
+function activate(item: SceneItem, via: 'pointer' | 'keyboard' | 'list', details = false) {
   if (item.type === 'cluster') {
-    void openCluster(item, viaKeyboard)
+    void (details ? openCluster(item, via === 'keyboard') : expandCluster(item, via === 'keyboard'))
     return
   }
-  if (item.id === undefined) return
-  if (selected.value === item.id) {
+  const key = keyOfItem(item)
+  if (key === undefined) return
+  if (selected.value === key) {
     selected.value = undefined
     return
   }
+  source = via
   pickedItem.value = item
-  pickedFeature.value = byId.value.has(item.id) ? undefined : item.feature
-  selected.value = item.id
+  pickedFeature.value = byId.value.has(key) ? undefined : item.feature
+  pickedKey.value = key
+  pickedLayer.value = item.layerId
+  selected.value = key
+  void nextTick(() => panel.value?.focus())
+}
+
+const maxZoomOf = (item: SceneItem) => (item.tiles ? settings.value.tileMaxZoom : settings.value.clientMaxZoom + 1)
+
+/** A click on a cluster zooms to where it splits; when it cannot split any further the details open instead (MAP-205). */
+async function expandCluster(item: SceneItem, focusPanel: boolean) {
+  const instance = map.value
+  if (!instance || !scene) return
+  const target = Math.min(await scene.clusterZoom(item), maxZoomOf(item))
+  if (target <= instance.getZoom() + 0.01) return openCluster(item, focusPanel)
+  pendingNearest = [item.lng, item.lat]
+  cluster.value = undefined
+  instance.easeTo({ center: [item.lng, item.lat], zoom: target, duration: duration(600) })
+  announce(fill(text.value.zoomed, { count: item.count }))
+}
+
+/** What an area action needs about a cluster: its members' hull and extent when they are known, else the grid cell it occupies. */
+function areaOf(item: SceneItem, positions: readonly Position[]): MapAreaContext {
+  const hull = convexHull(positions)
+  const zoom = map.value?.getZoom() ?? view.value?.zoom ?? 0
+  if (hull) return { count: item.count, bbox: bboxOfPositions(hull)!.map((n) => round(n)) as Bbox, shape: { type: 'Polygon', coordinates: [hull] }, center: [item.lng, item.lat] }
+  const cell = clusterCell([item.lng, item.lat], zoom, settings.value.radius)
+  return { count: item.count, bbox: cell, shape: bboxToPolygon(cell), center: [item.lng, item.lat] }
+}
+
+function clusterEvent(state: ClusterState): MapClusterEvent {
+  const { item } = state
+  return {
+    ...areaOf(item, state.positions.length >= item.count ? state.positions : []),
+    layer: layerOf(item.layerId),
+    layerCounts: item.layerCounts,
+    members: state.members.map((member) => ({ id: member.id, title: member.label })),
+    zoom: map.value?.getZoom() ?? 0,
+  }
 }
 
 async function openCluster(item: SceneItem, focusPanel: boolean) {
   selected.value = undefined
+  groupState.value = undefined
   listOpen.value = false
-  const state: ClusterState = { item, members: item.members ?? [], more: item.clusterId !== undefined, loading: false }
+  const state: ClusterState = { item, members: item.members ?? [], positions: [], more: item.clusterId !== undefined, loading: false }
   cluster.value = state
-  announce(fill(text.value.cluster, { count: item.count }))
-  if (item.clusterId !== undefined) await loadMore()
+  announce(clusterName(item))
+  if (item.clusterId !== undefined) await loadMore(CLUSTER_FIRST)
+  if (cluster.value?.item.key === item.key) emit('selectcluster', clusterEvent(cluster.value))
   if (focusPanel) await nextTick(() => panel.value?.focus())
 }
 
-async function loadMore() {
+async function loadMore(limit = CLUSTER_PAGE) {
   const state = cluster.value
   const instance = scene
   if (!state || !instance || state.item.clusterId === undefined || state.loading) return
   const { item } = state
   state.loading = true
-  const ids = await instance.clusterLeaves(item.clusterId!, CLUSTER_PAGE, state.members.length)
+  const leaves = await instance.clusterLeaves(item.sourceId, item.clusterId!, limit, state.members.length)
   if (cluster.value?.item.key !== item.key) return
-  state.members.push(...ids.map((id) => ({ id, label: byId.value.get(id)?.label ?? id })))
-  state.more = state.members.length < item.count && ids.length > 0
+  state.members.push(...leaves.map((leaf) => ({ id: leaf.id, label: byId.value.get(leaf.id)?.label ?? leaf.id })))
+  for (const leaf of leaves) {
+    const position = leaf.position ?? byId.value.get(leaf.id)?.position
+    if (position) state.positions.push(position)
+  }
+  state.more = state.members.length < item.count && leaves.length > 0
   state.loading = false
 }
 
@@ -528,16 +883,18 @@ function chooseMember(member: ClusterMember) {
   const state = cluster.value
   if (!state) return
   viaCluster = true
-  if (selected.value === member.id) {
+  const own = byId.value.get(member.id)
+  const key = own ? member.id : state.item.tiles && layered.value && state.item.layerId ? layerKey(state.item.layerId, member.id) : member.id
+  if (selected.value === key) {
     selected.value = undefined
     return
   }
-  const own = byId.value.get(member.id)
+  source = 'list'
   pickedItem.value = undefined
-  pickedFeature.value = own
-    ? undefined
-    : { id: member.id, label: member.label, lng: state.item.lng, lat: state.item.lat, kind: tileKind(state.item), initial: undefined }
-  selected.value = member.id
+  pickedKey.value = key
+  pickedLayer.value = state.item.layerId
+  pickedFeature.value = own ? undefined : { id: member.id, label: member.label, lng: state.item.lng, lat: state.item.lat, kind: tileKind(state.item), initial: undefined }
+  selected.value = key
 }
 
 const tileKind = (item: SceneItem) => tileSpecs.value.find((tile) => tile.id === item.sourceId)?.kind
@@ -549,13 +906,47 @@ async function zoomIntoCluster() {
   const { item } = state
   pendingNearest = [item.lng, item.lat]
   const zoom = await scene.clusterZoom(item)
-  instance.easeTo({ center: [item.lng, item.lat], zoom: item.tiles ? zoom : Math.min(zoom, CLUSTER_MAX_ZOOM + 1), duration: duration(500) })
+  instance.easeTo({ center: [item.lng, item.lat], zoom: Math.min(zoom, maxZoomOf(item)), duration: duration(500) })
   cluster.value = undefined
 }
 
 function backToCluster() {
   selected.value = undefined
   void nextTick(() => panel.value?.focus())
+}
+
+function openGroup(group: MapGroup) {
+  selected.value = undefined
+  cluster.value = undefined
+  listOpen.value = false
+  const members = group.children.flatMap((id) => {
+    const found = byId.value.get(layerKeyOf(id))
+    return found ? [recordOf(found)] : []
+  })
+  const parent = group.parent ? members.find((member) => member.id === group.parent) : undefined
+  const positions = members.flatMap((member) => (member.geometry.type === 'Point' ? [member.geometry.coordinates] : []))
+  const centre = positions[0] ?? ([0, 0] as Position)
+  const box = bboxOfPositions(positions) ?? ([centre[0], centre[1], centre[0], centre[1]] as Bbox)
+  const context: MapAreaContext = { count: members.length, bbox: box, shape: bboxToPolygon(box), center: [(box[0] + box[2]) / 2, (box[1] + box[3]) / 2] }
+  groupState.value = { group, members, parent, context }
+  announce(fill(text.value.groupHere, { count: members.length }))
+  emit('selectgroup', { group, members, parent, ...context })
+}
+
+const byRecord = computed(() => {
+  const map = new Map<string, SceneFeature>()
+  for (const feature of byId.value.values()) if (!map.has(feature.recordId)) map.set(feature.recordId, feature)
+  return map
+})
+const layerKeyOf = (recordId: string) => byRecord.value.get(recordId)?.id ?? recordId
+
+function selectById(id: string) {
+  const found = byId.value.get(id) ?? byRecord.value.get(id)
+  if (!found) return
+  viaCluster = true
+  source = 'list'
+  pickedItem.value = undefined
+  selected.value = found.id
 }
 
 function onProxyKey(event: KeyboardEvent) {
@@ -572,7 +963,7 @@ function onProxyKey(event: KeyboardEvent) {
   }
   if (event.key === 'Enter' || event.key === ' ') {
     event.preventDefault()
-    if (activeItem.value && props.selectable) activate(activeItem.value, true)
+    if (activeItem.value && props.selectable) activate(activeItem.value, 'keyboard', event.shiftKey)
     return
   }
   if (!(event.key in targets)) return
@@ -582,15 +973,16 @@ function onProxyKey(event: KeyboardEvent) {
 }
 
 const placeLimit = computed(() => Math.max(1, props.listLimit))
-const places = computed<{ rows: Row[]; total: number }>(() => {
-  if (!listOpen.value) return { rows: [], total: 0 }
+const searchable = computed(() => !layered.value)
+const places = computed<{ rows: Row[]; total: number; inClusters: number }>(() => {
+  if (!listOpen.value) return { rows: [], total: 0, inClusters: 0 }
   const term = query.value.trim()
   const rows: Row[] = []
   let total = 0
   const own = features.value
   if (own.length) {
     let found: SceneFeature[]
-    if (term) {
+    if (term && searchable.value) {
       const matched = matchFeatures(own, term, placeLimit.value)
       found = matched.items
       total += matched.total
@@ -602,48 +994,67 @@ const places = computed<{ rows: Row[]; total: number }>(() => {
     }
     for (const feature of found) rows.push({ key: `f:${feature.id}`, label: feature.label, id: feature.id, feature: feature.source })
   }
+  let inClusters = 0
   if (tileSpecs.value.length) {
     const needle = term.toLowerCase()
-    const drawn = visible.value.filter((item) => item.tiles && (!term || (item.type !== 'cluster' && item.label.toLowerCase().includes(needle))))
-    total += drawn.length
-    for (const item of drawn.slice(0, placeLimit.value)) rows.push({ key: item.key, label: labelOfItem(item), id: item.id, item, feature: item.feature })
+    const records = visibleItems.value.filter((item) => item.tiles && item.type !== 'cluster' && (!term || !searchable.value || item.label.toLowerCase().includes(needle)))
+    inClusters = visibleItems.value.filter((item) => item.tiles && item.type === 'cluster').reduce((sum, item) => sum + item.count, 0)
+    total += records.length
+    for (const item of records.slice(0, placeLimit.value)) rows.push({ key: item.key, label: item.label, id: keyOfItem(item), item, feature: item.feature })
   }
-  return { rows: rows.slice(0, placeLimit.value), total }
+  const current = view.value
+  for (const group of groups.value) {
+    const members = group.children.map((id) => byId.value.get(layerKeyOf(id))).filter((feature): feature is SceneFeature => !!feature && (!current || inBbox(feature.position, current.bounds)))
+    if (members.length) rows.push({ key: `g:${group.id}`, label: fill(text.value.groupHere, { count: members.length }), group })
+  }
+  return { rows: rows.slice(0, placeLimit.value), total, inClusters }
 })
-const placesSummary = computed(() =>
-  fill(query.value.trim() ? text.value.matches : text.value.inView, { shown: places.value.rows.length, total: places.value.total }),
-)
-const placesCount = computed(() => features.value.length + (tileSpecs.value.length ? visible.value.filter((item) => item.tiles).length : 0))
+const placesSummary = computed(() => fill(query.value.trim() && searchable.value ? text.value.matches : text.value.inView, { shown: places.value.rows.length, total: places.value.total }))
+const placesNote = computed(() => (places.value.inClusters ? fill(text.value.inClusters, { count: places.value.inClusters }) : undefined))
+const placesCount = computed(() => {
+  const current = view.value
+  const own = current ? features.value.filter((feature) => inBbox(feature.position, current.bounds)).length : features.value.length
+  return own + visibleItems.value.filter((item) => item.tiles && item.type !== 'cluster').length
+})
 
 function chooseRow(row: Row) {
-  if (row.item?.type === 'cluster') {
-    void openCluster(row.item, true)
+  if (row.group) {
+    openGroup(row.group)
     return
   }
   if (row.id === undefined) return
+  source = 'list'
   pickedItem.value = row.item
   pickedFeature.value = byId.value.has(row.id) ? undefined : row.feature
+  pickedKey.value = row.id
+  pickedLayer.value = row.item?.layerId
   selected.value = row.id
   listOpen.value = false
   void nextTick(() => (panel.value ?? listToggle.value?.querySelector('button'))?.focus())
 }
 
-const panelMode = computed<'detail' | 'cluster' | undefined>(() => {
-  if (selectedFeature.value && slots.detail) return 'detail'
+const showDetail = computed(() => !!selectedFeature.value && (!!slots.detail || layered.value))
+const panelMode = computed<'detail' | 'cluster' | 'group' | undefined>(() => {
+  if (showDetail.value) return 'detail'
+  if (groupState.value) return 'group'
   return cluster.value ? 'cluster' : undefined
 })
-const panelLabel = computed(() =>
-  panelMode.value === 'detail' ? selectedFeature.value?.label : cluster.value ? fill(text.value.cluster, { count: cluster.value.item.count }) : undefined,
-)
+const panelLabel = computed(() => {
+  if (panelMode.value === 'detail') return selectedFeature.value?.label
+  if (panelMode.value === 'group') return fill(text.value.groupHere, { count: groupState.value!.members.length })
+  return cluster.value ? clusterName(cluster.value.item) : undefined
+})
 const partial = computed(() => {
   const state = cluster.value
   return state && !state.more && state.members.length < state.item.count ? text.value.clusterPartial : undefined
 })
+const clusterLayers = computed(() => Object.entries(cluster.value?.item.layerCounts ?? {}).sort((a, b) => b[1] - a[1]).map(([id, count]) => ({ id, title: layerTitle(id), count })))
 
 function close() {
   const hadFocus = !!panel.value && panel.value.contains(document.activeElement)
   selected.value = undefined
   cluster.value = undefined
+  groupState.value = undefined
   if (hadFocus) void nextTick(() => (proxy.value?.tabIndex === 0 ? proxy.value : listToggle.value?.querySelector('button'))?.focus())
 }
 
@@ -651,11 +1062,32 @@ function onEscape() {
   if (listOpen.value) {
     listOpen.value = false
     listToggle.value?.querySelector('button')?.focus()
-  } else if (selected.value !== undefined || cluster.value) close()
+  } else if (selected.value !== undefined || cluster.value || groupState.value) close()
 }
+
+// A tile layer whose first zoom level has not been reached draws nothing: say so, and offer the zoom.
+const zoomNotes = computed(() => {
+  const zoom = view.value?.zoom
+  if (zoom === undefined) return []
+  return tileSpecs.value.flatMap((tile) => ((tile.minzoom ?? 0) > zoom ? [{ id: tile.layerId, title: layerTitle(tile.layerId), minzoom: tile.minzoom! }] : []))
+})
+function zoomToLayer(minzoom: number) {
+  map.value?.easeTo({ zoom: minzoom, duration: duration(600) })
+}
+
+const nothingOn = computed(() => layered.value && compiled.value.layers.length === 0)
+const areaEmpty = computed(() => {
+  const shape = areaGeometry.value
+  if (!shape || !view.value) return false
+  const polygons = shape.type === 'Polygon' ? [shape.coordinates] : shape.coordinates
+  const inside = (position: Position) => polygons.some((rings) => inPolygon(position, { type: 'Polygon', coordinates: rings }))
+  return !features.value.some((feature) => inside(feature.position)) && !visibleItems.value.some((item) => inside([item.lng, item.lat]))
+})
+watch(areaEmpty, (empty) => empty && announce(text.value.noneInArea))
 
 onBeforeUnmount(() => {
   if (frame) cancelAnimationFrame(frame)
+  if (stateTimer) clearTimeout(stateTimer)
   scene?.destroy()
   chips.value?.hover.remove()
   chips.value?.selected.remove()
@@ -723,7 +1155,7 @@ onBeforeUnmount(() => {
         :id="optionId(item)"
         :key="item.key"
         role="option"
-        :aria-selected="item.id !== undefined && item.id === selected"
+        :aria-selected="keyOfItem(item) !== undefined && keyOfItem(item) === selected"
       >
         {{ labelOfItem(item) }}
       </div>
@@ -769,6 +1201,41 @@ onBeforeUnmount(() => {
       <slot name="toolbar" />
     </div>
 
+    <div
+      v-if="$slots.status || nothingOn || zoomNotes.length || areaEmpty"
+      role="status"
+      class="pointer-events-none absolute left-1/2 top-3 z-10 flex max-w-[calc(100%-8rem)] -translate-x-1/2 flex-col items-center gap-1 text-body-sm"
+    >
+      <slot name="status" />
+      <div
+        v-if="nothingOn"
+        class="rounded-control border border-line bg-surface px-3 py-1.5 text-ink"
+      >
+        <slot name="empty">
+          {{ text.nothingOn }}
+        </slot>
+      </div>
+      <div
+        v-for="note in zoomNotes"
+        :key="note.id"
+        class="pointer-events-auto flex items-center gap-2 rounded-control border border-line bg-surface px-3 py-1.5 text-ink"
+      >
+        {{ fill(text.zoomTo, { layer: note.title }) }}
+        <Button
+          size="xs"
+          @click="zoomToLayer(note.minzoom)"
+        >
+          {{ text.zoomIn }}
+        </Button>
+      </div>
+      <div
+        v-if="areaEmpty"
+        class="rounded-control border border-line bg-surface px-3 py-1.5 text-ink"
+      >
+        {{ text.noneInArea }}
+      </div>
+    </div>
+
     <MapPlaces
       v-if="listOpen"
       :id="listId"
@@ -776,13 +1243,22 @@ onBeforeUnmount(() => {
       :rows="places.rows"
       :summary="placesSummary"
       :search-label="text.search"
-      :empty="query.trim() ? text.noMatches : text.noneInView"
+      :searchable="searchable"
+      :note="placesNote"
+      :empty="query.trim() && searchable ? text.noMatches : text.noneInView"
       :selected="selected"
       @choose="chooseRow($event as Row)"
-    />
+    >
+      <template
+        v-if="$slots.header"
+        #header
+      >
+        <slot name="header" />
+      </template>
+    </MapPlaces>
 
     <div
-      v-if="($slots.legend || legendKinds.length) && !(compact && panelMode)"
+      v-if="showLegend && !(compact && panelMode)"
       class="absolute bottom-8 right-3 z-10 max-w-[calc(100%-1.5rem)] rounded-control border border-line bg-surface px-2.5 py-1.5 text-body-sm text-ink"
     >
       <slot name="legend">
@@ -805,12 +1281,14 @@ onBeforeUnmount(() => {
     <aside
       v-if="panelMode"
       ref="panel"
+      role="dialog"
+      aria-modal="false"
       tabindex="-1"
       :aria-label="panelLabel"
       :class="[
         'absolute z-20 overflow-auto border border-line bg-surface p-4 outline-none',
         compact
-          ? 'inset-x-0 bottom-0 max-h-[70%] rounded-t-control border-x-0 border-b-0'
+          ? 'inset-x-0 bottom-7 max-h-[70%] rounded-t-control border-x-0'
           : 'bottom-3 left-3 max-h-[calc(100%-1.5rem)] w-80 max-w-[calc(100%-1.5rem)] rounded-control',
       ]"
     >
@@ -826,7 +1304,7 @@ onBeforeUnmount(() => {
           aria-hidden="true"
         />
       </button>
-      <template v-if="panelMode === 'detail' && selectedFeature">
+      <template v-if="panelMode === 'detail' && selectedFeature && selectedRecord">
         <Button
           v-if="cluster"
           size="xs"
@@ -844,26 +1322,105 @@ onBeforeUnmount(() => {
             name="detail"
             :point="selectedFeature"
             :feature="selectedFeature"
+            :record="selectedRecord"
+            :layer="selectedLayer"
             :close="close"
-          />
+            :back="cluster ? backToCluster : undefined"
+            :gone="gone"
+          >
+            <MapDefaultDetail
+              :heading-id="headingId"
+              :title="selectedRecord.title"
+              :kind="selectedRecord.kind"
+              :properties="selectedRecord.properties"
+              :fields="detailFields"
+            />
+          </slot>
+          <p
+            v-if="gone"
+            role="status"
+            class="mt-2 text-body-sm text-ink-muted"
+          >
+            {{ text.noLongerReported }}
+          </p>
+          <div
+            v-if="$slots.actions"
+            class="mt-3 flex flex-wrap gap-2"
+          >
+            <slot
+              name="actions"
+              :feature="selectedFeature"
+              :record="selectedRecord"
+              :layer="selectedLayer"
+              :close="close"
+            />
+          </div>
         </div>
       </template>
+      <template v-else-if="panelMode === 'group' && groupState">
+        <slot
+          name="group"
+          :group="groupState.group"
+          :members="groupState.members"
+          :parent="groupState.parent"
+          v-bind="groupState.context"
+          :close="close"
+          :select="selectById"
+        >
+          <h3 class="mb-3 pr-8 text-ui font-bold">
+            {{ panelLabel }}
+          </h3>
+          <ul class="-mx-1 max-h-64 divide-y divide-line overflow-auto">
+            <li
+              v-for="member in groupState.members"
+              :key="member.layerId + member.id"
+            >
+              <button
+                type="button"
+                :class="['block w-full rounded-inner px-2 py-2 text-left text-body text-ink hover:bg-surface-muted pointer-coarse:min-h-touch', focusRing]"
+                @click="selectById(member.layerId ? layerKey(member.layerId, member.id) : member.id)"
+              >
+                {{ member.title }}
+              </button>
+            </li>
+          </ul>
+        </slot>
+      </template>
       <template v-else-if="cluster">
-        <h3 class="mb-3 pr-8 text-ui font-bold">
-          {{ panelLabel }}
-        </h3>
-        <MapClusterList
-          :members="cluster.members"
-          :zoom-label="text.zoomIn"
-          :more-label="text.showMore"
-          :partial="partial"
-          :more="cluster.more"
-          :loading="cluster.loading"
-          :selected="selected"
-          @choose="chooseMember"
-          @zoom="zoomIntoCluster"
-          @more="loadMore"
-        />
+        <slot
+          name="cluster"
+          v-bind="clusterEvent(cluster)"
+          :close="close"
+        >
+          <h3 class="mb-3 pr-8 text-ui font-bold">
+            {{ panelLabel }}
+          </h3>
+          <template v-if="clusterLayers.length > 1">
+            <p class="text-caption text-ink-muted">
+              {{ text.perLayer }}
+            </p>
+            <ul class="mb-3 text-body-sm">
+              <li
+                v-for="entry in clusterLayers"
+                :key="entry.id"
+              >
+                {{ entry.title }}: {{ entry.count }}
+              </li>
+            </ul>
+          </template>
+          <MapClusterList
+            :members="cluster.members"
+            :zoom-label="text.zoomIn"
+            :more-label="text.showMore"
+            :partial="partial"
+            :more="cluster.more"
+            :loading="cluster.loading"
+            :selected="selected"
+            @choose="chooseMember"
+            @zoom="zoomIntoCluster"
+            @more="loadMore()"
+          />
+        </slot>
       </template>
     </aside>
   </div>

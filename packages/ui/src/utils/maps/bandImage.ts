@@ -1,0 +1,156 @@
+// SPDX-FileCopyrightText: NOI Techpark <digital@noi.bz.it>
+//
+// SPDX-License-Identifier: AGPL-3.0-or-later
+
+// The banded pin on a canvas, for MapLibre's image store. One image per layer set, count and order:
+// the cluster's `icon-image` expression names the image from the counts the source carries, and the
+// scene draws it when MapLibre asks for it.
+import { abbreviate, bandGeometry, bandRows, bandsFor, bandText, discCenterX, discCenterY, discRadius, splitY, headTop, defaultBandHeight, defaultMaxBands } from './bands'
+import type { BandEntry } from './bands'
+import { countPatch, drawPin, outline, pinHeight, pinWidth, shadowed } from './pinImage'
+import type { PinTheme } from './pinImage'
+
+const SEAM = 0.4
+
+/** The layers of one banded-pin family, indexed as the counts in the image id are. */
+export interface BandSet {
+  layers: Array<{ id: string; letter: string; color: string }>
+  maxBands: number
+  bandHeight: number
+}
+
+export const bandsPrefix = 'bands'
+export const bandsJsonPrefix = 'bandsjson'
+
+export const bandsImageId = (setKey: string, counts: readonly number[]) => `${bandsPrefix}|${setKey}|${counts.join(',')}`
+
+export interface ParsedBands {
+  entries: BandEntry[]
+}
+
+/** The entries an image id stands for, or undefined when the id is not a bands id or names an unknown set. */
+export function parseBandsImageId(id: string, sets: ReadonlyMap<string, BandSet>): ParsedBands | undefined {
+  const [head, setKey = '', ...rest] = id.split('|')
+  const set = sets.get(setKey)
+  if (!set || (head !== bandsPrefix && head !== bandsJsonPrefix)) return undefined
+  const payload = rest.join('|')
+  let counts: number[]
+  if (head === bandsPrefix) counts = payload.split(',').map(Number)
+  else {
+    let parsed: unknown
+    try {
+      parsed = JSON.parse(payload)
+    } catch {
+      return undefined
+    }
+    if (!parsed || typeof parsed !== 'object') return undefined
+    counts = set.layers.map((layer) => Number((parsed as Record<string, unknown>)[layer.id]) || 0)
+  }
+  if (counts.length !== set.layers.length || counts.some((n) => !Number.isFinite(n) || n < 0)) return undefined
+  return { entries: set.layers.map((layer, index) => ({ letter: layer.letter, color: layer.color, layerId: layer.id, count: counts[index]! })) }
+}
+
+/** Path of the head, the disc with the straight section inserted, for clipping the bands. */
+function headPath(extra: number) {
+  const path = new Path2D()
+  path.arc(discCenterX, discCenterY, discRadius, Math.PI, Math.PI * 2)
+  path.arc(discCenterX, discCenterY + extra, discRadius, 0, Math.PI)
+  path.closePath()
+  return path
+}
+
+/** Calls `paint` for the pin's top and bottom halves, clipped at the widest line and the bottom half moved down by `extra`, and `middle` for the straight section between them. */
+function bodyParts(ctx: CanvasRenderingContext2D, extra: number, paint: (path: Path2D) => void, middle: (top: number, bottom: number) => void) {
+  const body = new Path2D(outline)
+  ctx.save()
+  ctx.beginPath()
+  ctx.rect(0, 0, pinWidth, splitY + SEAM)
+  ctx.clip()
+  paint(body)
+  ctx.restore()
+  if (extra) middle(splitY - SEAM, splitY + extra + SEAM)
+  ctx.save()
+  ctx.translate(0, extra)
+  ctx.beginPath()
+  ctx.rect(0, splitY - SEAM, pinWidth, pinHeight)
+  ctx.clip()
+  paint(body)
+  ctx.restore()
+}
+
+/** The focus ring of a pin that is `extra` units taller than today's. */
+export function drawRing(extra: number, theme: PinTheme, ratio: number): ImageData | undefined {
+  if (typeof document === 'undefined') return undefined
+  const canvas = document.createElement('canvas')
+  canvas.width = Math.ceil(pinWidth * ratio)
+  canvas.height = Math.ceil((pinHeight + extra) * ratio)
+  const ctx = canvas.getContext('2d', { willReadFrequently: true })
+  if (!ctx) return undefined
+  ctx.scale(ratio, ratio)
+  ctx.lineWidth = 3
+  ctx.strokeStyle = theme.focus
+  bodyParts(
+    ctx,
+    extra,
+    (path) => ctx.stroke(path),
+    (top, bottom) => ctx.stroke(new Path2D(`M4 ${top}V${bottom}M65 ${top}V${bottom}`)),
+  )
+  return ctx.getImageData(0, 0, canvas.width, canvas.height)
+}
+
+/** Height beyond today's pin that a banded pin of these entries has. */
+export function extraOf(entries: readonly BandEntry[], maxBands = defaultMaxBands, bandHeight = defaultBandHeight) {
+  const layers = entries.filter((entry) => entry.count > 0).length
+  return layers < 2 ? 0 : bandGeometry(bandsFor(layers, maxBands), bandHeight).extra
+}
+
+/** Today's pin with the total when one layer holds the whole cluster; the banded pin from two layers on. */
+export function drawBands(entries: readonly BandEntry[], theme: PinTheme, ratio: number, maxBands = defaultMaxBands, bandHeight = defaultBandHeight): ImageData | undefined {
+  const present = entries.filter((entry) => entry.count > 0)
+  const total = present.reduce((sum, entry) => sum + entry.count, 0)
+  if (present.length < 2) return drawPin({ state: 'normal', color: present[0]?.color ?? '', initial: present[0]?.letter ?? '', count: abbreviate(total) }, theme, ratio)
+  const rows = bandRows(present, maxBands)
+  const { extra, height, band, font } = bandGeometry(rows.length, bandHeight)
+  return shadowed(
+    (ctx) => {
+      ctx.fillStyle = theme.surface
+      bodyParts(
+        ctx,
+        extra,
+        (path) => ctx.fill(path),
+        (top, bottom) => ctx.fillRect(4, top, 61, bottom - top),
+      )
+      ctx.save()
+      ctx.clip(headPath(extra))
+      rows.forEach((row, index) => {
+        const y = headTop + index * band
+        ctx.fillStyle = row.more ? theme.dimmed : row.entry!.color || theme.neutral
+        ctx.fillRect(9, y, 52, band + (index === rows.length - 1 ? 1 : 0))
+        if (index) {
+          ctx.fillStyle = theme.surface
+          ctx.fillRect(9, y - 0.4, 52, 0.8)
+        }
+        ctx.fillStyle = theme.ink
+        ctx.font = `700 ${font}px ${theme.font}`
+        ctx.textAlign = 'center'
+        ctx.textBaseline = 'middle'
+        ctx.fillText(bandText(row), pinWidth / 2, y + band / 2 + 0.5)
+      })
+      ctx.restore()
+      ctx.save()
+      ctx.translate(0, extra)
+      ctx.fillStyle = theme.surface
+      ctx.fill(new Path2D(countPatch))
+      ctx.fillStyle = theme.ink
+      ctx.font = `400 10px ${theme.font}`
+      ctx.textAlign = 'center'
+      ctx.textBaseline = 'middle'
+      ctx.fillText(abbreviate(total), pinWidth / 2, pinHeight * 0.65)
+      ctx.restore()
+    },
+    pinWidth,
+    height,
+    ratio,
+    'normal',
+  )
+}

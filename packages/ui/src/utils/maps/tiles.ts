@@ -2,6 +2,8 @@
 //
 // SPDX-License-Identifier: AGPL-3.0-or-later
 
+import { defaultTileProperties } from './contract'
+import type { MapTileProperties } from './contract'
 import { pinClusterRadius } from './pinImage'
 
 // Reading geo-api vector tiles. A tile feature is a record's id and, in `data`, either its bare
@@ -15,25 +17,25 @@ export interface TileClustering {
   maxZoom?: number
 }
 
-/** Adds the clustering the caller asked for to a tile URL template, unless the template sets it already. */
-export function withClustering(url: string, clustering: TileClustering | false): string {
+/** Adds the clustering the caller asked for to a tile URL template, unless the template sets it already; `radius` is the one used when `clustering` names none. */
+export function withClustering(url: string, clustering: TileClustering | false, radius: number = pinClusterRadius): string {
   const extra: string[] = []
   const missing = (name: string) => !new RegExp(`[?&]${name}=`, 'i').test(url)
   if (clustering === false) {
     if (missing('enableclustering')) extra.push('enableclustering=false')
   } else {
-    if (missing('clusterradius')) extra.push(`clusterradius=${clustering.radius ?? pinClusterRadius}`)
+    if (missing('clusterradius')) extra.push(`clusterradius=${clustering.radius ?? radius}`)
     if (missing('clustermaxzoom')) extra.push(`clustermaxzoom=${clustering.maxZoom ?? 16}`)
   }
   return extra.length ? `${url}${url.includes('?') ? '&' : '?'}${extra.join('&')}` : url
 }
 
 // Attributes that describe the tile feature, not the record behind it.
-const tileKeys = new Set(['data', 'count', 'cluster', 'members', 'geom_type'])
+const tileKeys = new Set(['data', 'count', 'cluster', 'members', 'counts', 'key', 'geom_type'])
 
 function parseObject(value: unknown): Record<string, unknown> | undefined {
   if (value && typeof value === 'object') return value as Record<string, unknown>
-  if (typeof value !== 'string' || !value.trim().startsWith('{')) return undefined
+  if (typeof value !== 'string' || !value.trim().startsWith('{') || value.length > MAX_JSON) return undefined
   try {
     const parsed: unknown = JSON.parse(value)
     return parsed && typeof parsed === 'object' ? (parsed as Record<string, unknown>) : undefined
@@ -70,9 +72,10 @@ export interface TileMember {
 }
 
 /** The records a cluster feature lists, when the server sent them (it does for small clusters only). */
-export function membersOf(properties: Record<string, unknown>, labelProperty?: string, idProperty = 'id'): TileMember[] {
-  let list: unknown = properties.members
+export function membersOf(properties: Record<string, unknown>, labelProperty?: string, idProperty = 'id', names: MapTileProperties = defaultTileProperties): TileMember[] {
+  let list: unknown = properties[names.members]
   if (typeof list === 'string') {
+    if (list.length > MAX_JSON) return []
     try {
       list = JSON.parse(list)
     } catch {
@@ -88,12 +91,39 @@ export function membersOf(properties: Record<string, unknown>, labelProperty?: s
   })
 }
 
-/** Number of records a tile feature stands for: its `count`, 1 for a single record. */
-export function countOf(properties: Record<string, unknown>): number {
-  const count = Number(properties.count)
+/** Number of records a tile feature stands for: its count, 1 for a single record. */
+export function countOf(properties: Record<string, unknown>, names: MapTileProperties = defaultTileProperties): number {
+  const count = Number(properties[names.count])
   return Number.isFinite(count) && count > 0 ? count : 1
 }
 
-export function isClusterFeature(properties: Record<string, unknown>): boolean {
-  return properties.cluster === true || properties.cluster === 'true' || Number(properties.count) > 1
+/** Whether a point feature is a cluster. Lines and areas are never clusters, whatever flag or count they carry (MAP-201): the caller passes only points here. */
+export function isClusterFeature(properties: Record<string, unknown>, names: MapTileProperties = defaultTileProperties): boolean {
+  return properties[names.cluster] === true || properties[names.cluster] === 'true' || Number(properties[names.count]) > 1
 }
+
+/** The records per layer key that a cluster says it holds; a malformed or oversized value is ignored. */
+export function countsOf(properties: Record<string, unknown>, names: MapTileProperties = defaultTileProperties): Record<string, number> | undefined {
+  let value: unknown = properties[names.counts]
+  if (typeof value === 'string') {
+    if (value.length > MAX_JSON) return undefined
+    try {
+      value = JSON.parse(value)
+    } catch {
+      return undefined
+    }
+  }
+  if (!value || typeof value !== 'object' || Array.isArray(value)) return undefined
+  const counts: Record<string, number> = Object.create(null) as Record<string, number>
+  for (const [key, n] of Object.entries(value)) if (Number.isFinite(Number(n)) && Number(n) > 0) counts[key] = Number(n)
+  return Object.keys(counts).length ? counts : undefined
+}
+
+/** The layer keys of a feature or cluster: the comma-joined `key`. */
+export function keysOf(properties: Record<string, unknown>, names: MapTileProperties = defaultTileProperties): string[] {
+  const key = properties[names.key]
+  return typeof key === 'string' && key ? key.split(',') : []
+}
+
+/** Longest JSON text read from a tile attribute (MAP-1300). */
+export const MAX_JSON = 100_000

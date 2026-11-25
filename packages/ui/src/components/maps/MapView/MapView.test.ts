@@ -68,8 +68,8 @@ async function paint(map: FakeMap, features: RenderedFeature[] = fakes.rendered)
 const proxy = () => document.body.querySelector<HTMLElement>('[role=listbox]')!
 const options = () => [...document.body.querySelectorAll('[role=option]')].map((o) => o.textContent!.trim())
 const activeName = () => document.getElementById(proxy().getAttribute('aria-activedescendant')!)?.textContent?.trim()
-const key = async (name: string) => {
-  proxy().dispatchEvent(new KeyboardEvent('keydown', { key: name, bubbles: true }))
+const key = async (name: string, init: KeyboardEventInit = {}) => {
+  proxy().dispatchEvent(new KeyboardEvent('keydown', { key: name, bubbles: true, ...init }))
   await flushPromises()
 }
 const data = (map: FakeMap, id: string) => map.getSource(id)!.data as { features: Array<{ geometry: { type: string; coordinates: unknown }; properties: Record<string, unknown> }> }
@@ -213,8 +213,8 @@ describe('MapView', () => {
   })
 
   describe('clustering radius', () => {
-    it('defaults to the diagonal of the pin, and can be set', async () => {
-      const { map } = await mountMap()
+    it('defaults to the diagonal of the pin for one layer, and can be set', async () => {
+      const { map } = await mountMap({ points: [points[0]!] })
       expect(map.getSource(POINTS)!.spec.clusterRadius).toBe(103)
       const { map: other } = await mountMap({ clusterRadius: 60 })
       expect(other.getSource(POINTS)!.spec.clusterRadius).toBe(60)
@@ -374,13 +374,13 @@ describe('MapView', () => {
   describe('clusters', () => {
     const detail = { detail: '<template #detail="{ point }"><p>Detail of {{ point.label }}</p></template>' }
     const open = async (wrapper: ReturnType<typeof mount>) => {
-      await key('Enter')
+      await key('Enter', { shiftKey: true })
       await flushPromises()
       return wrapper.find('aside')
     }
     const names = (panel: { findAll: (s: string) => Array<{ text: () => string }> }) => panel.findAll('ul button').map((b) => b.text())
 
-    it('opens the places of a cluster in the detail area instead of zooming at once', async () => {
+    it('opens the places of a cluster in the detail area on Shift+Enter, where Enter zooms', async () => {
       fakes.leaves[7] = ['a', 'b']
       const { wrapper, map } = await mountMap({ clusterAbove: 1 })
       await paint(map, [clusterPin(7, 2)])
@@ -390,15 +390,31 @@ describe('MapView', () => {
       expect(map.calls.some(([name]) => name === 'easeTo')).toBe(false)
     })
 
-    it('pages the places of a large cluster', async () => {
-      fakes.leaves[7] = Array.from({ length: 30 }, (_, i) => `p${i}`)
+    it('zooms to where the cluster splits on Enter or a click, and opens the details when it cannot split further', async () => {
       const { wrapper, map } = await mountMap({ clusterAbove: 1 })
-      await paint(map, [clusterPin(7, 30)])
+      await paint(map, [clusterPin(7, 2)])
+      await key('Enter')
+      await flushPromises()
+      expect(map.calls.find(([name]) => name === 'easeTo')![1]).toMatchObject({ center: [11.1, 46.6], zoom: 12 })
+      expect(wrapper.find('aside').exists()).toBe(false)
+      map.calls.length = 0
+      map.zoom = 15
+      fakes.leaves[7] = ['a', 'b']
+      await key('Enter')
+      await flushPromises()
+      expect(map.calls.some(([name]) => name === 'easeTo')).toBe(false)
+      expect(wrapper.find('aside').attributes('aria-label')).toBe('2 places')
+    })
+
+    it('pages the places of a large cluster', async () => {
+      fakes.leaves[7] = Array.from({ length: 560 }, (_, i) => `p${i}`)
+      const { wrapper, map } = await mountMap({ clusterAbove: 1 })
+      await paint(map, [clusterPin(7, 560)])
       const panel = await open(wrapper)
-      expect(names(panel)).toHaveLength(25)
+      expect(names(panel)).toHaveLength(500)
       await panel.findAll('button').find((b) => b.text() === 'Show more')!.trigger('click')
       await flushPromises()
-      expect(names(wrapper.find('aside'))).toHaveLength(30)
+      expect(names(wrapper.find('aside'))).toHaveLength(560)
       expect(wrapper.findAll('aside button').some((b) => b.text() === 'Show more')).toBe(false)
     })
 
@@ -472,7 +488,7 @@ describe('MapView', () => {
     it('shows the places in view, capped, with the count of the rest', async () => {
       const { wrapper } = await mountMap({ points: many(120), listLimit: 10 })
       const toggle = wrapper.find('button[aria-expanded]')
-      expect(toggle.text()).toContain('Places (120)')
+      expect(toggle.text()).toContain('Features in view (120)')
       await toggle.trigger('click')
       expect(wrapper.findAll('ul button')).toHaveLength(10)
       expect(wrapper.find('[role=status]:not(.sr-only)').text()).toBe('10 of 120 places in view')

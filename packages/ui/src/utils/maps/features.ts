@@ -3,13 +3,23 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
 
 import type { MapFeature, MapPoint, MapShape } from '../../components/maps/MapView/MapView.vue'
+import type { MapFeatureInput, MapLayerFeature } from './contract'
+import { holdsOnBothBasemaps } from './colors'
 import { bboxOfShape, centerOfBbox } from './geo'
 import type { Bbox, Position } from './types'
 
 /** A feature as the map holds it: the caller's object plus what drawing and searching need, computed once. */
 export interface SceneFeature {
   source: MapFeature
+  /** What `selected`, the list and the pins share: the record's id, prefixed by the layer's (`layer:id`) when layers are passed. */
   id: string
+  /** The layer the feature is on; a page that passes `points` or `features` gets one implicit layer per kind. */
+  layerId: string
+  /** The source's own record id. */
+  recordId: string
+  parentId?: string
+  titleLang?: string
+  state?: MapLayerFeature['state']
   label: string
   /** Lowercased, accent-free label for searching. */
   haystack: string
@@ -30,8 +40,67 @@ export function sceneFeatures(list: readonly MapFeature[]): SceneFeature[] {
   return list.map((source) => {
     const shape = isShape(source)
     const bbox: Bbox = shape ? bboxOfShape(source.geometry) : [source.lng, source.lat, source.lng, source.lat]
-    return { source, id: source.id, label: source.label, haystack: fold(source.label), isShape: shape, position: shape ? centerOfBbox(bbox) : [(source as MapPoint).lng, (source as MapPoint).lat], bbox }
+    return {
+      source,
+      id: source.id,
+      layerId: source.kind ?? '',
+      recordId: source.id,
+      label: source.label,
+      haystack: fold(source.label),
+      isShape: shape,
+      position: shape ? centerOfBbox(bbox) : [(source as MapPoint).lng, (source as MapPoint).lat],
+      bbox,
+    }
   })
+}
+
+export const layerKey = (layerId: string, recordId: string) => `${layerId}:${recordId}`
+
+/** The features of one layer: the page's inputs as the map's own internal features. */
+export function layerSceneFeatures(layerId: string, kind: string, inputs: readonly MapFeatureInput[]): SceneFeature[] {
+  const out: SceneFeature[] = []
+  for (const input of inputs) {
+    const id = layerKey(layerId, input.id)
+    const dimmed = input.state === 'dimmed' || input.state === 'stale' || input.state === 'inactive' || undefined
+    const geometry = input.geometry
+    const shape = geometry.type !== 'Point'
+    const source: MapFeature = shape
+      ? { id, label: input.title, kind, geometry: geometry as MapShape['geometry'], dimmed, properties: input.properties }
+      : { id, label: input.title, kind, lng: (geometry as { coordinates: Position }).coordinates[0], lat: (geometry as { coordinates: Position }).coordinates[1], dimmed, properties: input.properties }
+    const bbox: Bbox = shape ? bboxOfShape(geometry as MapShape['geometry']) : [(source as MapPoint).lng, (source as MapPoint).lat, (source as MapPoint).lng, (source as MapPoint).lat]
+    out.push({
+      source,
+      id,
+      layerId,
+      recordId: input.id,
+      parentId: input.parentId,
+      titleLang: input.titleLang,
+      state: input.state,
+      label: input.title,
+      haystack: fold(input.title),
+      isShape: shape,
+      position: shape ? centerOfBbox(bbox) : [(source as MapPoint).lng, (source as MapPoint).lat],
+      bbox,
+    })
+  }
+  return out
+}
+
+/** The feature as events and slots hand it back. */
+export function recordOfScene(feature: SceneFeature, layerKind?: string): MapLayerFeature {
+  const { source } = feature
+  const point = !feature.isShape
+  return {
+    layerId: feature.layerId,
+    id: feature.recordId,
+    title: feature.label,
+    titleLang: feature.titleLang,
+    kind: source.kind ?? layerKind,
+    properties: source.properties ?? {},
+    geometry: point ? { type: 'Point', coordinates: [(source as MapPoint).lng, (source as MapPoint).lat] } : (source as MapShape).geometry,
+    parentId: feature.parentId,
+    state: feature.state ?? (source.dimmed ? 'dimmed' : undefined),
+  }
 }
 
 /** How a kind looks, resolved once per update: the page's choice for it or the hash, and its default letter. */
@@ -47,19 +116,30 @@ export interface Collections {
 }
 
 // Properties stay minimal: for thousands of places they are copied to the worker and into every tile.
-export function collectionsOf(features: readonly SceneFeature[], look: KindLook): Collections {
+export function collectionsOf(features: readonly SceneFeature[], look: KindLook, options: { withLayer?: boolean; style?: (feature: SceneFeature) => Partial<{ color: string; state: string; label: string; bearing: number }> | undefined } = {}): Collections {
   const points: GeoJSON.Feature[] = []
   const shapes: GeoJSON.Feature[] = []
-  for (const { source, id, isShape: shape } of features) {
+  for (const feature of features) {
+    const { source, id, isShape: shape } = feature
     const properties: Record<string, unknown> = { id }
+    if (options.withLayer) properties.layer = feature.layerId
     if (source.kind) properties.kind = source.kind
     if (source.dimmed) properties.dimmed = true
     if (shape) {
       if (source.kind) properties.color = look.shape(source.kind)
+      const styled = options.style?.(feature)
+      if (styled?.color && holdsOnBothBasemaps(styled.color)) properties.color = styled.color
+      if (styled?.state === 'dimmed' || styled?.state === 'inactive') properties.dimmed = true
       shapes.push({ type: 'Feature', geometry: (source as MapShape).geometry, properties })
     } else {
       const point = source as MapPoint
       if (point.kind) properties.color = look.pin(point.kind)
+      const styled = options.style?.(feature)
+      if (styled?.color) properties.color = styled.color
+      if (styled?.state) properties.state = styled.state
+      if (styled?.state === 'dimmed' || styled?.state === 'inactive') properties.dimmed = true
+      if (styled?.label) properties.label = styled.label
+      if (styled?.bearing !== undefined) properties.bearing = styled.bearing
       const initial = point.initial ?? (point.kind ? look.initial(point.kind) : undefined)
       if (initial) properties.initial = initial
       points.push({ type: 'Feature', geometry: { type: 'Point', coordinates: [point.lng, point.lat] }, properties })

@@ -2,17 +2,20 @@
 //
 // SPDX-License-Identifier: AGPL-3.0-or-later
 
-import type { GeometryKind, MapGeometry, Position } from './types'
+import type { GeometryKind, MapGeometry, MultiPolygonGeometry, Position } from './types'
 
 /** Why a WKT text was rejected; the component maps each code to a string the app translates. */
 export type WktErrorCode = 'empty' | 'syntax' | 'unsupported' | 'range' | 'tooFewPositions' | 'openRing'
 
-export type WktResult = { geometry: MapGeometry; error?: undefined } | { geometry?: undefined; error: WktErrorCode }
+/** What `parseWkt` reads: the geometries the map draws and edits, and the multi-polygon of an area filter. */
+export type WktGeometry = MapGeometry | MultiPolygonGeometry
+
+export type WktResult = { geometry: WktGeometry; error?: undefined } | { geometry?: undefined; error: WktErrorCode }
 
 const NUMBER = String.raw`[-+]?(?:\d+\.?\d*|\.\d+)(?:[eE][-+]?\d+)?`
 const POSITION = new RegExp(String.raw`^(${NUMBER})\s+(${NUMBER})$`)
-const KINDS: Record<string, GeometryKind> = { POINT: 'Point', LINESTRING: 'LineString', POLYGON: 'Polygon' }
-const UNSUPPORTED = /^(MULTI(POINT|LINESTRING|POLYGON)|GEOMETRYCOLLECTION|CIRCULARSTRING|COMPOUNDCURVE|CURVEPOLYGON|TRIANGLE|TIN|POLYHEDRALSURFACE)$/
+const KINDS: Record<string, GeometryKind | 'MultiPolygon'> = { POINT: 'Point', LINESTRING: 'LineString', POLYGON: 'Polygon', MULTIPOLYGON: 'MultiPolygon' }
+const UNSUPPORTED = /^(MULTI(POINT|LINESTRING)|GEOMETRYCOLLECTION|CIRCULARSTRING|COMPOUNDCURVE|CURVEPOLYGON|TRIANGLE|TIN|POLYHEDRALSURFACE)$/
 
 function positionOf(text: string): Position | 'syntax' | 'range' {
   const match = POSITION.exec(text.trim())
@@ -51,7 +54,7 @@ function groupsOf(text: string): string[] | undefined {
   return depth === 0 ? groups : undefined
 }
 
-/** Reads a WKT Point, LineString or Polygon in two dimensions; anything else is reported, never guessed at. */
+/** Reads a WKT Point, LineString, Polygon or MultiPolygon in two dimensions; anything else is reported, never guessed at. */
 export function parseWkt(text: string): WktResult {
   const source = text.trim()
   if (!source) return { error: 'empty' }
@@ -75,26 +78,45 @@ export function parseWkt(text: string): WktResult {
     if (typeof positions === 'string') return { error: positions }
     return positions.length < 2 ? { error: 'tooFewPositions' } : { geometry: { type: 'LineString', coordinates: positions } }
   }
-  const ringTexts = groupsOf(body[0]!)
-  if (!ringTexts?.length) return { error: 'syntax' }
+  if (kind === 'Polygon') {
+    const rings = ringsFrom(body[0]!)
+    return typeof rings === 'string' ? { error: rings } : { geometry: { type: 'Polygon', coordinates: rings } }
+  }
+  const polygonTexts = groupsOf(body[0]!)
+  if (!polygonTexts?.length) return { error: 'syntax' }
+  const polygons: Position[][][] = []
+  for (const polygonText of polygonTexts) {
+    const rings = ringsFrom(polygonText)
+    if (typeof rings === 'string') return { error: rings }
+    polygons.push(rings)
+  }
+  return { geometry: { type: 'MultiPolygon', coordinates: polygons } }
+}
+
+/** The closed rings of one polygon's text, `(ring), (ring)`. */
+function ringsFrom(text: string): Position[][] | WktErrorCode {
+  const ringTexts = groupsOf(text)
+  if (!ringTexts?.length) return 'syntax'
   const rings: Position[][] = []
   for (const ringText of ringTexts) {
     const ring = positionsOf(ringText)
-    if (typeof ring === 'string') return { error: ring }
-    if (ring.length < 4) return { error: 'tooFewPositions' }
+    if (typeof ring === 'string') return ring
+    if (ring.length < 4) return 'tooFewPositions'
     const [first, last] = [ring[0]!, ring[ring.length - 1]!]
-    if (first[0] !== last[0] || first[1] !== last[1]) return { error: 'openRing' }
+    if (first[0] !== last[0] || first[1] !== last[1]) return 'openRing'
     rings.push(ring)
   }
-  return { geometry: { type: 'Polygon', coordinates: rings } }
+  return rings
 }
 
-const coordinate = (value: number) => String(Number(value.toFixed(7)))
-const list = (positions: Position[]) => positions.map(([lng, lat]) => `${coordinate(lng)} ${coordinate(lat)}`).join(', ')
+const coordinate = (value: number, decimals: number) => String(Number(value.toFixed(decimals)))
+const list = (positions: Position[], decimals: number) => positions.map(([lng, lat]) => `${coordinate(lng, decimals)} ${coordinate(lat, decimals)}`).join(', ')
+const rings = (polygon: Position[][], decimals: number) => `(${polygon.map((ring) => `(${list(ring, decimals)})`).join(', ')})`
 
-/** Serialises to WKT with up to seven decimals (about a centimetre) and no trailing zeros. */
-export function toWkt(geometry: MapGeometry): string {
-  if (geometry.type === 'Point') return `POINT (${list([geometry.coordinates])})`
-  if (geometry.type === 'LineString') return `LINESTRING (${list(geometry.coordinates)})`
-  return `POLYGON (${geometry.coordinates.map((ring) => `(${list(ring)})`).join(', ')})`
+/** Serialises to WKT with up to seven decimals (about a centimetre) unless told otherwise, and no trailing zeros. */
+export function toWkt(geometry: WktGeometry, decimals = 7): string {
+  if (geometry.type === 'Point') return `POINT (${list([geometry.coordinates], decimals)})`
+  if (geometry.type === 'LineString') return `LINESTRING (${list(geometry.coordinates, decimals)})`
+  if (geometry.type === 'Polygon') return `POLYGON ${rings(geometry.coordinates, decimals)}`
+  return `MULTIPOLYGON (${geometry.coordinates.map((polygon) => rings(polygon, decimals)).join(', ')})`
 }

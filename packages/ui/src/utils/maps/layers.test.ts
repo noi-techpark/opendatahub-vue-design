@@ -25,17 +25,18 @@ describe('layers', () => {
   })
 
   it('bakes the look of a tile source into the image name, grey once another kind is active', () => {
-    expect(iconImage(tile, 'normal')).toEqual(['concat', 'pin|', ['case', false, 'dim', 'normal'], '|', 'red', '|', 'A', '|', ['case', expect.anything(), '', '1']])
+    expect(iconImage(tile, 'normal')).toEqual(['concat', 'pin|', ['case', false, 'dim', 'normal'], '|', 'red', '|', 'A', '|', ['case', expect.anything(), expect.anything(), '1']])
     expect((iconImage({ ...tile, activeKind: 'other' }, 'normal') as unknown[])[2]).toEqual(['case', true, 'dim', 'normal'])
     expect((iconImage(tile, 'active') as unknown[])[2]).toBe('active')
   })
 
-  it('writes the count of a cluster from the abbreviated count where the client supplies it, and leaves a single place to its image', () => {
+  it('draws the count into the image, so a pin on top covers the count of one beneath, and keeps no text layer', () => {
     const layer = pinLayer(client)
-    const field = JSON.stringify(layer.layout!['text-field' as never])
-    expect(field).toContain('point_count_abbreviated')
-    expect(field.endsWith(',""]')).toBe(true)
+    expect(layer.layout!['text-field' as never]).toBeUndefined()
+    expect(JSON.stringify(layer.layout!['icon-image' as never])).toContain('point_count')
     expect(layer.layout!['icon-allow-overlap' as never]).toBe(true)
+    expect(layer.layout!['icon-anchor' as never]).toBe('bottom')
+    expect(layer.layout!['icon-offset' as never]).toEqual([0, 8])
   })
 
   it('selects the active pin by id, and nothing without one', () => {

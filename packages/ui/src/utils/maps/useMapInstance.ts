@@ -5,6 +5,8 @@
 import { onBeforeUnmount, onMounted, ref, shallowRef } from 'vue'
 import type { Ref } from 'vue'
 import type { Map as MapLibreMap } from 'maplibre-gl'
+import { attributionPlan, escapeText, hasOsmCredit, osmCredit } from './attribution'
+import type { AttributionOption } from './attribution'
 import type { Position } from './types'
 
 /** Quiet greyscale vector style without API key or request limits. */
@@ -16,8 +18,12 @@ export type MapLibreModule = typeof import('maplibre-gl')
 
 export interface MapInstanceOptions {
   style: string
-  center: Position
-  zoom: number
+  /** Where the map starts; the world, fitted to its box, without one. */
+  center?: Position
+  zoom?: number
+  minZoom?: number
+  maxZoom?: number
+  attribution?: AttributionOption
   /** Strings of MapLibre's own controls (`NavigationControl.ZoomIn`, …). */
   locale?: Record<string, string>
 }
@@ -81,8 +87,9 @@ export function useMapInstance(container: Ref<HTMLElement | undefined>, options:
       const module = await import('maplibre-gl')
       if (config.workerUrl) module.setWorkerUrl(config.workerUrl)
       if (disposed) return
-      const { style, center, zoom, locale } = options()
-      const instance = new module.Map({ container: element, style, center, zoom, locale, attributionControl: { compact: true } })
+      const { style, center, zoom, minZoom, maxZoom, locale, attribution } = options()
+      const plan = attributionPlan(attribution)
+      const instance = new module.Map({ container: element, style, center: center ?? [10, 30], zoom: zoom ?? 1, minZoom, maxZoom, locale, attributionControl: false })
       instance.addControl(new module.NavigationControl({ showCompass: false }), 'top-right')
       instance.on('style.load', () => {
         styleLoaded = true
@@ -95,6 +102,21 @@ export function useMapInstance(container: Ref<HTMLElement | undefined>, options:
         status.value = 'error'
         failure.value = event.error?.message
       })
+      const control = () => new module.AttributionControl({ compact: plan.compact, customAttribution: plan.custom ? escapeText(plan.custom) : undefined })
+      let attrib = control()
+      instance.addControl(attrib, 'bottom-right')
+      const fold = () => attributionContainer(element)?.classList.remove('maplibregl-compact-show')
+      if (plan.foldedAtStart) fold()
+      if (plan.foldAfter) setTimeout(fold, plan.foldAfter)
+      // A style that leaves OpenStreetMap out of its attribution does not remove the credit: it is appended.
+      const ensureCredit = () => {
+        const box = attributionContainer(element)
+        if (!box || hasOsmCredit(box)) return
+        instance.removeControl(attrib)
+        attrib = new module.AttributionControl({ compact: plan.compact, customAttribution: [...(plan.custom ? [escapeText(plan.custom)] : []), osmCredit] })
+        instance.addControl(attrib, 'bottom-right')
+      }
+      instance.on('style.load', () => instance.once('idle', ensureCredit))
       maplibre.value = module
       map.value = instance
       if (typeof ResizeObserver !== 'undefined') {
@@ -132,3 +154,5 @@ export function useElementWidth(element: Ref<HTMLElement | undefined>) {
   onBeforeUnmount(() => observer?.disconnect())
   return width
 }
+
+const attributionContainer = (element: Element) => element.querySelector('.maplibregl-ctrl-attrib')
