@@ -6,7 +6,7 @@ SPDX-License-Identifier: AGPL-3.0-or-later
 
 <script setup lang="ts">
 import { Settings2, Trash2 } from '@lucide/vue'
-import { computed, ref, useId } from 'vue'
+import { computed, onBeforeUnmount, onMounted, ref, useId } from 'vue'
 import IconButton from '../../actions/IconButton/IconButton.vue'
 import WidgetHandle from './WidgetHandle.vue'
 
@@ -72,9 +72,34 @@ defineSlots<{
 }>()
 
 const headingId = useId()
+
+// A plain frame draws its edit controls over its corner; in a narrow one that would cover the
+// content, so the content starts below them. A plain body that scrolls is reachable by keyboard.
+const NARROW = 280
+const root = ref<HTMLElement>()
+const plainBody = ref<HTMLElement>()
+const narrow = ref(false)
+const overflowing = ref(false)
+let observer: ResizeObserver | undefined
+
+function measure() {
+  narrow.value = (root.value?.clientWidth ?? NARROW) < NARROW
+  const body = plainBody.value
+  overflowing.value = !!body && body.scrollHeight > body.clientHeight + 1
+}
+
+onMounted(() => {
+  measure()
+  if (typeof ResizeObserver === 'undefined') return
+  observer = new ResizeObserver(measure)
+  for (const element of [root.value, plainBody.value]) {
+    if (element) observer.observe(element)
+  }
+})
+onBeforeUnmount(() => observer?.disconnect())
 const grabbed = ref(false)
 const live = ref('')
-const label = (template: string) => template.replace('{title}', props.title)
+const label = (template: string) => template.replace('{title}', () => props.title)
 const spoken = computed(() => (grabbed.value && props.announcement ? props.announcement : live.value))
 
 function drop(text: string) {
@@ -176,6 +201,7 @@ function onKeydown(event: KeyboardEvent) {
 
   <div
     v-else
+    ref="root"
     :role="editing ? 'group' : undefined"
     :aria-label="editing ? title : undefined"
     :class="[
@@ -216,8 +242,12 @@ function onKeydown(event: KeyboardEvent) {
       </IconButton>
     </div>
     <div
-      :class="['h-full min-h-0 overflow-auto', editing ? 'pointer-events-none select-none' : '']"
+      ref="plainBody"
+      :class="['h-full min-h-0 overflow-auto', editing ? 'pointer-events-none select-none' : '', editing && narrow ? 'pt-11' : '']"
       :inert="editing || undefined"
+      :tabindex="overflowing && !editing ? 0 : undefined"
+      :role="overflowing && !editing ? 'region' : undefined"
+      :aria-label="overflowing && !editing ? title : undefined"
     >
       <slot />
     </div>

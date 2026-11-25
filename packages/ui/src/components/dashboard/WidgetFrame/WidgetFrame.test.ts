@@ -3,7 +3,8 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
 
 import { mount } from '@vue/test-utils'
-import { describe, expect, it } from 'vitest'
+import { nextTick } from 'vue'
+import { describe, expect, it, vi } from 'vitest'
 import WidgetFrame from './WidgetFrame.vue'
 
 const frame = (props: Record<string, unknown> = {}) => mount(WidgetFrame, { props: { title: 'Map', editing: true, ...props }, slots: { default: '<p>body</p>' } })
@@ -103,5 +104,42 @@ describe('WidgetFrame', () => {
       expect(wrapper.emitted('move')).toEqual([[-1, 0]])
       expect(wrapper.get('p').element.parentElement?.hasAttribute('inert')).toBe(true)
     })
+
+    it('starts the content below the edit controls in a narrow frame only', async () => {
+      const width = vi.spyOn(HTMLElement.prototype, 'clientWidth', 'get')
+      width.mockReturnValue(160)
+      const narrow = frame({ variant: 'plain' })
+      await nextTick()
+      expect(narrow.get('p').element.parentElement?.classList.contains('pt-11')).toBe(true)
+      width.mockReturnValue(600)
+      const wide = frame({ variant: 'plain' })
+      await nextTick()
+      expect(wide.get('p').element.parentElement?.classList.contains('pt-11')).toBe(false)
+      width.mockRestore()
+    })
+
+    it('makes a plain body that scrolls reachable from the keyboard, and only then', async () => {
+      const scroll = vi.spyOn(HTMLElement.prototype, 'scrollHeight', 'get')
+      const client = vi.spyOn(HTMLElement.prototype, 'clientHeight', 'get')
+      client.mockReturnValue(50)
+      scroll.mockReturnValue(120)
+      const long = frame({ variant: 'plain', editing: false, title: 'Text: Hours' })
+      await nextTick()
+      const body = long.get('p').element.parentElement!
+      expect(body.getAttribute('tabindex')).toBe('0')
+      expect(body.getAttribute('role')).toBe('region')
+      expect(body.getAttribute('aria-label')).toBe('Text: Hours')
+      scroll.mockReturnValue(50)
+      const short = frame({ variant: 'plain', editing: false })
+      await nextTick()
+      expect(short.get('p').element.parentElement?.hasAttribute('tabindex')).toBe(false)
+      scroll.mockRestore()
+      client.mockRestore()
+    })
+  })
+
+  it('names the controls after a title that holds replacement patterns, as written', () => {
+    const labels = frame({ title: "Text: it's $& $1" }).findAll('button').map((button) => button.attributes('aria-label'))
+    expect(labels[0]).toBe("Move or resize Text: it's $& $1")
   })
 })

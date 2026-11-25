@@ -21,4 +21,7 @@ The `plain` variant is for widgets that lay the dashboard out, such as a section
 
 ## Responsive
 
+A `plain` frame narrower than 280px starts its content below the edit controls instead of under them. A plain body that scrolls takes `tabindex="0"` and becomes a labelled region, so the keyboard can scroll it.
+
+
 The frame fills the cell the grid gives it and scrolls its body. Drag is for pointers wider than the grid's compact breakpoint; below it the page offers `ReorderList` instead, and the handle stays as the keyboard route.
