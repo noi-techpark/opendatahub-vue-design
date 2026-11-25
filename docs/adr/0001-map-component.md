@@ -1,6 +1,6 @@
 # 0001. The map: a generic component in the design system, one map element built on it
 
-- Status: accepted
+- Status: accepted, amended by 0003
 - Date: 2026-11-25
 - Requirements: [`docs/map/requirements.md`](../map/requirements.md) (numbered MAP-, DSC- and TS- identifiers below refer to it; it is not copied here)
 
