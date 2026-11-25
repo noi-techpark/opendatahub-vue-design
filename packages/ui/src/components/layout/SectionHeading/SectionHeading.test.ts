@@ -16,4 +16,10 @@ describe('SectionHeading', () => {
     expect(full.text()).toContain('Why')
     expect(full.find('a').text()).toBe('All')
   })
+
+  it('shows the description under the title and keeps it out of the heading', () => {
+    const wrapper = mount(SectionHeading, { props: { title: 'Parking', description: 'Updated every few minutes.' } })
+    expect(wrapper.get('h2').text()).toBe('Parking')
+    expect(wrapper.get('p').text()).toBe('Updated every few minutes.')
+  })
 })

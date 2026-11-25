@@ -20,6 +20,10 @@ export const WithEyebrow: Story = {
   args: { eyebrow: 'Why Open Data Hub', title: 'Data you can build a product on.' },
 }
 
+export const WithDescription: Story = {
+  args: { title: 'Parking', description: 'Free places and charging points in Bolzano, updated every few minutes.' },
+}
+
 export const WithAction: Story = {
   render: (args) => ({
     components: { SectionHeading },

@@ -77,4 +77,31 @@ describe('WidgetFrame', () => {
     expect(wrapper.emitted('configure')).toHaveLength(1)
     expect(wrapper.emitted('remove')).toHaveLength(1)
   })
+
+  describe('plain', () => {
+    it('draws the content alone outside edit mode, with no heading, border or region', () => {
+      const wrapper = frame({ variant: 'plain', editing: false })
+      expect(wrapper.find('section').exists()).toBe(false)
+      expect(wrapper.find('h3').exists()).toBe(false)
+      expect(wrapper.find('button').exists()).toBe(false)
+      expect(wrapper.attributes('role')).toBeUndefined()
+      expect(wrapper.text()).toBe('body')
+    })
+
+    it('names the group and every edit control after the widget while editing', () => {
+      const wrapper = frame({ variant: 'plain', title: 'Text: Hours' })
+      expect(wrapper.attributes('role')).toBe('group')
+      expect(wrapper.attributes('aria-label')).toBe('Text: Hours')
+      const labels = wrapper.findAll('button').map((button) => button.attributes('aria-label'))
+      expect(labels).toEqual(['Move or resize Text: Hours', 'Configure Text: Hours', 'Remove Text: Hours'])
+    })
+
+    it('keeps the keyboard handle, and the body inert', async () => {
+      const wrapper = frame({ variant: 'plain' })
+      await wrapper.get('.widget-handle').trigger('keydown', { key: 'Enter' })
+      await wrapper.get('.widget-handle').trigger('keydown', { key: 'ArrowLeft' })
+      expect(wrapper.emitted('move')).toEqual([[-1, 0]])
+      expect(wrapper.get('p').element.parentElement?.hasAttribute('inert')).toBe(true)
+    })
+  })
 })

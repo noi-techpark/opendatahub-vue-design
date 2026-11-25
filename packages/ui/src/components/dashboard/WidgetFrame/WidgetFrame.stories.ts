@@ -32,3 +32,17 @@ export const WithActions: Story = {
     template: '<div class="h-56 max-w-[420px]"><WidgetFrame v-bind="args"><template #actions><a class="text-body-sm underline" href="#open">Open ↗</a></template><p class="p-4 text-body">The widget draws here.</p></WidgetFrame></div>',
   }),
 }
+
+export const Plain: Story = {
+  args: { variant: 'plain' },
+  render: (args) => ({
+    components: { WidgetFrame },
+    setup: () => ({ args }),
+    template: '<div class="h-20 max-w-[560px]"><WidgetFrame v-bind="args"><h2 class="text-title">Parking</h2></WidgetFrame></div>',
+  }),
+}
+
+export const PlainEditing: Story = {
+  ...Plain,
+  args: { variant: 'plain', editing: true, title: 'Section title: Parking' },
+}

@@ -5,15 +5,22 @@ SPDX-License-Identifier: AGPL-3.0-or-later
 -->
 
 <script setup lang="ts">
-import { GripVertical, Settings2, Trash2 } from '@lucide/vue'
+import { Settings2, Trash2 } from '@lucide/vue'
 import { computed, ref, useId } from 'vue'
-import { focusRing } from '../../../utils/classes'
 import IconButton from '../../actions/IconButton/IconButton.vue'
+import WidgetHandle from './WidgetHandle.vue'
 
 const props = withDefaults(
   defineProps<{
     /** Name of the widget; the frame's heading and the base of the control labels. */
     title: string
+    /**
+     * `card` is the bordered tile with a title bar. `plain` draws the widget's own content with no
+     * border and no title bar, for headings and text that lay the dashboard out; while editing it
+     * gets the dashed outline and its controls float over the top right corner, so the content does
+     * not move.
+     */
+    variant?: 'card' | 'plain'
     /** Shows the edit chrome: outline, handle, configure and remove. The body is not interactive while editing. */
     editing?: boolean
     /** Hides the configure button for widgets that have no options. */
@@ -34,6 +41,7 @@ const props = withDefaults(
     announcement?: string
   }>(),
   {
+    variant: 'card',
     configurable: true,
     resizable: true,
     handleLabel: 'Move or resize {title}',
@@ -101,6 +109,7 @@ function onKeydown(event: KeyboardEvent) {
 
 <template>
   <section
+    v-if="variant === 'card'"
     :aria-labelledby="headingId"
     :class="[
       'flex h-full min-h-0 flex-col rounded-control border bg-surface',
@@ -108,25 +117,14 @@ function onKeydown(event: KeyboardEvent) {
     ]"
   >
     <header class="flex min-h-9 shrink-0 items-center gap-1 border-b border-line px-3 py-1.5">
-      <button
+      <WidgetHandle
         v-if="editing"
-        type="button"
-        :aria-label="label(handleLabel)"
-        :aria-pressed="grabbed"
-        :title="label(handleLabel)"
-        :class="[
-          'widget-handle -ml-1 inline-flex size-9 shrink-0 cursor-grab items-center justify-center rounded-control text-ink-muted hover:bg-surface-muted pointer-coarse:size-11',
-          grabbed ? 'bg-primary text-on-primary hover:bg-primary' : '',
-          focusRing,
-        ]"
+        class="-ml-1"
+        :label="label(handleLabel)"
+        :grabbed="grabbed"
         @keydown="onKeydown"
         @blur="drop('')"
-      >
-        <GripVertical
-          class="size-4"
-          aria-hidden="true"
-        />
-      </button>
+      />
       <h3
         :id="headingId"
         class="min-w-0 flex-1 truncate text-body font-bold"
@@ -175,4 +173,60 @@ function onKeydown(event: KeyboardEvent) {
       {{ spoken }}
     </p>
   </section>
+
+  <div
+    v-else
+    :role="editing ? 'group' : undefined"
+    :aria-label="editing ? title : undefined"
+    :class="[
+      'relative h-full min-h-0 overflow-hidden rounded-control',
+      editing ? 'border border-dashed border-ink-muted bg-surface' : '',
+    ]"
+  >
+    <div
+      v-if="editing"
+      class="absolute right-1 top-1 z-10 flex items-center gap-1 rounded-control border border-line bg-surface p-0.5 shadow-sm"
+    >
+      <WidgetHandle
+        :label="label(handleLabel)"
+        :grabbed="grabbed"
+        @keydown="onKeydown"
+        @blur="drop('')"
+      />
+      <IconButton
+        v-if="configurable"
+        :label="label(configureLabel)"
+        size="md"
+        @click="emit('configure')"
+      >
+        <Settings2
+          class="size-4"
+          aria-hidden="true"
+        />
+      </IconButton>
+      <IconButton
+        :label="label(removeLabel)"
+        size="md"
+        @click="emit('remove')"
+      >
+        <Trash2
+          class="size-4"
+          aria-hidden="true"
+        />
+      </IconButton>
+    </div>
+    <div
+      :class="['h-full min-h-0 overflow-auto', editing ? 'pointer-events-none select-none' : '']"
+      :inert="editing || undefined"
+    >
+      <slot />
+    </div>
+    <p
+      class="sr-only"
+      role="status"
+      aria-live="polite"
+    >
+      {{ spoken }}
+    </p>
+  </div>
 </template>

@@ -12,6 +12,7 @@ SPDX-License-Identifier: CC0-1.0
 
 - Renders an `<h2>` or `<h3>` per `level`; pick it for the document outline, not for size.
 - `headingId` sets the heading's `id`, so a wrapping `<section>` can name itself with `aria-labelledby`.
+- The `description` is a paragraph after the heading, in the muted body colour; it is not part of the heading text.
 - The `eyebrow` is a separate `<p>` before the heading, not part of the heading text; the `action` slot sits outside it too.
 
 ## Responsive

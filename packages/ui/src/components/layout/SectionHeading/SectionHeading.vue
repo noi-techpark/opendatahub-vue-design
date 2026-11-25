@@ -11,6 +11,8 @@ withDefaults(
     title: string
     /** Small accent-coloured uppercase label above the title, to name the category or step. */
     eyebrow?: string
+    /** Muted sentence or two under the title, capped at the prose measure. */
+    description?: string
     /** Heading element rendered, chosen for document outline rather than size. */
     level?: 2 | 3
     /** Id of the heading element, for a section that names itself with `aria-labelledby`. */
@@ -41,6 +43,12 @@ defineSlots<{
       >
         {{ title }}
       </component>
+      <p
+        v-if="description"
+        class="mt-2 max-w-measure whitespace-pre-line text-body-lg text-ink-muted"
+      >
+        {{ description }}
+      </p>
     </div>
     <div
       v-if="$slots.action"
