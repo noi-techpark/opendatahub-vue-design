@@ -115,13 +115,10 @@ export interface MapLayerSpec {
 }
 
 export type ClusterStrategy = 'per-layer' | 'per-layer-hide' | 'merged'
-export type ClusterBadge = 'pin' | 'chips' | 'ring'
 
 export interface MapClustering {
   /** How layers cluster. Default `merged` with two or more layers on, `per-layer` with one. */
   strategy?: ClusterStrategy
-  /** What a cluster of several layers looks like. Only `pin`, the banded pin, is drawn. */
-  badge?: ClusterBadge
   /** Pixels within which points merge. Default: 103 for one layer, derived from the tallest pin as soon as two are on. */
   radius?: number
   /** Factor on the diagonal of the tallest pin that sets the derived radius. Default 1.3. */
@@ -185,7 +182,7 @@ export interface MapInView {
   /** The source's record id. Absent for a cluster. */
   id?: string
   title: string
-  type: 'point' | 'cluster' | 'line' | 'polygon'
+  type: 'point' | 'cluster' | 'line' | 'polygon' | 'group'
   /** Records a cluster stands for; 1 otherwise. */
   count: number
   position: Position
@@ -212,6 +209,7 @@ export interface MapClusterEvent extends MapAreaContext {
   layer: MapLayerSpec | undefined
   /** How many of the cluster's places each layer holds, when known. */
   layerCounts?: Record<string, number>
+  /** The cluster's places that are known: the source's record ids and the layer each is on. */
   members?: Array<{ id: string; title: string; layerId?: string }>
   zoom: number
 }
@@ -232,7 +230,7 @@ export interface MapStateEvent {
 }
 
 export interface MapErrorEvent {
-  code: 'selection-not-found' | 'layer-failed' | 'shape-invalid' | 'live-invalid'
+  code: 'selection-not-found' | 'layer-failed' | 'shape-invalid' | 'live-invalid' | 'data-ignored'
   layerId?: string
   message: string
 }

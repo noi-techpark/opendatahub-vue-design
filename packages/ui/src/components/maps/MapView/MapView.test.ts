@@ -406,16 +406,22 @@ describe('MapView', () => {
       expect(wrapper.find('aside').attributes('aria-label')).toBe('2 places')
     })
 
-    it('pages the places of a large cluster', async () => {
+    it('lists the places of a large cluster 25 at a time, and reads more of the cluster only when the list needs it', async () => {
       fakes.leaves[7] = Array.from({ length: 560 }, (_, i) => `p${i}`)
       const { wrapper, map } = await mountMap({ clusterAbove: 1 })
       await paint(map, [clusterPin(7, 560)])
       const panel = await open(wrapper)
-      expect(names(panel)).toHaveLength(500)
-      await panel.findAll('button').find((b) => b.text() === 'Show more')!.trigger('click')
+      expect(names(panel)).toHaveLength(25)
+      const more = () => wrapper.findAll('aside button').find((b) => b.text() === 'Show more')!
+      await more().trigger('click')
       await flushPromises()
-      expect(names(wrapper.find('aside'))).toHaveLength(560)
-      expect(wrapper.findAll('aside button').some((b) => b.text() === 'Show more')).toBe(false)
+      expect(names(wrapper.find('aside'))).toHaveLength(50)
+      for (let i = 0; i < 19; i++) await more().trigger('click')
+      await flushPromises()
+      expect(names(wrapper.find('aside'))).toHaveLength(525)
+      await more().trigger('click')
+      await flushPromises()
+      expect(names(wrapper.find('aside')).length).toBeGreaterThan(525)
     })
 
     it('selects a member, offers Back to the list, and returns to it', async () => {
@@ -491,7 +497,7 @@ describe('MapView', () => {
       expect(toggle.text()).toContain('Features in view (120)')
       await toggle.trigger('click')
       expect(wrapper.findAll('ul button')).toHaveLength(10)
-      expect(wrapper.find('[role=status]:not(.sr-only)').text()).toBe('10 of 120 places in view')
+      expect(wrapper.find(`#${toggle.attributes('aria-controls')} [role=status]`).text()).toBe('10 of 120 places in view')
     })
 
     it('searches everything the map holds, accents ignored, best matches first', async () => {

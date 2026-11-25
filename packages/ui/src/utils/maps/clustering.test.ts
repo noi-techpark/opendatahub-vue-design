@@ -3,7 +3,7 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
 
 import { describe, expect, it } from 'vitest'
-import { markerDiagonal, radiusWarning, resolveClustering } from './clustering'
+import { markerDiagonal, radiusWarning, resolveClustering, tileRadius } from './clustering'
 
 describe('resolveClustering', () => {
   it('is today\'s pin and radius for one layer, merged with the banded pin from two layers on', () => {
@@ -30,6 +30,18 @@ describe('resolveClustering', () => {
     expect(radiusWarning(resolveClustering({ radius: 50 }, undefined, 1))).toContain('50px')
     expect(radiusWarning(resolveClustering(undefined, undefined, 1))).toBeUndefined()
     expect(radiusWarning(resolveClustering(undefined, { shape: 'compact' }, 1))).toBeUndefined()
+    expect(radiusWarning(resolveClustering(undefined, { shape: 'dot' }, 1))).toBeUndefined()
+    expect(radiusWarning(resolveClustering({ radius: 30 }, { shape: 'dot' }, 1))).toContain('30px')
     expect(markerDiagonal({ shape: 'pin', size: 1 })).toBe(103)
+  })
+})
+
+describe('tileRadius', () => {
+  it('follows only the layers that merge in the source, not the layers on', () => {
+    expect(tileRadius(undefined, undefined, 0)).toBe(103)
+    expect(tileRadius(undefined, undefined, 1)).toBe(103)
+    expect(tileRadius(undefined, undefined, 3)).toBe(139)
+    expect(tileRadius({ radius: 60 }, undefined, 3)).toBe(60)
+    expect(tileRadius(undefined, { shape: 'compact' }, 3)).toBe(60)
   })
 })

@@ -121,8 +121,10 @@ export class FakeMap {
   removeSource(id: string) {
     this.sources.delete(id)
   }
-  addLayer(layer: Layer) {
-    this.layers.push(layer)
+  addLayer(layer: Layer, before?: string) {
+    const at = before === undefined ? -1 : this.layers.findIndex((item) => item.id === before)
+    if (at < 0) this.layers.push(layer)
+    else this.layers.splice(at, 0, layer)
   }
   getLayer(id: string) {
     return this.layers.find((layer) => layer.id === id)
@@ -132,6 +134,12 @@ export class FakeMap {
   }
   setLayoutProperty(id: string, name: string, value: unknown) {
     this.layout.push([id, name, value])
+  }
+  removeImage(id: string) {
+    this.images.delete(id)
+  }
+  unproject([x, y]: [number, number]) {
+    return { lng: 11 + (x - 100) / 10000, lat: 46.5 - (y - 100) / 10000 }
   }
   setPaintProperty() {}
   setFilter(id: string, filter: unknown) {
@@ -184,6 +192,11 @@ export class FakeMarker {
   removed = true
   constructor(public options: { element: HTMLElement; anchor?: string }) {
     fakes.markers.push(this)
+  }
+  offset: [number, number] | undefined
+  setOffset(offset: [number, number]) {
+    this.offset = offset
+    return this
   }
   setLngLat(lngLat: [number, number]) {
     this.lngLat = lngLat

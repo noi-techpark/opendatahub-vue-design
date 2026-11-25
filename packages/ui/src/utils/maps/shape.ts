@@ -33,6 +33,9 @@ export const polygonsOf = (shape: Shape): Position[][][] => (shape.type === 'Pol
 /** Positions over all rings of all polygons. */
 export const vertexCount = (shape: Shape): number => polygonsOf(shape).reduce((sum, polygon) => sum + polygon.reduce((inner, ring) => inner + ring.length, 0), 0)
 
+/** Corners of the shape: positions without each ring's closing one, which is the number a person counts. */
+export const distinctVertices = (shape: Shape): number => polygonsOf(shape).reduce((sum, polygon) => sum + polygon.reduce((inner, ring) => inner + Math.max(0, ring.length - 1), 0), 0)
+
 /** West, south, east, north of the shape. */
 export function bboxOf(shape: Shape): Bbox {
   return bboxOfPositions(flattenPositions(shape.coordinates))!
@@ -130,16 +133,22 @@ export interface SimplifyResult {
 }
 
 /**
- * Brings a shape to the limits of ADR 0033: coordinates rounded to 5 decimals, Douglas-Peucker at
- * 0.0005 degrees, the tolerance doubled until the vertex and character limits hold. More than ten
+ * Brings a shape to the limits of ADR 0033: coordinates rounded to 5 decimals and, only when the
+ * vertex or character limit does not hold, Douglas-Peucker from 0.0005 degrees, the tolerance doubled until they do. More than ten
  * polygons cannot be simplified away and are refused.
  */
 export function simplifyShape(input: Shape): SimplifyResult {
   const from = vertexCount(input)
   if (polygonsOf(input).length > shapeLimits.polygons) return { simplified: false, from, to: from, error: 'tooManyPolygons' }
+  // Rounding alone changes nothing the API can see; a shape that holds the limits goes out as it is.
+  const rounded = asShape(polygonsOf(input).map((polygon) => polygon.map((ring) => ring.map(round))))
+  const roundedWkt = toWkt(rounded, shapeLimits.decimals)
+  if (vertexCount(rounded) <= shapeLimits.vertices && roundedWkt.length <= shapeLimits.characters) {
+    return { shape: rounded, wkt: roundedWkt, simplified: false, from, to: vertexCount(rounded) }
+  }
   let tolerance: number = shapeLimits.tolerance
   while (tolerance <= 90) {
-    const polygons = simplifyPolygons(polygonsOf(input), tolerance)
+    const polygons = simplifyPolygons(polygonsOf(rounded), tolerance)
     if (!polygons.length) return { simplified: false, from, to: 0, error: 'collapsed' }
     const shape = asShape(polygons)
     const wkt = toWkt(shape, shapeLimits.decimals)

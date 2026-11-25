@@ -49,8 +49,13 @@ describe('banded pin image ids', () => {
 
   it('reads the counts a server cluster sends as JSON, by layer id, and refuses what is not valid', () => {
     const sets = new Map([['t1', set]])
-    expect(parseBandsImageId('bandsjson|t1|{"a":4,"b":9,"zzz":1}', sets)!.entries.map((e) => e.count)).toEqual([4, 0, 9])
-    expect(parseBandsImageId('bandsjson|t1|{broken', sets)).toBeUndefined()
+    const parsed = parseBandsImageId('bandsjson|t1|14|{"a":4,"b":9,"zzz":1}', sets)!
+    expect(parsed.entries.map((e) => e.count)).toEqual([4, 0, 9])
+    expect(parsed.total).toBe(14)
+    expect(parseBandsImageId('bandsjson|t1|3|{broken', sets)).toBeUndefined()
+    expect(parseBandsImageId(`bandsjson|t1|3|{"a":1,"pad":"${'x'.repeat(3000)}"}`, sets)).toBeUndefined()
+    expect(parseBandsImageId('bandsjson|t1|x|{"a":1}', sets)).toBeUndefined()
+    expect(parseBandsImageId('bandsjson|t1|9|{"zzz":9}', sets)).toEqual({ entries: expect.any(Array), total: 9 })
     expect(parseBandsImageId('bands|nope|1,2,3', sets)).toBeUndefined()
     expect(parseBandsImageId('bands|t1|1,2', sets)).toBeUndefined()
     expect(parseBandsImageId('bands|t1|1,-2,3', sets)).toBeUndefined()
@@ -77,6 +82,12 @@ describe('drawBands (TS-21)', () => {
     const calls = stubCanvas()
     drawBands(['A', 'P', 'B', 'T', 'H', 'S'].map((letter, i) => entry(letter, 100 - i * 10)), theme, 2)
     expect(calls.texts.map(([text]) => text)).toEqual(['+2', 'T 70', 'B 80', 'P 90', 'A 100', '450'])
+  })
+
+  it('draws the neutral pin with the cluster\'s own total when no known layer is among the counts', () => {
+    const calls = stubCanvas()
+    drawBands([entry('A', 0), entry('P', 0)], theme, 2, 4, 13, 9)
+    expect(calls.texts.map(([text]) => text)).toEqual(['9'])
   })
 
   it('draws today\'s pin with the total when one layer holds the whole cluster', () => {

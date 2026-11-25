@@ -35,6 +35,8 @@ export interface PinSpec {
   initial: string
   /** The count drawn into the white patch, such as `1`, `207` or `12k`; empty draws none. It is part of the image so that a pin on top covers the count of one beneath. */
   count: string
+  /** The `compact` marker: the count of a cluster is drawn in the disc, large enough to read at 58 %, and the patch stays empty. */
+  compact?: boolean
 }
 
 export interface PinTheme {
@@ -58,16 +60,17 @@ export function pinTheme(from: Element): PinTheme {
 }
 
 const prefix = 'pin'
+const compactPrefix = 'cpin'
 
-export function pinImageId({ state, color, initial, count }: PinSpec) {
-  return `${prefix}|${state}|${color}|${initial}|${count}`
+export function pinImageId({ state, color, initial, count, compact }: PinSpec) {
+  return `${compact ? compactPrefix : prefix}|${state}|${color}|${initial}|${count}`
 }
 
 export function parsePinImageId(id: string): PinSpec | undefined {
   const [head, state, color = '', ...rest] = id.split('|')
   const count = rest.pop()
-  if (head !== prefix || (state !== 'normal' && state !== 'dim' && state !== 'active' && state !== 'ring') || count === undefined) return undefined
-  return { state, color, initial: rest.join('|'), count }
+  if ((head !== prefix && head !== compactPrefix) || (state !== 'normal' && state !== 'dim' && state !== 'active' && state !== 'ring') || count === undefined) return undefined
+  return { state, color, initial: rest.join('|'), count, ...(head === compactPrefix ? { compact: true } : {}) }
 }
 
 export function canvasOf(ratio: number, width = pinWidth, height = pinHeight) {
@@ -89,18 +92,21 @@ function drawBody(ctx: CanvasRenderingContext2D, spec: PinSpec, theme: PinTheme)
   }
   ctx.fillStyle = spec.state === 'dim' ? theme.dimmed : color
   ctx.fill(new Path2D(disc))
-  if (spec.initial) {
+  // A compact cluster puts its count where the letter would be, at the size that reads at 58 %.
+  const label = spec.compact && spec.count && spec.count !== '1' ? spec.count : spec.initial
+  if (label) {
     ctx.fillStyle = theme.ink
-    ctx.font = `700 18px ${theme.font}`
+    ctx.font = `700 ${spec.compact && label === spec.count ? (label.length <= 2 ? 22 : label.length === 3 ? 20 : 17) : 18}px ${theme.font}`
     ctx.textAlign = 'center'
     ctx.textBaseline = 'middle'
-    ctx.fillText(spec.initial, pinWidth / 2, pinHeight * 0.33)
+    ctx.fillText(label, pinWidth / 2, pinHeight * 0.33)
   }
   ctx.fillStyle = theme.surface
   ctx.fill(new Path2D(countPatch))
-  if (spec.count) {
+  if (spec.count && !spec.compact) {
     ctx.fillStyle = theme.ink
     ctx.font = `400 10px ${theme.font}`
+    ctx.textAlign = 'center'
     ctx.textBaseline = 'middle'
     ctx.fillText(spec.count, pinWidth / 2, pinHeight * 0.65)
   }
@@ -217,6 +223,26 @@ export function drawArrow(color: string, theme: PinTheme, ratio: number): ImageD
   ctx.fill()
   ctx.lineWidth = 1.5
   ctx.strokeStyle = theme.surface
+  ctx.stroke()
+  return ctx.getImageData(0, 0, canvas.width, canvas.height)
+}
+
+const dotRingPrefix = 'ringdot'
+export const dotRingImageId = (diameter: number) => `${dotRingPrefix}|${diameter}`
+export const parseDotRingImageId = (id: string) => (id.startsWith(`${dotRingPrefix}|`) ? { diameter: Number(id.slice(dotRingPrefix.length + 1)) || 16 } : undefined)
+
+/** The focus outline of a dot or live marker: a ring round a disc of `diameter`. */
+export function drawDotRing(diameter: number, theme: PinTheme, ratio: number): ImageData | undefined {
+  if (typeof document === 'undefined') return undefined
+  const size = diameter + 14
+  const canvas = canvasOf(ratio, size, size)
+  const ctx = canvas.getContext('2d', { willReadFrequently: true })
+  if (!ctx) return undefined
+  ctx.scale(ratio, ratio)
+  ctx.beginPath()
+  ctx.arc(size / 2, size / 2, diameter / 2 + 3, 0, Math.PI * 2)
+  ctx.lineWidth = 3
+  ctx.strokeStyle = theme.focus
   ctx.stroke()
   return ctx.getImageData(0, 0, canvas.width, canvas.height)
 }

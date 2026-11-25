@@ -92,7 +92,7 @@ function tileSpecOf(spec: MapLayerSpec, source: MapTilesSource, keys: MapLayerSp
 }
 
 /** Layers in: everything the scene draws from the layers that are on (`visible` undefined means all). */
-export function compileLayers(specs: readonly MapLayerSpec[], visible: readonly string[] | undefined, kinds: MapKinds | undefined): Compiled {
+export function compileLayers(specs: readonly MapLayerSpec[], visible: readonly string[] | undefined, kinds: MapKinds | undefined, overrides?: ReadonlyMap<string, readonly MapFeatureInput[]>): Compiled {
   const tree = allLayers(specs)
   const isOn = (spec: MapLayerSpec) => !visible || visible.includes(spec.id)
   const compiled: Compiled = { features: [], parts: [], live: [], tiles: [], kinds: kindsOf(tree, kinds), layers: [], specs: new Map(tree.map((spec) => [spec.id, spec])) }
@@ -113,7 +113,7 @@ export function compileLayers(specs: readonly MapLayerSpec[], visible: readonly 
       continue
     }
     const kind = spec.kind ?? spec.id
-    const features = featuresOf(spec.id, kind, (source as { features: readonly MapFeatureInput[] }).features)
+    const features = featuresOf(spec.id, kind, overrides?.get(spec.id) ?? (source as { features: readonly MapFeatureInput[] }).features)
     compiled.layers.push(info(spec, source.type))
     if (source.type === 'live') compiled.live.push({ layerId: spec.id, kind, features })
     else {

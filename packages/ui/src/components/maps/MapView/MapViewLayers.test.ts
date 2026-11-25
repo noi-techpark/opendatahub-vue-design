@@ -278,7 +278,7 @@ describe('MapView with layers', () => {
       expect(all).toContain('"match"')
       expect(all).toContain('sta.netex')
       await wrapper.setProps({ visible: ['sta', 'sta.gtfs'] })
-      const filter = JSON.stringify(pinsLayer(map, 'mapview-tiles-sta|stops').filter)
+      const filter = JSON.stringify(map.filters.get('mapview-tiles-sta|stops|pins'))
       expect(filter).toContain('"sta.gtfs"')
       expect(filter).not.toContain('sta.netex')
     })
@@ -492,7 +492,7 @@ describe('MapView with layers', () => {
       await key('Enter', { shiftKey: true })
       await flushPromises()
       const event = wrapper.emitted('selectcluster')![0]![0] as { bbox: number[]; members: Array<{ id: string; title: string }>; layer: MapLayerSpec }
-      expect(event.members).toEqual([{ id: 'x1', title: 'Museum' }])
+      expect(event.members).toEqual([{ id: 'x1', title: 'Museum', layerId: 't' }])
       expect(event.bbox[0]).toBeLessThan(11.2)
       expect(event.layer.id).toBe('t')
     })
@@ -623,12 +623,16 @@ describe('MapView with layers', () => {
       expect(attributionOf(map).options.compact).toBe(compact)
     })
 
-    it('folds a compact credit from the first frame', async () => {
+    it('folds a compact credit once the map has drawn, even though MapLibre expands the control again on its first updates', async () => {
       const wrapper = mount(MapView, { props: { layers: [layer('a')], attribution: 'compact' }, attachTo: document.body })
-      const box = credit('<a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a>')
-      wrapper.element.querySelector('div')!.append(box)
       await vi.waitFor(() => expect(fakes.maps.length).toBeGreaterThan(0))
       await flushPromises()
+      const map = fakes.maps[0]!
+      const box = credit('<a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a>')
+      wrapper.element.querySelector('div')!.append(box)
+      expect(box.classList.contains('maplibregl-compact-show')).toBe(true)
+      map.fire('style.load')
+      map.fire('idle')
       expect(box.classList.contains('maplibregl-compact-show')).toBe(false)
     })
 
@@ -786,7 +790,7 @@ describe('MapView with layers', () => {
     })
 
     it.each([
-      ['groupByProperty', (features: Parameters<typeof groupByProperty>[0]) => groupByProperty(features, 'parent'), '2 places here'],
+      ['groupByProperty', (features: Parameters<typeof groupByProperty>[0]) => groupByProperty(features, 'parent'), '3 places here'],
       ['groupByCoordinate', (features: Parameters<typeof groupByCoordinate>[0]) => groupByCoordinate(features), '3 places here'],
     ])('lists a group as one row with %s and opens its members', async (_, grouping, row) => {
       const { wrapper } = await mountMap({ layers: [parking()], grouping })

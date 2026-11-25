@@ -50,7 +50,7 @@ export const Geometries: Story = {
   }),
 }
 
-/** Above the threshold, nearby places merge into numbered clusters. Choosing a cluster opens its places in the detail area, a page of 25 at a time; choosing one of them selects it and the detail offers Back to the list. Zoom in splits the cluster. */
+/** Above the threshold, nearby places merge into numbered clusters. A click on a cluster zooms to where it splits, and a button "Show N places" appears for a few seconds to open its places in the detail area, 25 at a time (Shift-click and Shift+Enter open them at once); choosing one of them selects it and the detail offers Back to the list. */
 export const Clustered: Story = {
   args: { points: scatteredPoints(120), kinds: sampleKinds },
   render: (args) => ({
@@ -98,7 +98,7 @@ export const VectorTiles: Story = {
   }),
 }
 
-/** Tab once to reach the pins: one tab stop, named by the active place. The arrow keys walk the pins and shapes in view from west to east, Home and End jump to the ends, Enter or Space chooses (a cluster opens its places), Escape clears. The focused pin gets a focus-coloured outline on the map. */
+/** Tab once to reach the pins: one tab stop, named by the active place. The arrow keys walk the pins and shapes in view from west to east, Home and End jump to the ends, Enter or Space chooses (a cluster zooms, Shift+Enter opens its places), Escape clears. The focused pin gets a focus-coloured outline on the map. */
 export const Keyboard: Story = {
   args: { points: parkingPoints.slice(0, 5) },
   decorators: [
@@ -181,9 +181,9 @@ function labSpecs(count: number): MapLayerSpec[] {
   }))
 }
 
-const withDetails = (args: object) => ({
+const withDetails = (args: { selected?: string }) => ({
   components: { MapView },
-  setup: () => ({ args, selected: ref<string | undefined>() }),
+  setup: () => ({ args, selected: ref<string | undefined>(args.selected) }),
   template: '<MapView v-bind="args" v-model:selected="selected" />',
 })
 
@@ -303,11 +303,12 @@ export const CustomDetailsAndActions: Story = {
   }),
 }
 
-/** Grouping is a contract: features that share a `parent` property are grouped by `groupByProperty`, and the list offers one row "N places here" that opens the group's details with its members; the page may fill the `group` slot. Rendering the satellites on the map is not part of this component yet. */
+/** Grouping is a contract: features that share a `parent` property are grouped by `groupByProperty`, and the list offers one row "N places here" that opens the group's details with its members; the page may fill the `group` slot. Zoom to 15 or more (the story starts there) and the Bressanone group opens: its parent stays in the centre, the other places sit on a ring around it over a disc, hover one to see the dashed connector, choose one and it takes the centre. Below that zoom the group is one marker with its size. */
 export const Grouping: Story = {
   args: {
     points: [],
-    fit: true,
+    center: [11.6505, 46.7137],
+    zoom: 16,
     layers: [
       {
         id: 'parking',
@@ -350,4 +351,101 @@ export const AttributionCompact: Story = {
 export const AttributionFull: Story = {
   args: { points: [], layers: labSpecs(1), fit: true, attribution: 'full' },
   render: withDetails,
+}
+
+/** Lines and areas in the layer model: a layer of route lines and a zone, one of stops. Lines and areas are never clustered and never get a pin, at any zoom; the stops cluster as points. The features list holds one row per route. Choose a route: it is drawn thicker and its details show the scalar properties. */
+export const Lines: Story = {
+  args: {
+    points: [],
+    fit: true,
+    layers: [
+      {
+        id: 'routes',
+        title: 'Routes',
+        initial: 'R',
+        color: 'map-kind-4',
+        source: {
+          type: 'features',
+          features: [
+            { id: 'r1', title: 'Route 1 Bolzano - Merano', geometry: { type: 'LineString', coordinates: [[11.355, 46.498], [11.29, 46.55], [11.22, 46.62], [11.159, 46.669]] }, properties: { route_short_name: '1', route_id: 'r1' } },
+            { id: 'r2', title: 'Route 2 Bolzano - Bressanone', geometry: { type: 'LineString', coordinates: [[11.355, 46.498], [11.45, 46.6], [11.55, 46.66], [11.657, 46.716]] }, properties: { route_short_name: '2', route_id: 'r2' } },
+            { id: 'zone', title: 'Old town zone', geometry: { type: 'Polygon', coordinates: [[[11.34, 46.49], [11.37, 46.49], [11.37, 46.51], [11.34, 46.51], [11.34, 46.49]]] }, properties: { kind: 'zone' } },
+          ],
+        },
+      },
+      {
+        id: 'stops',
+        title: 'Stops',
+        initial: 'S',
+        color: 'map-kind-2',
+        source: { type: 'features', features: Array.from({ length: 30 }, (_, i) => ({ id: `s${i}`, title: `Stop ${i}`, geometry: { type: 'Point' as const, coordinates: [11.16 + i * 0.0085, 46.5 + (i % 5) * 0.03] as [number, number] }, properties: { id: `s${i}` } })) },
+      },
+    ],
+  },
+  render: withDetails,
+}
+
+/** Network and live vehicles: a static GTFS-like network (route lines and clustered stops) and a live layer of vehicles on one map, each its own layer with its own `meta`. The vehicles move in place every two seconds without the network being touched; they are drawn above it and never merge with its clusters; choose a stop and then a vehicle, both are in "Features in view" and both show their own details. In a page the network is a `tiles` layer from a distribution's `preview.tiles` and the vehicles a `live` layer a helper fills by polling the feed; here both are held by the page. */
+export const NetworkAndLiveVehicles: Story = {
+  args: { points: [] },
+  render: (args) => ({
+    components: { MapView },
+    setup: () => {
+      const stops: MapFeatureInput[] = Array.from({ length: 60 }, (_, i) => ({ id: `stop-${i}`, title: `Stop ${i}`, geometry: { type: 'Point', coordinates: [11.28 + (i % 12) * 0.01, 46.47 + Math.floor(i / 12) * 0.012] }, properties: { stop_id: `stop-${i}` } }))
+      const shapes: MapFeatureInput[] = [0, 1, 2].map((r) => ({ id: `route-${r}`, title: `Route ${r + 1}`, geometry: { type: 'LineString', coordinates: [[11.28, 46.47 + r * 0.012], [11.34, 46.48 + r * 0.012], [11.39, 46.47 + r * 0.012]] }, properties: { route_short_name: String(r + 1) } }))
+      const network: MapLayerSpec = { id: 'sta.gtfs', title: 'GTFS static', initial: 'G', color: 'map-kind-2', meta: { distributionId: 'sta.gtfs' }, source: { type: 'features', features: [...stops, ...shapes] } }
+      const state = Array.from({ length: 12 }, (_, i) => ({ id: `bus-${i}`, lng: 11.28 + (i % 6) * 0.02, lat: 46.47 + Math.floor(i / 6) * 0.012, bearing: 80 + i * 5 }))
+      const snapshot = (): MapFeatureInput[] => state.map((bus) => ({ id: bus.id, title: `Bus ${bus.id.slice(4)}`, geometry: { type: 'Point', coordinates: [bus.lng, bus.lat] }, properties: { id: bus.id, bearing: bus.bearing, route_id: `r${bus.id.slice(4)}` } }))
+      const vehicles = ref<MapLayerSpec>({ id: 'sta.gtfs-rt', title: 'GTFS-RT vehicles', initial: 'V', color: 'map-kind-3', meta: { distributionId: 'sta.gtfs-rt' }, source: { type: 'live', features: snapshot() } })
+      const updated = ref(new Date())
+      const timer = setInterval(() => {
+        for (const bus of state) {
+          bus.lng += Math.sin((bus.bearing * Math.PI) / 180) * 0.0008
+          bus.lat += Math.cos((bus.bearing * Math.PI) / 180) * 0.0008
+        }
+        vehicles.value = { ...vehicles.value, source: { type: 'live', features: snapshot() } }
+        updated.value = new Date()
+      }, 2000)
+      onBeforeUnmount(() => clearInterval(timer))
+      const style = (feature: { properties: Record<string, unknown> }) => ({ bearing: Number(feature.properties.bearing), label: `R${String(feature.properties.route_id).slice(1)}` })
+      return { args, network, vehicles, updated, style, selected: ref<string | undefined>() }
+    },
+    template: `<MapView v-bind="args" v-model:selected="selected" :layers="[network, vehicles]" :feature-style="style" :center="[11.33, 46.485]" :zoom="12">
+  <template #status><span class="rounded-control border border-line bg-surface px-2 py-1">12 vehicles, updated {{ updated.toLocaleTimeString() }}</span></template>
+  <template #actions="{ record, layer }"><span class="text-body-sm text-ink-muted">{{ layer.meta.distributionId }} · {{ record.id }}</span></template>
+</MapView>`,
+  }),
+}
+
+/** Server tiles and a live layer on one map, with switches for the layers: the tiles are geo-api's points of interest (this needs a network connection), the vehicles are simulated. Switching a layer on or off, or a vehicle update, never makes the tiles load again. */
+export const ServerTilesAndLive: Story = {
+  args: { points: [] },
+  render: (args) => ({
+    components: { MapView },
+    setup: () => {
+      const tilesLayer: MapLayerSpec = {
+        id: 'poi',
+        title: 'Points of interest',
+        initial: 'P',
+        color: 'map-kind-1',
+        source: { type: 'tiles', url: 'https://geo.api.opendatahub.com/api/tiles/odhactivitypoi/{z}/{x}/{y}.pbf', layers: ['odhactivitypoi'], maxzoom: 14, serverClustering: true },
+      }
+      const extra: MapLayerSpec = { id: 'extra', title: 'Extra places', initial: 'E', color: 'map-kind-5', source: { type: 'features', features: Array.from({ length: 6 }, (_, i) => ({ id: `e${i}`, title: `Extra ${i}`, geometry: { type: 'Point' as const, coordinates: [11.3 + i * 0.02, 46.5] as [number, number] }, properties: {} })) } }
+      const state = Array.from({ length: 10 }, (_, i) => ({ id: `bus-${i}`, lng: 11.3 + i * 0.01, lat: 46.49 + (i % 3) * 0.01, bearing: 90 }))
+      const snapshot = (): MapFeatureInput[] => state.map((bus) => ({ id: bus.id, title: `Bus ${bus.id.slice(4)}`, geometry: { type: 'Point', coordinates: [bus.lng, bus.lat] }, properties: { id: bus.id } }))
+      const vehicles = ref<MapLayerSpec>({ id: 'buses', title: 'Buses', initial: 'B', color: 'map-kind-3', source: { type: 'live', features: snapshot() } })
+      const timer = setInterval(() => {
+        for (const bus of state) bus.lng += 0.0006
+        vehicles.value = { ...vehicles.value, source: { type: 'live', features: snapshot() } }
+      }, 1000)
+      onBeforeUnmount(() => clearInterval(timer))
+      const visible = ref<string[]>(['poi', 'extra', 'buses'])
+      const toggle = (id: string) => (visible.value = visible.value.includes(id) ? visible.value.filter((entry) => entry !== id) : [...visible.value, id])
+      return { args, layers: [tilesLayer, extra], vehicles, visible, toggle }
+    },
+    template: `<div class="flex h-full flex-col gap-2">
+  <div class="flex gap-2"><button v-for="id in ['poi', 'extra', 'buses']" :key="id" :data-toggle="id" type="button" class="rounded-control border border-line px-2 py-1 text-body-sm" @click="toggle(id)">{{ visible.includes(id) ? 'Hide' : 'Show' }} {{ id }}</button></div>
+  <div class="min-h-0 flex-1"><MapView v-bind="args" v-model:visible="visible" :layers="[...layers, vehicles]" :center="[11.35, 46.5]" :zoom="9" /></div>
+</div>`,
+  }),
 }

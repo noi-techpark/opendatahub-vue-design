@@ -65,7 +65,7 @@ export function bandedRadius(layers: number, options: BandOptions = {}) {
 
 /** `1234`, `12k`, `1.4M`: full up to 9,999. */
 export function abbreviate(n: number): string {
-  if (n >= 1_000_000) return `${Number((n / 1_000_000).toFixed(1))}M`
+  if (n >= 999_500) return `${Number((n / 1_000_000).toFixed(1))}M`
   if (n >= 10_000) return `${Math.round(n / 1000)}k`
   return String(n)
 }

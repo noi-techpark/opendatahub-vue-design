@@ -9,6 +9,7 @@ import { abbreviate, bandGeometry, bandRows, bandsFor, bandText, discCenterX, di
 import type { BandEntry } from './bands'
 import { countPatch, drawPin, outline, pinHeight, pinWidth, shadowed } from './pinImage'
 import type { PinTheme } from './pinImage'
+import { MAX_JSON } from './tiles'
 
 const SEAM = 0.4
 
@@ -26,17 +27,28 @@ export const bandsImageId = (setKey: string, counts: readonly number[]) => `${ba
 
 export interface ParsedBands {
   entries: BandEntry[]
+  /** The cluster's own total, when the id carries it: a server cluster whose `counts` name no known layer is drawn as a plain pin with it. */
+  total?: number
 }
+
+/** Longest `counts` text that is put into an image name; a longer one is not read (MAP-1300). */
+export const MAX_COUNTS = 2000
+
+export const bandsJsonImageId = (setKey: string, total: number, counts: string) => `${bandsJsonPrefix}|${setKey}|${total}|${counts}`
 
 /** The entries an image id stands for, or undefined when the id is not a bands id or names an unknown set. */
 export function parseBandsImageId(id: string, sets: ReadonlyMap<string, BandSet>): ParsedBands | undefined {
   const [head, setKey = '', ...rest] = id.split('|')
   const set = sets.get(setKey)
   if (!set || (head !== bandsPrefix && head !== bandsJsonPrefix)) return undefined
-  const payload = rest.join('|')
+  let payload = rest.join('|')
   let counts: number[]
+  let total: number | undefined
   if (head === bandsPrefix) counts = payload.split(',').map(Number)
   else {
+    total = Number(rest[0])
+    payload = rest.slice(1).join('|')
+    if (!Number.isFinite(total) || payload.length > Math.min(MAX_COUNTS, MAX_JSON)) return undefined
     let parsed: unknown
     try {
       parsed = JSON.parse(payload)
@@ -47,7 +59,7 @@ export function parseBandsImageId(id: string, sets: ReadonlyMap<string, BandSet>
     counts = set.layers.map((layer) => Number((parsed as Record<string, unknown>)[layer.id]) || 0)
   }
   if (counts.length !== set.layers.length || counts.some((n) => !Number.isFinite(n) || n < 0)) return undefined
-  return { entries: set.layers.map((layer, index) => ({ letter: layer.letter, color: layer.color, layerId: layer.id, count: counts[index]! })) }
+  return { entries: set.layers.map((layer, index) => ({ letter: layer.letter, color: layer.color, layerId: layer.id, count: counts[index]! })), total }
 }
 
 /** Path of the head, the disc with the straight section inserted, for clipping the bands. */
@@ -105,9 +117,9 @@ export function extraOf(entries: readonly BandEntry[], maxBands = defaultMaxBand
 }
 
 /** Today's pin with the total when one layer holds the whole cluster; the banded pin from two layers on. */
-export function drawBands(entries: readonly BandEntry[], theme: PinTheme, ratio: number, maxBands = defaultMaxBands, bandHeight = defaultBandHeight): ImageData | undefined {
+export function drawBands(entries: readonly BandEntry[], theme: PinTheme, ratio: number, maxBands = defaultMaxBands, bandHeight = defaultBandHeight, knownTotal?: number): ImageData | undefined {
   const present = entries.filter((entry) => entry.count > 0)
-  const total = present.reduce((sum, entry) => sum + entry.count, 0)
+  const total = knownTotal ?? present.reduce((sum, entry) => sum + entry.count, 0)
   if (present.length < 2) return drawPin({ state: 'normal', color: present[0]?.color ?? '', initial: present[0]?.letter ?? '', count: abbreviate(total) }, theme, ratio)
   const rows = bandRows(present, maxBands)
   const { extra, height, band, font } = bandGeometry(rows.length, bandHeight)

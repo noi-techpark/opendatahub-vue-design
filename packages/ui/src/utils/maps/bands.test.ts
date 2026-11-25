@@ -43,7 +43,7 @@ describe('band rows', () => {
   })
 
   it('abbreviates above 9,999 and keeps the full count in the label', () => {
-    expect([999, 9999, 10000, 12400, 999999, 1_400_000].map(abbreviate)).toEqual(['999', '9999', '10k', '12k', '1000k', '1.4M'])
+    expect([999, 9999, 10000, 12400, 999499, 999500, 999999, 1_400_000].map(abbreviate)).toEqual(['999', '9999', '10k', '12k', '999k', '1M', '1M', '1.4M'])
     expect(bandsLabel([entry('A', 12400), entry('P', 5)], (e) => `Layer ${e.letter}`)).toBe('Layer A 12400, Layer P 5')
   })
 })

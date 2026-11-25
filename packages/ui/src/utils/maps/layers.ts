@@ -6,10 +6,10 @@
 // line and fill layers. Selection and focus of shapes go through `feature-state`, so changing them
 // repaints without touching the data.
 import type { LayerSpecification } from 'maplibre-gl'
-import { bandsImageId } from './bandImage'
+import { MAX_COUNTS } from './bandImage'
 import type { MapTileProperties } from './contract'
 import { defaultTileProperties } from './contract'
-import { pinImageId } from './pinImage'
+import { dotRingImageId, pinImageId } from './pinImage'
 import type { PinSpec } from './pinImage'
 
 type Expression = unknown[] | string | number | boolean
@@ -66,6 +66,8 @@ export interface LayerContext {
   fallback?: { color: string; initial: string }
   /** Keys (layer ids) of a multi-key tile source that are switched on; features of other keys are not drawn. */
   visibleKeys?: string[]
+  /** Features carry their own `scale`, which multiplies the marker's: the satellites of an open group. */
+  scaled?: boolean
   /** Hide the marker that collides with one drawn before it, instead of letting them overlap. */
   hideOverlap?: boolean
 }
@@ -144,7 +146,7 @@ export function iconImage(context: LayerContext, state: 'normal' | 'active'): Ex
   // A cluster that spans layers and says no more is the neutral pin with the total: no band, no letter.
   const color: Expression = look ? (multi ? ['case', spansKeys(context), '', byKey(context, (e) => e.color, look.color)] : look.color) : ['coalesce', ['get', 'color'], context.fallback?.color ?? '']
   const initial: Expression = look ? (multi ? ['case', spansKeys(context), '', byKey(context, (e) => e.initial, look.initial)] : look.initial) : ['coalesce', ['get', 'initial'], context.fallback?.initial ?? '']
-  const single: Expression = ['concat', marker?.shape === 'dot' ? 'dot|' : 'pin|', stateOf, '|', color, '|', initial, '|', ['case', isCluster(context), countText(context), '1']]
+  const single: Expression = ['concat', marker?.shape === 'dot' ? 'dot|' : marker?.shape === 'compact' ? 'cpin|' : 'pin|', stateOf, '|', color, '|', initial, '|', ['case', isCluster(context), countText(context), '1']]
   if (state === 'active' || marker?.shape === 'dot') return single
   if (context.bands) {
     const counts = Array.from({ length: context.bands.layers }, (_, i) => ['to-string', ['coalesce', ['get', `n${i}`], 0]])
@@ -152,7 +154,10 @@ export function iconImage(context: LayerContext, state: 'normal' | 'active'): Ex
     return ['case', ['has', 'point_count'], ['concat', 'bands|', context.bands.setKey, '|', ...joined], single]
   }
   if (context.tileBandsKey) {
-    return ['case', ['all', isCluster(context), ['has', propsOf(context).counts]], ['concat', 'bandsjson|', context.tileBandsKey, '|', ['to-string', ['get', propsOf(context).counts]]], single]
+    const counts = propsOf(context).counts
+    // A `counts` text past the cap is not put into an image name; the cluster stays the plain pin with its total.
+    const usable: Expression = ['all', isCluster(context), ['has', counts], ['<', ['length', ['to-string', ['get', counts]]], MAX_COUNTS]]
+    return ['case', usable, ['concat', 'bandsjson|', context.tileBandsKey, '|', ['to-string', countOf(context)], '|', ['to-string', ['get', counts]]], single]
   }
   return single
 }
@@ -173,7 +178,7 @@ function markerLayout(context: LayerContext) {
   return {
     'icon-anchor': dot ? 'center' : 'bottom',
     'icon-offset': dot ? [0, 0] : [0, 8],
-    'icon-size': markerScale(context.marker),
+    'icon-size': context.scaled ? ['*', markerScale(context.marker), ['coalesce', ['get', 'scale'], 1]] : markerScale(context.marker),
     'icon-allow-overlap': !context.hideOverlap,
     'icon-ignore-placement': !context.hideOverlap,
     'symbol-sort-key': sortKey(context),
@@ -190,6 +195,11 @@ function symbol(id: string, context: LayerContext, filter: Expression, image: Ex
     layout: { 'icon-image': image, ...markerLayout(context) },
   } as unknown as LayerSpecification
 }
+
+/** The filter of a source's pin layer; applied again when the keys switched on change. */
+export const pinFilter = (context: LayerContext): Expression => keyFilter(context, geometryIs(pointTypes))
+export const polygonFilter = (context: LayerContext): Expression => keyFilter(context, geometryIs(polygonTypes))
+export const lineFilter = (context: LayerContext): Expression => keyFilter(context, geometryIs(lineTypes))
 
 export function pinLayer(context: LayerContext): LayerSpecification {
   return symbol(layerIds(context).pins, context, geometryIs(pointTypes), iconImage(context, 'normal'))
@@ -255,8 +265,39 @@ export function shapeLayers(context: LayerContext): LayerSpecification[] {
 export const focusSource = 'mapview-focus'
 export const focusLayer = 'mapview-focus-ring'
 
+/**
+ * Empty layers that fix the drawing order, so a part of the scene (the client points, one tile
+ * source, one live layer) can be rebuilt without touching the others: each part inserts its layers
+ * below its anchor. From the bottom: the area, shapes, pins, the selected pin, live markers, the ring.
+ */
+export const anchors = { shapes: 'mapview-anchor-shapes', pins: 'mapview-anchor-pins', actives: 'mapview-anchor-actives', live: 'mapview-anchor-live', focus: 'mapview-anchor-focus' } as const
+
+export function anchorSpecs(): LayerSpecification[] {
+  return Object.values(anchors).map((id) => ({ id, type: 'symbol', source: focusSource, filter: ['==', ['geometry-type'], 'None'] })) as unknown as LayerSpecification[]
+}
+
+export const groupSource = 'mapview-groups'
+export const groupLinkSource = 'mapview-group-links'
+export const groupDiscLayer = 'mapview-groups|disc'
+export const groupLinkLayer = 'mapview-group-links|line'
+
+const notDisc: Expression = ['!', ['has', 'radius']]
+
+/** The open group: a translucent disc in the centre's colour (opacity 0.2), a dashed connector to the chosen satellite, the pins of the group. */
+export function groupDiscSpec(): LayerSpecification {
+  return { id: groupDiscLayer, type: 'circle', source: groupSource, filter: ['has', 'radius'], paint: { 'circle-radius': ['get', 'radius'], 'circle-color': ['get', 'color'], 'circle-opacity': 0.2 } } as unknown as LayerSpecification
+}
+
+export function groupLinkSpec(palette: LayerPalette): LayerSpecification {
+  return { id: groupLinkLayer, type: 'line', source: groupLinkSource, paint: { 'line-color': palette.ink, 'line-width': 2, 'line-opacity': 0.85, 'line-dasharray': [2, 2] } } as unknown as LayerSpecification
+}
+
+export function groupPinLayer(context: LayerContext): LayerSpecification {
+  return symbol(layerIds(context).pins, context, ['all', geometryIs(pointTypes), notDisc], iconImage(context, 'normal'))
+}
+
 /** Image name of the focus outline of a pin that is `extra` units taller than today's. */
-export const ringImageName = (extra: number) => (extra > 0 ? `ring|${extra}` : pinImageId({ state: 'ring', color: '', initial: '', count: '' }))
+export const ringImageName = (extra: number, dotDiameter?: number) => (dotDiameter ? dotRingImageId(dotDiameter) : extra > 0 ? `ring|${extra}` : pinImageId({ state: 'ring', color: '', initial: '', count: '' }))
 
 /** The focus outline, laid over whichever pin or cluster has keyboard focus. */
 export function ringLayer(): LayerSpecification {

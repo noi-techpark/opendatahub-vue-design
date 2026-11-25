@@ -168,7 +168,7 @@ describe('MapAreaFilter', () => {
       await wrapper.setProps({ modelValue: value })
       expect(draw.features[0]!.properties.mode).toBe('polygon')
       expect(wrapper.findAll('input').map((i) => i.element.value)).toEqual(['11', '46', '13', '48'])
-      expect(live(wrapper)).toBe('Polygon set, 4 vertices')
+      expect(live(wrapper)).toBe('Polygon set, 3 vertices')
     })
 
     it('sets a MULTIPOLYGON and shows it through the map\'s area layer, since the drawing edits one polygon', async () => {
@@ -218,7 +218,7 @@ describe('MapAreaFilter', () => {
       expect(value.simplified).toMatchObject({ from: 301 })
       expect(value.simplified!.to).toBeLessThanOrEqual(250)
       expect(value.wkt!.length).toBeLessThanOrEqual(5000)
-      expect(live(wrapper)).toMatch(/^Polygon set, \d+ vertices, simplified from 301$/)
+      expect(live(wrapper)).toMatch(/^Polygon set, \d+ vertices, simplified from 300$/)
     })
 
     it('draws a polygon of 300 vertices the user drew as the simplified outline the API will get', async () => {
@@ -270,7 +270,25 @@ describe('MapAreaFilter', () => {
       expect(wrapper.findAll('input').map((i) => i.element.value)).toEqual(['10.38', '46.2', '12.48', '47.1'])
     })
 
-    it('gives an empty area over open sea the same way as any other, and clears it', async () => {
+    it('takes a small rectangle as it is, and counts the corners a person counts', async () => {
+    const { wrapper } = await mountFilter()
+    for (const [i, value] of ['11', '46', '11.0006', '46.0006'].entries()) await wrapper.findAll('input')[i]!.setValue(value)
+    await wrapper.find('form').trigger('submit')
+    const [value] = wrapper.emitted('update:modelValue')!.at(-1) as [AreaFilterValue]
+    expect(value.wkt).toBe('POLYGON ((11 46, 11.0006 46, 11.0006 46.0006, 11 46.0006, 11 46))')
+    expect(value.simplified).toBeUndefined()
+  })
+
+  it('shows an area that cannot be made to fit, for the tools and the edge fields too', async () => {
+    const { wrapper, draw } = await mountFilter()
+    await buttonNamed(wrapper, 'Draw polygon').trigger('click')
+    const speck = Array.from({ length: 300 }, (_, i) => [10 + i * 1e-7, 40 + (i % 2) * 1e-7])
+    draw.finishDrawing({ type: 'Polygon', coordinates: [[...speck, speck[0]!]] })
+    await flushPromises()
+    expect(wrapper.find('ul[role=alert]').text()).toBe('The area is too small to keep.')
+  })
+
+  it('gives an empty area over open sea the same way as any other, and clears it', async () => {
       const { wrapper } = await mountFilter({ points: [{ id: 'a', lng: 11.2, lat: 46.2, label: 'A' }] })
       for (const [i, value] of ['0', '0', '1', '1'].entries()) await wrapper.findAll('input')[i]!.setValue(value)
       await wrapper.find('form').trigger('submit')

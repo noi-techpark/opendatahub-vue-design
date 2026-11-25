@@ -105,16 +105,27 @@ export function useMapInstance(container: Ref<HTMLElement | undefined>, options:
       const control = () => new module.AttributionControl({ compact: plan.compact, customAttribution: plan.custom ? escapeText(plan.custom) : undefined })
       let attrib = control()
       instance.addControl(attrib, 'bottom-right')
-      const fold = () => attributionContainer(element)?.classList.remove('maplibregl-compact-show')
-      if (plan.foldedAtStart) fold()
-      if (plan.foldAfter) setTimeout(fold, plan.foldAfter)
+      // MapLibre expands its compact control again on the first source and style updates, so the fold comes after the first idle, and again for a control made later.
+      const fold = () => {
+        const box = attributionContainer(element)
+        box?.classList.remove('maplibregl-compact-show')
+        box?.removeAttribute('open')
+      }
+      let foldTimer: ReturnType<typeof setTimeout> | undefined
+      const applyFold = () => {
+        if (plan.foldedAtStart) fold()
+        if (plan.foldAfter && !foldTimer) foldTimer = setTimeout(fold, plan.foldAfter)
+      }
+      applyFold()
       // A style that leaves OpenStreetMap out of its attribution does not remove the credit: it is appended.
       const ensureCredit = () => {
         const box = attributionContainer(element)
-        if (!box || hasOsmCredit(box)) return
-        instance.removeControl(attrib)
-        attrib = new module.AttributionControl({ compact: plan.compact, customAttribution: [...(plan.custom ? [escapeText(plan.custom)] : []), osmCredit] })
-        instance.addControl(attrib, 'bottom-right')
+        if (box && !hasOsmCredit(box)) {
+          instance.removeControl(attrib)
+          attrib = new module.AttributionControl({ compact: plan.compact, customAttribution: [...(plan.custom ? [escapeText(plan.custom)] : []), osmCredit] })
+          instance.addControl(attrib, 'bottom-right')
+        }
+        applyFold()
       }
       instance.on('style.load', () => instance.once('idle', ensureCredit))
       maplibre.value = module

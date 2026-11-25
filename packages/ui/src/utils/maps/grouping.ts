@@ -48,7 +48,10 @@ export function groupByProperty(features: readonly MapLayerFeature[], key: strin
   return [...groups.values()]
 }
 
-/** Every group of the page: those the features name through `parentId` and those a `grouping` function returns. Without either, none. */
+/** The ids a group is made of: its children and its parent. */
+export const membersOfGroup = (group: MapGroup): string[] => (group.parent && !group.children.includes(group.parent) ? [group.parent, ...group.children] : group.children)
+
+/** Every group of the page: those the features name through `parentId` and those a `grouping` function returns. Without either, none; a set of fewer than two places is not a group. */
 export function resolveGroups(features: readonly MapLayerFeature[], grouping?: MapGrouping): MapGroup[] {
   const groups = new Map<string, MapGroup>()
   for (const group of [...groupByParentId(features), ...(grouping ? grouping(features) : [])]) {
@@ -56,5 +59,5 @@ export function resolveGroups(features: readonly MapLayerFeature[], grouping?: M
     if (!found) groups.set(group.id, { ...group, children: [...group.children] })
     else found.children.push(...group.children.filter((id) => !found.children.includes(id)))
   }
-  return [...groups.values()].filter((group) => group.children.length > 0)
+  return [...groups.values()].filter((group) => membersOfGroup(group).length >= 2)
 }

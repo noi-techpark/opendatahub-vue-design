@@ -46,13 +46,18 @@ function parseObject(value: unknown): Record<string, unknown> | undefined {
 
 /** The record's own properties: the tile's, minus its bookkeeping, with the JSON `data` merged in; a bare `data` string becomes `name`. */
 export function recordOf(properties: Record<string, unknown>): Record<string, unknown> {
-  const own: Record<string, unknown> = {}
-  for (const [key, value] of Object.entries(properties)) if (!tileKeys.has(key)) own[key] = value
+  // No prototype, and no `__proto__` key from a hostile tile.
+  const own: Record<string, unknown> = Object.create(null) as Record<string, unknown>
+  for (const [key, value] of Object.entries(properties)) if (!tileKeys.has(key) && key !== '__proto__') own[key] = value
   const parsed = parseObject(properties.data)
-  if (parsed) Object.assign(own, parsed)
-  else if (typeof properties.data === 'string' && properties.data) own.name = properties.data
+  if (parsed) {
+    for (const [key, value] of Object.entries(parsed)) if (key !== '__proto__') own[key] = value
+  } else if (typeof properties.data === 'string' && properties.data && !isOversized(properties.data)) own.name = properties.data
   return own
 }
+
+/** Whether a tile's `data` is past the size the component reads (MAP-1300): it is ignored, not shown as a name. */
+export const isOversized = (data: unknown) => typeof data === 'string' && data.length > MAX_JSON
 
 const text = (value: unknown) => (typeof value === 'string' ? value.trim() || undefined : typeof value === 'number' ? String(value) : undefined)
 

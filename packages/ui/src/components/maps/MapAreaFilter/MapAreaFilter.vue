@@ -11,7 +11,7 @@ import { useMediaQuery } from '../../../utils/useMediaQuery'
 import { round } from '../../../utils/maps/geo'
 import { createDrawing } from '../../../utils/maps/drawing'
 import type { Drawing, DrawTool } from '../../../utils/maps/drawing'
-import { bboxOf, parseShape, rectangle, simplifyShape } from '../../../utils/maps/shape'
+import { bboxOf, distinctVertices, parseShape, rectangle, simplifyShape } from '../../../utils/maps/shape'
 import type { Shape, ShapeErrorCode } from '../../../utils/maps/shape'
 import type { Bbox, MapGeometry, MultiPolygonGeometry, PolygonGeometry, Position } from '../../../utils/maps/types'
 import { toWkt } from '../../../utils/maps/wkt'
@@ -208,7 +208,9 @@ const edges = ['west', 'south', 'east', 'north'] as const
 type Edge = (typeof edges)[number]
 const fieldErrors = ref<Partial<Record<Edge, string>>>({})
 const wktError = ref<string>()
-const errorMessages = computed(() => [...edges.flatMap((edge) => (fieldErrors.value[edge] ? [{ id: `${manualId}-${edge}`, text: `${text.value[edge]}: ${fieldErrors.value[edge]}` }] : [])), ...(wktError.value ? [{ id: `${manualId}-wkt`, text: wktError.value }] : [])])
+/** An error of an area that came from the tools or the edge fields, shown with the others. */
+const commitError = ref<string>()
+const errorMessages = computed(() => [...edges.flatMap((edge) => (fieldErrors.value[edge] ? [{ id: `${manualId}-${edge}`, text: `${text.value[edge]}: ${fieldErrors.value[edge]}` }] : [])), ...(wktError.value ? [{ id: `${manualId}-wkt`, text: wktError.value }] : []), ...(commitError.value ? [{ id: `${manualId}-commit`, text: commitError.value }] : [])])
 
 function announce(message: string) {
   announcement.value = ''
@@ -220,6 +222,7 @@ function fillFields(value: AreaFilterValue | undefined) {
   wktText.value = value ? (value.wkt ?? toWkt(value.geometry, 5)) : ''
   fieldErrors.value = {}
   wktError.value = undefined
+  commitError.value = undefined
 }
 
 function valueOf(shape: Shape, wkt: string, simplified: { from: number; to: number } | undefined): AreaFilterValue {
@@ -251,6 +254,7 @@ function commit(shape: Shape, origin: 'draw' | 'fields' | 'wkt'): boolean {
   if (result.error || !result.shape || !result.wkt) {
     const reason = errorText(result.error ?? 'collapsed')
     if (origin === 'wkt') wktError.value = reason
+    else commitError.value = reason
     announce(fill(text.value.announceInvalid, { reason }))
     return false
   }
@@ -266,7 +270,7 @@ function commit(shape: Shape, origin: 'draw' | 'fields' | 'wkt'): boolean {
   announce(
     rect
       ? text.value.announceRectangle
-      : fill(value.simplified ? text.value.announceSimplified : text.value.announcePolygon, { count: result.to, from: result.from }),
+      : fill(value.simplified ? text.value.announceSimplified : text.value.announcePolygon, { count: distinctVertices(result.shape), from: distinctVertices(shape) }),
   )
   return true
 }
@@ -324,6 +328,7 @@ function applyFields() {
   if (!errors.south && !errors.north && numbers.south >= numbers.north) errors.south = errors.north = text.value.invalidBounds
   fieldErrors.value = errors
   wktError.value = undefined
+  commitError.value = undefined
   const first = edges.find((edge) => errors[edge])
   if (first) {
     announce(fill(text.value.announceInvalid, { reason: errors[first]! }))

@@ -53,7 +53,7 @@ satellites (MAP-210 to 213). analytics-v2's rule (same coordinate) and the catal
 
 - Lines and polygons never cluster and never get a pin (MAP-200, 201).
 - **Today's pin (69 x 76 px) and today's cluster radius (103 px) stay the default** for one layer and
-  for every single feature. `marker = { shape, size }` and `clustering = { strategy, badge, radius,
+  for every single feature. `marker = { shape, size }` and `clustering = { strategy, radius,
   maxZoom, maxBands }` are props; `compact` and `dot` markers exist and are not the default (MAP-109,
   202).
 - **Where several layers share a cluster, `merged` clustering draws the banded pin** (MAP-204, 209):

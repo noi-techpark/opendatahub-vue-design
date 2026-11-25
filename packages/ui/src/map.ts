@@ -9,7 +9,6 @@ export { default as MapView } from './components/maps/MapView/MapView.vue'
 export type { MapFeature, MapKinds, MapKindStyle, MapPoint, MapShape, MapTileSource, MapViewLabels } from './components/maps/MapView/MapView.vue'
 export { allLayers, leafLayers } from './utils/maps/contract'
 export type {
-  ClusterBadge,
   ClusterStrategy,
   MapAreaContext,
   MapClearEvent,

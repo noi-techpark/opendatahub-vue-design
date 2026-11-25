@@ -95,13 +95,23 @@ describe('validateShape and simplifyShape', () => {
     expect(simplifyShape(ten).shape).toBeDefined()
   })
 
-  it('drops a hole that collapses and a polygon that collapses', () => {
-    const outer = rectangle([10, 40, 11, 41]).coordinates[0]!
-    const hole: Position[] = [[10.5, 40.5], [10.50001, 40.5], [10.50001, 40.50001], [10.5, 40.5]]
-    const result = simplifyShape({ type: 'Polygon', coordinates: [outer, hole] })
+  it('leaves a shape that holds the limits as it is: a small rectangle and a nine-vertex polygon', () => {
+    const small = rectangle([11, 46, 11.0006, 46.0006])
+    expect(simplifyShape(small)).toMatchObject({ simplified: false, wkt: 'POLYGON ((11 46, 11.0006 46, 11.0006 46.0006, 11 46.0006, 11 46))' })
+    const nine: Shape = { type: 'Polygon', coordinates: [wobble(8)] }
+    const result = simplifyShape(nine)
+    expect(result.simplified).toBe(false)
+    expect(result.to).toBe(9)
+    expect(result.error).toBeUndefined()
+  })
+
+  it('drops a hole that collapses when it has to simplify, and refuses a shape that collapses entirely', () => {
+    const hole: Position[] = [[11.5, 46.5], [11.50001, 46.5], [11.50001, 46.50001], [11.5, 46.5]]
+    const result = simplifyShape({ type: 'Polygon', coordinates: [wobble(300), hole] })
+    expect(result.error).toBeUndefined()
     expect(polygonsOf(result.shape!)[0]).toHaveLength(1)
-    const speck: Shape = { type: 'Polygon', coordinates: [[[10.5, 40.5], [10.50001, 40.5], [10.50001, 40.50001], [10.5, 40.5]]] }
-    expect(simplifyShape(speck).error).toBe('collapsed')
+    const speck: Position[][] = Array.from({ length: 70 }, (_, i) => [[10 + i * 1e-5, 40], [10 + i * 1e-5 + 5e-6, 40], [10 + i * 1e-5, 40.000005], [10 + i * 1e-5, 40]])
+    expect(simplifyShape({ type: 'Polygon', coordinates: speck }).error).toBe('collapsed')
   })
 
   it('is stable: simplifying twice changes nothing', () => {

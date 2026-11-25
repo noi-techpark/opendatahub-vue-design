@@ -3,7 +3,7 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
 
 import { describe, expect, it } from 'vitest'
-import { countOf, countsOf, isClusterFeature, keysOf, labelOf, membersOf, recordOf, withClustering } from './tiles'
+import { countOf, countsOf, isClusterFeature, isOversized, keysOf, labelOf, membersOf, recordOf, withClustering } from './tiles'
 
 describe('withClustering', () => {
   const url = 'https://t.test/{z}/{x}/{y}.pbf'
@@ -49,6 +49,23 @@ describe('clusters', () => {
     expect(isClusterFeature({ id: 'x' })).toBe(false)
     expect(countOf({ count: '12' })).toBe(12)
     expect(countOf({})).toBe(1)
+  })
+})
+
+describe('a record built from a tile', () => {
+  it('has no prototype and no __proto__, whatever the tile says', () => {
+    const record = recordOf({ id: 'a', __proto__x: 1, data: '{"__proto__":{"polluted":true},"title":"T"}' } as Record<string, unknown>)
+    expect(Object.getPrototypeOf(record)).toBeNull()
+    expect(Object.keys(record)).toEqual(['id', '__proto__x', 'title'])
+    expect(({} as Record<string, unknown>).polluted).toBeUndefined()
+  })
+
+  it('ignores a data attribute past the size limit instead of naming the place with it', () => {
+    expect(recordOf({ id: 'a', data: 'x'.repeat(200_000) })).toEqual(expect.objectContaining({ id: 'a' }))
+    expect(recordOf({ id: 'a', data: 'x'.repeat(200_000) }).name).toBeUndefined()
+    expect(recordOf({ id: 'a', data: 'Castle' }).name).toBe('Castle')
+    expect(isOversized('x'.repeat(100_001))).toBe(true)
+    expect(isOversized('x')).toBe(false)
   })
 })
 
