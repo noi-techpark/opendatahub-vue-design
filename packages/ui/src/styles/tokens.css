@@ -6,6 +6,9 @@
 
 /* RGB channels, not colours: the Tailwind preset wraps them in rgb(… / alpha). */
 :root {
+  /* Height of the pinned app header, which sticky sidebars, toolbars and panels sit under. */
+  --odh-header-height: 65px;
+
   --color-ink: 31 33 37;
   --color-ink-muted: 86 90 100;
   --color-ink-subtle: 138 141 148;

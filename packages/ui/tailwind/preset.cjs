@@ -135,8 +135,8 @@ module.exports = {
   plugins: [
     plugin(({ addVariant, addBase }) => {
       addVariant('pointer-coarse', '@media (pointer: coarse)')
-      // The header is 65px and pinned, so an anchor jump or a focused `#main` must land below it.
-      addBase({ 'html:has([data-odh-header])': { scrollPaddingTop: '5rem' } })
+      // The header is pinned, so an anchor jump or a focused `#main` must land below it.
+      addBase({ 'html:has([data-odh-header])': { scrollPaddingTop: 'calc(var(--odh-header-height, 65px) + 1rem)' } })
     }),
   ],
 }

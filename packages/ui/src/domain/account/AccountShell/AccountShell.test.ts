@@ -55,7 +55,7 @@ describe('AccountShell', () => {
     const wrapper = mount(AccountShell, { props })
     expect(wrapper.get('header').classes()).toEqual(expect.arrayContaining(['sticky', 'top-0']))
     expect(wrapper.get('aside').classes()).toEqual(
-      expect.arrayContaining(['sticky', 'top-[65px]', 'h-[calc(100dvh-65px)]', 'overflow-y-auto']),
+      expect.arrayContaining(['sticky', 'top-[var(--odh-header-height,65px)]', 'self-stretch', 'overflow-y-auto']),
     )
   })
 

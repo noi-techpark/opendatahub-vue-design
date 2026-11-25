@@ -5,9 +5,20 @@ SPDX-License-Identifier: AGPL-3.0-or-later
 -->
 
 <script setup lang="ts">
-import { Check, ChevronDown } from '@lucide/vue'
-import { SelectContent, SelectItem, SelectItemIndicator, SelectItemText, SelectPortal, SelectRoot, SelectTrigger, SelectViewport } from 'reka-ui'
-import { computed, useAttrs, useId } from 'vue'
+import { Check, ChevronDown, ChevronUp } from '@lucide/vue'
+import {
+  SelectContent,
+  SelectItem,
+  SelectItemIndicator,
+  SelectItemText,
+  SelectPortal,
+  SelectRoot,
+  SelectScrollDownButton,
+  SelectScrollUpButton,
+  SelectTrigger,
+  SelectViewport,
+} from 'reka-ui'
+import { computed, ref, useAttrs, useId } from 'vue'
 import { useMediaQuery } from '../../../utils/useMediaQuery'
 
 export interface SelectOption {
@@ -33,6 +44,8 @@ const props = withDefaults(
     block?: boolean
     /** Draws the error border and sets `aria-invalid`; pair it with a `FormField` error message. */
     invalid?: boolean
+    /** Where the open list is attached: a selector or an element. By default the modal `<dialog>` that holds the control, which is the only place a list can be seen and used above it, else the page body. */
+    to?: string | HTMLElement
   }>(),
   { size: 'md' },
 )
@@ -61,8 +74,22 @@ const triggerAttrs = computed(() => {
   return rest
 })
 
+// The primitive's own form field (it needs a name, which it is not given) would submit the stand-in and ignore `required`, so the form gets this one.
+const formName = computed(() => (typeof attrs.name === 'string' && attrs.name ? attrs.name : undefined))
+const isRequired = computed(() => attrs.required !== undefined && attrs.required !== false)
+const trigger = ref<{ $el: HTMLElement } | null>(null)
+const portalTarget = ref<string | HTMLElement>('body')
+
+function onOpenChange(open: boolean) {
+  if (open) portalTarget.value = props.to ?? trigger.value?.$el.closest('dialog') ?? 'body'
+}
+
+function focusTrigger() {
+  trigger.value?.$el.focus()
+}
+
 const itemClasses =
-  'relative flex min-h-9 cursor-pointer select-none items-center gap-2 rounded-inner px-3 text-body text-ink outline-none data-[highlighted]:bg-surface-muted data-[state=checked]:font-bold data-[disabled]:cursor-not-allowed data-[disabled]:text-ink-disabled'
+  'relative flex min-h-9 [@media(any-pointer:coarse)]:min-h-touch cursor-pointer select-none items-center gap-2 rounded-inner px-3 text-body text-ink outline-none data-[highlighted]:bg-surface-muted data-[state=checked]:font-bold data-[disabled]:cursor-not-allowed data-[disabled]:text-ink-disabled'
 </script>
 
 <template>
@@ -107,12 +134,26 @@ const itemClasses =
       v-else
       :model-value="toItem(model)"
       :disabled="isDisabled"
-      :name="typeof attrs.name === 'string' ? attrs.name : undefined"
-      :required="attrs.required !== undefined && attrs.required !== false"
+      :required="isRequired"
       @update:model-value="model = fromItem($event as string)"
+      @update:open="onOpenChange"
     >
+      <input
+        v-if="formName || isRequired"
+        type="text"
+        :name="formName"
+        :value="model ?? ''"
+        :required="isRequired"
+        :disabled="isDisabled"
+        tabindex="-1"
+        autocomplete="off"
+        aria-hidden="true"
+        class="sr-only"
+        @focus="focusTrigger"
+      >
       <SelectTrigger
         :id="id"
+        ref="trigger"
         v-bind="triggerAttrs"
         :data-value="model"
         :aria-invalid="isInvalid ? true : undefined"
@@ -128,13 +169,19 @@ const itemClasses =
         >{{ prefix }}</span>
         <span class="truncate">{{ selectedLabel }}</span>
       </SelectTrigger>
-      <SelectPortal>
+      <SelectPortal :to="portalTarget">
         <SelectContent
           position="popper"
           :side-offset="4"
           :collision-padding="16"
           class="z-50 max-h-[min(320px,var(--reka-select-content-available-height))] min-w-[var(--reka-select-trigger-width)] overflow-hidden rounded-control border border-line-strong bg-surface text-ink shadow-[0_6px_16px_rgb(var(--color-ink)/0.12)]"
         >
+          <SelectScrollUpButton class="flex h-6 items-center justify-center text-ink-muted">
+            <ChevronUp
+              class="size-4"
+              aria-hidden="true"
+            />
+          </SelectScrollUpButton>
           <SelectViewport class="p-1">
             <SelectItem
               v-for="option in options"
@@ -153,6 +200,12 @@ const itemClasses =
               </SelectItemIndicator>
             </SelectItem>
           </SelectViewport>
+          <SelectScrollDownButton class="flex h-6 items-center justify-center text-ink-muted">
+            <ChevronDown
+              class="size-4"
+              aria-hidden="true"
+            />
+          </SelectScrollDownButton>
         </SelectContent>
       </SelectPortal>
     </SelectRoot>

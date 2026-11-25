@@ -18,7 +18,11 @@ SPDX-License-Identifier: CC0-1.0
 
 ## Option list
 
-The list is a bordered panel with the menus' radius and shadow, 36px rows, the chosen option in bold with an accent check mark and a shaded row under the pointer or the keyboard. It opens below the control, as wide as the control at least, flips above it when there is no room and scrolls past 320px. An option may use the empty string as its `value` (a "choose a field" row); the component carries it through the list transparently.
+The list is a bordered panel with the menus' radius and shadow, 36px rows, the chosen option in bold with an accent check mark and a shaded row under the pointer or the keyboard. It opens below the control, as wide as the control at least, flips above it when there is no room and scrolls past 320px, with scroll arrows at its ends. It is attached to the modal `<dialog>` that holds the control, else to the page body (`to` overrides), because a list outside a modal dialog would paint behind it. An option may use the empty string as its `value` (a "choose a field" row); the component carries it through the list transparently.
+
+## Forms
+
+With `name` the designed list submits the chosen `value` through its own hidden field, an empty-string option as an empty string; with `required` that field blocks the submit until an option with a value is chosen, and the control carries `aria-required`. The native select of a touch screen does the same by itself.
 
 ## Testing
 

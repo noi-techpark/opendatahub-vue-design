@@ -168,7 +168,7 @@ function closeOnNavigate(event: MouseEvent) {
     <div class="flex min-h-0 w-full flex-1">
       <aside
         v-if="isDesktop"
-        class="sticky top-[65px] h-[calc(100dvh-65px)] w-[264px] shrink-0 self-start overflow-y-auto border-r border-line bg-surface-muted"
+        class="sticky top-[var(--odh-header-height,65px)] max-h-[calc(100dvh-var(--odh-header-height,65px))] w-[264px] shrink-0 self-stretch overflow-y-auto border-r border-line bg-surface-muted"
       >
         <AccountNav
           :groups="groups"

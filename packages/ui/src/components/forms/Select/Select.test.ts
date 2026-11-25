@@ -207,6 +207,70 @@ describe('Select with a mouse or keyboard', () => {
     expect(prefix.text()).toBe('Sort:')
   })
 
+  it('opens its list inside the modal dialog that holds it, else in the body', async () => {
+    const dialog = document.createElement('dialog')
+    document.body.appendChild(dialog)
+    dialog.showModal()
+    const inside = mount(Select, { props: { label: 'Sort by', options: sortOptions, modelValue: 'recent' }, attachTo: dialog })
+    await inside.get('[role="combobox"]').trigger('keydown', { key: 'Enter' })
+    await flushPromises()
+    expect(listbox()?.closest('dialog')).toBe(dialog)
+    inside.unmount()
+    dialog.remove()
+    const { wrapper } = await openSelect()
+    expect(listbox()?.closest('dialog')).toBeNull()
+    wrapper.unmount()
+  })
+
+  it('attaches its list to the element given with `to`', async () => {
+    const host = document.createElement('div')
+    document.body.appendChild(host)
+    const { wrapper } = await openSelect({ to: host })
+    expect(listbox()?.closest('div')?.parentElement ?? listbox()?.parentElement).not.toBeNull()
+    expect(host.contains(listbox())).toBe(true)
+    wrapper.unmount()
+  })
+
+  describe('in a form', () => {
+    function submitted(form: HTMLFormElement) {
+      return Object.fromEntries(new FormData(form).entries())
+    }
+
+    it('submits the chosen value under its name, and an empty-string option as empty, never the stand-in', async () => {
+      const form = document.createElement('form')
+      document.body.appendChild(form)
+      const wrapper = mount(Select, {
+        props: { label: 'Order', options: [{ value: '', label: 'Any' }, { value: 'a', label: 'Alpha' }], modelValue: '' },
+        attrs: { name: 'order' },
+        attachTo: form,
+      })
+      expect(submitted(form)).toEqual({ order: '' })
+      await wrapper.setProps({ modelValue: 'a' })
+      expect(submitted(form)).toEqual({ order: 'a' })
+      wrapper.unmount()
+    })
+
+    it('blocks a submit while a required select has no value, and says so to assistive technology', async () => {
+      const form = document.createElement('form')
+      document.body.appendChild(form)
+      const wrapper = mount(Select, {
+        props: { label: 'Order', options: [{ value: '', label: 'Choose' }, { value: 'a', label: 'Alpha' }], modelValue: '' },
+        attrs: { name: 'order', required: true },
+        attachTo: form,
+      })
+      expect(form.checkValidity()).toBe(false)
+      expect(wrapper.get('[role="combobox"]').attributes('aria-required')).toBe('true')
+      await wrapper.setProps({ modelValue: 'a' })
+      expect(form.checkValidity()).toBe(true)
+      wrapper.unmount()
+    })
+
+    it('adds no field when it has neither a name nor required', () => {
+      const wrapper = mount(Select, { props: { label: 'Order', options: sortOptions, modelValue: 'recent' } })
+      expect(wrapper.find('input').exists()).toBe(false)
+    })
+  })
+
   it('shows blank while the model matches no option', () => {
     const wrapper = mount(Select, { props: { label: 'L', options: sortOptions, modelValue: 'nope' } })
     expect(wrapper.get('[role="combobox"]').text()).toBe('')
