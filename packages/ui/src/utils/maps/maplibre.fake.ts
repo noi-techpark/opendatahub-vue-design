@@ -65,7 +65,7 @@ export class FakeMap {
   filters = new Map<string, unknown>()
   resolver: ((id: string) => unknown) | undefined
   calls: Array<[string, ...unknown[]]> = []
-  canvas = { clientWidth: 1000, clientHeight: 600, style: {} as Record<string, string> }
+  canvas = { clientWidth: 1000, clientHeight: 600, style: {} as Record<string, string>, getBoundingClientRect: () => ({ left: 0, top: 0 }) }
   removed = false
   zoom = 8
   constructor(public options: Record<string, unknown>) {

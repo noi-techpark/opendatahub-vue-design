@@ -2,11 +2,13 @@
 //
 // SPDX-License-Identifier: AGPL-3.0-or-later
 
-// The findings of the review of the map core, one test each, and the network-and-live scenario
-// (TS-26): static server tiles and a live layer on one map.
+// How MapView builds and keeps its scene: it rests when nothing changes, each layer is its own part,
+// groups open into satellites, tile data is read with care, and a static network and live
+// positions share one map (TS-26).
 import { flushPromises, mount } from '@vue/test-utils'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import type { MapFeatureInput, MapLayerSpec } from '../../../utils/maps/contract'
+import { clusterCell } from '../../../utils/maps/geo'
 import { groupByProperty } from '../../../utils/maps/grouping'
 import { fakes } from '../../../utils/maps/maplibre.fake'
 import type { FakeMap, RenderedFeature } from '../../../utils/maps/maplibre.fake'
@@ -60,7 +62,7 @@ const options = () => [...document.body.querySelectorAll('[role=option]')].map((
 const tilePin = (id: string, properties: Record<string, unknown>, coordinates = [11.2, 46.6], source = 'mapview-tiles-t'): RenderedFeature => ({ source, layer: `${source}|stops|pins`, sourceLayer: 'stops', properties: { id, ...properties }, geometry: { type: 'Point', coordinates } })
 const livePin = (map: FakeMap, id: string): RenderedFeature => ({ source: 'mapview-live-0', layer: 'mapview-live-0|dot', properties: { id }, geometry: data(map, 'mapview-live-0').features.find((f) => f.properties.id === id)!.geometry })
 
-describe('review findings', () => {
+describe('MapView scene', () => {
   beforeEach(() => fakes.reset())
   afterEach(() => {
     document.body.innerHTML = ''
@@ -114,7 +116,7 @@ describe('review findings', () => {
     })
   })
 
-  describe('opening a cluster with the pointer (finding 4)', () => {
+  describe('opening a cluster with the pointer', () => {
     const cluster = (): RenderedFeature => ({ source: 'mapview-points', layer: 'mapview-points|pins', properties: { cluster: true, cluster_id: 7, point_count: 2 }, geometry: { type: 'Point', coordinates: [11.1, 46.6] } })
     const click = (map: FakeMap, shiftKey: boolean) => map.fire('click', { point: { x: 100, y: 100 }, originalEvent: { target: map.canvas, shiftKey } })
 
@@ -148,7 +150,7 @@ describe('review findings', () => {
     })
   })
 
-  describe('rebuilding only what changed (finding 5)', () => {
+  describe('rebuilding only what changed', () => {
     it('keeps the tile source and its URL when another layer is switched on or off, and when a live layer grows past 300', async () => {
       const t = tiles('t', { children: [{ id: 'g', title: 'G' }, { id: 'n', title: 'N' }] })
       const a = layer('a')
@@ -198,19 +200,35 @@ describe('review findings', () => {
     })
   })
 
-  describe('the image store (finding 7)', () => {
-    it('keeps at most 400 drawn images and removes the oldest, and the images of a band set that is gone', async () => {
+  describe('the image store', () => {
+    const stubDrawing = () => {
       vi.stubGlobal('Path2D', class { arc() {} closePath() {} })
       vi.spyOn(HTMLCanvasElement.prototype, 'getContext').mockReturnValue(new Proxy({}, { get: (_, name: string) => (name === 'getImageData' ? (_x: number, _y: number, w: number, h: number) => ({ width: w, height: h }) : () => undefined), set: () => true }) as never)
+    }
+
+    it('keeps at most 400 images that stand for a count, removing the oldest, and never a single-place pin', async () => {
+      stubDrawing()
       const { map } = await mountMap({ layers: [layer('a'), layer('b')] })
+      await map.resolver!('pin|normal||A|1')
       for (let i = 0; i < 450; i++) await map.resolver!(`pin|normal||A|${i + 2}`)
-      expect(map.images.size).toBeLessThanOrEqual(400)
+      expect([...map.images.keys()].filter((id) => !id.endsWith('|1')).length).toBeLessThanOrEqual(400)
       expect(map.hasImage('pin|normal||A|2')).toBe(false)
       expect(map.hasImage('pin|normal||A|451')).toBe(true)
+      expect(map.hasImage('pin|normal||A|1')).toBe(true)
+    })
+
+    it('does not remove an image a cluster in view is drawn with, however old it is', async () => {
+      stubDrawing()
+      const { map } = await mountMap({ layers: [tiles('t')] })
+      await paint(map, [tilePin('', { cluster: true, count: 2 })])
+      await map.resolver!('pin|normal||A|2')
+      for (let i = 0; i < 450; i++) await map.resolver!(`pin|normal||A|${i + 3}`)
+      expect(map.hasImage('pin|normal||A|2')).toBe(true)
+      expect(map.hasImage('pin|normal||A|3')).toBe(false)
     })
   })
 
-  describe('groups (MAP-211, findings 8 and 9)', () => {
+  describe('groups (MAP-211)', () => {
     const at = (id: string, parent?: string, lng = 11.65, lat = 46.71): MapFeatureInput => place(id, lng, lat, { properties: { id, ...(parent ? { parent } : {}) } })
     const parking = (): MapLayerSpec => ({
       id: 'p',
@@ -220,12 +238,12 @@ describe('review findings', () => {
     })
     const rule = (f: Parameters<typeof groupByProperty>[0]) => groupByProperty(f, 'parent')
 
-    it('draws a closed group as one marker with its size, and takes its members out of the clustered points', async () => {
+    it('draws a closed group as one point weighted by its size in the clustered points, and takes its members out', async () => {
       const { map } = await mountMap({ layers: [parking()], grouping: rule, zoom: 12, center: [11.5, 46.6] })
-      const groupFeatures = data(map, 'mapview-groups').features
-      expect(groupFeatures).toHaveLength(1)
-      expect(groupFeatures[0]!.properties).toMatchObject({ group: '607440', count: 3 })
-      expect(data(map, 'mapview-points').features.map((f) => f.properties.id)).toEqual(['p:105'])
+      expect(data(map, 'mapview-groups').features).toHaveLength(0)
+      const points = data(map, 'mapview-points').features
+      expect(points.map((f) => f.properties.id)).toEqual(['p:105', 'group:607440'])
+      expect(points[1]!.properties).toMatchObject({ group: '607440', w: 3, layer: 'p' })
     })
 
     it('opens a group from the expand zoom into its centre, a disc at 0.2 opacity and satellites on a ring, the parent in the centre', async () => {
@@ -249,8 +267,13 @@ describe('review findings', () => {
       expect(distances.size).toBeGreaterThan(1)
     })
 
+    const projecting = (map: FakeMap) => {
+      map.project = (([lng, lat]: [number, number]) => ({ x: 100 + (lng - 11) * 1e4, y: 100 - (lat - 46.5) * 1e4 })) as never
+    }
+
     it('selects a satellite, promotes it to the centre and joins it to the centre by a dashed line', async () => {
       const { wrapper, map } = await mountMap({ layers: [parking()], grouping: rule, zoom: 16, center: [11.65, 46.71] })
+      projecting(map)
       const satellite = data(map, 'mapview-groups').features.find((f) => f.properties.id === 'p:607440_1')!
       await paint(map, [{ source: 'mapview-groups', layer: 'mapview-groups|pins', properties: { id: 'p:607440_1' }, geometry: satellite.geometry }])
       await key('Enter')
@@ -267,6 +290,7 @@ describe('review findings', () => {
 
     it('keeps the centre and draws the connector to the chosen satellite when promotion is off', async () => {
       const { wrapper, map } = await mountMap({ layers: [parking()], grouping: rule, zoom: 16, center: [11.65, 46.71], groupOptions: { promoteOnSelect: false } })
+      projecting(map)
       await wrapper.setProps({ selected: 'p:607440_1' })
       const centre = data(map, 'mapview-groups').features.find((f) => !f.properties.radius && f.properties.scale === 1)!
       expect(centre.properties.id).toBe('p:607440')
@@ -275,7 +299,7 @@ describe('review findings', () => {
 
     it('puts the satellites on the keyboard route and in the list, and the closed marker as one "N places here"', async () => {
       const { map } = await mountMap({ layers: [parking()], grouping: rule, zoom: 12, center: [11.65, 46.71] })
-      await paint(map, [{ source: 'mapview-groups', layer: 'mapview-groups|pins', properties: { id: 'group:607440', group: '607440', count: 3 }, geometry: { type: 'Point', coordinates: [11.65, 46.71] } }])
+      await paint(map, [{ source: 'mapview-points', layer: 'mapview-points|pins', properties: { id: 'group:607440', group: '607440', w: 3 }, geometry: { type: 'Point', coordinates: [11.65, 46.71] } }])
       expect(options()).toEqual(['3 places here'])
     })
 
@@ -313,7 +337,7 @@ describe('review findings', () => {
     })
   })
 
-  describe('tile data (findings 10, 11, 18, 19)', () => {
+  describe('tile data', () => {
     it('ignores an oversized data attribute, names the place by its id, and says so once on the layer', async () => {
       const { wrapper, map } = await mountMap({ layers: [tiles('t')] })
       await paint(map, [tilePin('x1', { data: 'x'.repeat(200_000) })])
@@ -343,7 +367,7 @@ describe('review findings', () => {
     })
   })
 
-  describe('selections before their features arrive (finding 12)', () => {
+  describe('selections before their features arrive', () => {
     it('waits for a features layer and selects once it is passed, without clearing', async () => {
       const { wrapper } = await mountMap({ layers: [], selected: 'a:a1' })
       await paint(fakes.maps[0]!, [])
@@ -361,7 +385,7 @@ describe('review findings', () => {
     })
   })
 
-  describe('setFeatures and setArea (finding 13)', () => {
+  describe('setFeatures and setArea', () => {
     type Api = { setFeatures: (id: string, list: MapFeatureInput[]) => void; setArea: (wkt: string | undefined) => void }
     it('replaces the features of one layer without the page rebuilding `layers`, until the page passes layers again', async () => {
       const a = layer('a', 2)
@@ -384,7 +408,7 @@ describe('review findings', () => {
     })
   })
 
-  describe('markers other than the pin (findings 15, 16)', () => {
+  describe('markers other than the pin', () => {
     it('puts the chip beside a live marker, and rings a dot as a dot', async () => {
       const { map } = await mountMap({ layers: [live(2)] })
       await paint(map, [livePin(map, 'vehicles:bus-0')])
@@ -407,7 +431,7 @@ describe('review findings', () => {
     })
   })
 
-  describe('texts and the live region (finding 21)', () => {
+  describe('texts and the live region', () => {
     it('has its status region before it has anything to say', async () => {
       const { wrapper } = await mountMap({ layers: [layer('a')] })
       const status = wrapper.findAll('[role=status]').find((node) => !node.classes().includes('sr-only'))!
@@ -415,6 +439,114 @@ describe('review findings', () => {
       expect(status.text()).toBe('')
       await wrapper.setProps({ visible: [] })
       expect(wrapper.findAll('[role=status]').find((node) => !node.classes().includes('sr-only'))!.text()).toBe('Nothing is switched on.')
+    })
+  })
+
+  describe('clusters and groups at every zoom', () => {
+    const at = (id: string, lng: number, lat: number, parent?: string): MapFeatureInput => place(id, lng, lat, { properties: { id, ...(parent ? { parent } : {}) } })
+    const stations = (groupsCount: number): MapLayerSpec => ({
+      id: 's',
+      title: 'Stations',
+      initial: 'S',
+      source: {
+        type: 'features',
+        features: Array.from({ length: groupsCount }, (_, g) => [at(`g${g}`, 10.5 + g * 0.02, 46.5), at(`g${g}a`, 10.5 + g * 0.02, 46.5, `g${g}`), at(`g${g}b`, 10.5 + g * 0.02, 46.5, `g${g}`)]).flat(),
+      },
+    })
+    const rule = (f: Parameters<typeof groupByProperty>[0]) => groupByProperty(f, 'parent')
+
+    it('keeps grouped stations in the clustered source below the expand zoom, each group weighted by its size', async () => {
+      const { map } = await mountMap({ layers: [stations(30)], grouping: rule, zoom: 9, center: [10.8, 46.5] })
+      const source = map.getSource('mapview-points')!.spec as { cluster: boolean; clusterProperties: Record<string, unknown> }
+      expect(source.cluster).toBe(true)
+      expect(Object.keys(source.clusterProperties)).toContain('w')
+      const points = data(map, 'mapview-points').features
+      expect(points).toHaveLength(30)
+      expect(points.every((f) => f.properties.w === 3 && typeof f.properties.group === 'string')).toBe(true)
+      expect(JSON.stringify((map.getLayer('mapview-points|pins') as unknown as { layout: Record<string, unknown> }).layout['icon-image'])).toContain('"w"')
+    })
+
+    it('names a cluster by the places of the groups in it', async () => {
+      const { map } = await mountMap({ layers: [stations(30)], grouping: rule, zoom: 9, center: [10.8, 46.5] })
+      await paint(map, [{ source: 'mapview-points', layer: 'mapview-points|pins', properties: { cluster: true, cluster_id: 4, point_count: 4, w: 12, n0: 12 }, geometry: { type: 'Point', coordinates: [10.6, 46.5] } }])
+      expect(options()).toEqual(['12 places'])
+    })
+
+    it('opens the groups when the zoom reaches the expand zoom, and closes them again below it', async () => {
+      const { map } = await mountMap({ layers: [stations(3)], grouping: rule, zoom: 12, center: [10.5, 46.5] })
+      expect(data(map, 'mapview-points').features.every((f) => f.properties.group !== undefined)).toBe(true)
+      map.zoom = 16
+      map.fire('zoomend')
+      expect(data(map, 'mapview-points').features).toHaveLength(0)
+      expect(data(map, 'mapview-groups').features.filter((f) => f.properties.radius)).toHaveLength(3)
+      map.zoom = 12
+      map.fire('zoomend')
+      expect(data(map, 'mapview-groups').features).toHaveLength(0)
+      expect(data(map, 'mapview-points').features).toHaveLength(3)
+    })
+
+    it('lists a closed group inside a cluster as one row that opens the group', async () => {
+      fakes.leaves[4] = ['group:g0', 'group:g1']
+      const { wrapper, map } = await mountMap({ layers: [stations(3)], grouping: rule, zoom: 9, center: [10.5, 46.5], clusterAbove: 1 })
+      await paint(map, [{ source: 'mapview-points', layer: 'mapview-points|pins', properties: { cluster: true, cluster_id: 4, point_count: 2, w: 6, n0: 6 }, geometry: { type: 'Point', coordinates: [10.5, 46.5] } }])
+      await key('Enter', { shiftKey: true })
+      await flushPromises()
+      expect(wrapper.findAll('aside li button').map((b) => b.text())).toEqual(['3 places here', '3 places here'])
+      await wrapper.findAll('aside li button')[0]!.trigger('click')
+      expect(wrapper.emitted('selectgroup')![0]![0]).toMatchObject({ group: { id: 'g0' } })
+    })
+  })
+
+  describe('the area source', () => {
+    it('is not set again by a live update', async () => {
+      const statics = layer('a')
+      const { wrapper, map } = await mountMap({ layers: [statics, live(3)], shape: 'POLYGON ((0 0, 1 0, 1 1, 0 0))' })
+      const set = vi.spyOn(map.getSource('mapview-area')!, 'setData')
+      for (let i = 1; i <= 3; i++) await wrapper.setProps({ layers: [statics, live(3, i / 10)] })
+      expect(set).not.toHaveBeenCalled()
+      await wrapper.setProps({ shape: 'POLYGON ((0 0, 2 0, 2 2, 0 0))' })
+      expect(set).toHaveBeenCalledTimes(1)
+    })
+  })
+
+  describe('a hover chip', () => {
+    it('goes when the view moves, since it names where the marker was', async () => {
+      const { wrapper, map } = await mountMap({ layers: [layer('a')] })
+      const found = data(map, 'mapview-points').features[0]!
+      await paint(map, [{ source: 'mapview-points', layer: 'mapview-points|pins', properties: { id: 'a:a0' }, geometry: found.geometry }])
+      map.fire('mousemove', { point: { x: 100, y: 100 } })
+      await new Promise((resolve) => requestAnimationFrame(() => resolve(undefined)))
+      await flushPromises()
+      expect(fakes.markers.some((m) => !m.removed)).toBe(true)
+      map.fire('movestart')
+      await flushPromises()
+      expect(fakes.markers.every((m) => m.removed)).toBe(true)
+      expect(wrapper.emitted('hover')!.at(-1)![0]).toMatchObject({ feature: undefined })
+    })
+  })
+
+  describe('the area a cluster stands for', () => {
+    it('is the cell of the zoom the cluster was drawn at, also for the places offered after a click zoomed in', async () => {
+      const { wrapper, map } = await mountMap({ layers: [tiles('t')], zoom: 8, center: [11.2, 46.6] })
+      await paint(map, [tilePin('', { cluster: true, count: 12 })])
+      map.fire('click', { point: { x: 100, y: 100 }, originalEvent: { target: map.canvas, shiftKey: false } })
+      await flushPromises()
+      map.zoom = 10
+      await wrapper.findAll('button').find((b) => b.text() === 'Show 12 places')!.trigger('click')
+      await flushPromises()
+      const event = wrapper.emitted('selectcluster')![0]![0] as { bbox: number[]; zoom: number }
+      expect(event.zoom).toBe(8)
+      expect(event.bbox).toEqual(clusterCell([11.2, 46.6], 8, 103))
+    })
+
+    it('takes a click with Shift held, which MapLibre ends as a cancelled box zoom', async () => {
+      fakes.leaves[7] = ['a:a0', 'a:a1']
+      const { wrapper, map } = await mountMap({ layers: [layer('a', 2)], clusterAbove: 1 })
+      await paint(map, [{ source: 'mapview-points', layer: 'mapview-points|pins', properties: { cluster: true, cluster_id: 7, point_count: 2 }, geometry: { type: 'Point', coordinates: [11.1, 46.6] } }])
+      map.fire('boxzoomcancel', { originalEvent: { target: map.canvas, shiftKey: true, clientX: 100, clientY: 100 } })
+      await flushPromises()
+      expect(wrapper.find('aside').attributes('aria-label')).toBe('2 places')
+      expect(map.calls.some(([name]) => name === 'easeTo')).toBe(false)
     })
   })
 })

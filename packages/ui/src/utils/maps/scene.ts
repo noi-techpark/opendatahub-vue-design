@@ -14,6 +14,7 @@
 import type { GeoJSONSource, Map as MapLibreMap, MapGeoJSONFeature } from 'maplibre-gl'
 import type { MapFeature, MapKinds, MapPoint, MapShape } from '../../components/maps/MapView/MapView.vue'
 import { drawBands, drawRing, extraOf, parseBandsImageId } from './bandImage'
+import { abbreviate } from './bands'
 import type { BandSet } from './bandImage'
 import type { ResolvedClustering } from './clustering'
 import type { MapFeatureStyle, MapTileProperties } from './contract'
@@ -72,6 +73,9 @@ export const LIVE_CLUSTER_ABOVE = 300
 
 /** Pixels from a pin's tip to the middle of its head. */
 const HEAD_LIFT = 43
+
+/** Width of a pin's head. */
+const HEAD = 49
 
 /** Images drawn for cluster counts are kept up to this many; the oldest are removed past it. */
 const IMAGE_CAP = 400
@@ -158,6 +162,8 @@ export interface SceneItem {
   lng: number
   lat: number
   count: number
+  /** The zoom the cluster was drawn at: its cell, for an area action, is that of this zoom whatever the map does next. */
+  zoom?: number
   clusterId?: number
   /** The group a `group` item is the closed marker of. */
   groupId?: string
@@ -209,6 +215,8 @@ interface Part {
 
 const text = (value: unknown) => (typeof value === 'string' && value ? value : typeof value === 'number' ? String(value) : undefined)
 
+const NOT_SET = Symbol('not set')
+
 function hashOf(value: string): string {
   let hash = 5381
   for (let i = 0; i < value.length; i++) hash = ((hash << 5) + hash + value.charCodeAt(i)) | 0
@@ -225,11 +233,14 @@ export function createScene(map: MapLibreMap, options: () => SceneOptions, callb
   const parts = new Map<string, Part>()
   const warned = new Set<string>()
   let addedImages: string[] = []
-  let uploaded: { parts: ReadonlyArray<readonly SceneFeature[]> | undefined; kinds: string; style: unknown; groups: string } | undefined
+  let uploaded: { parts: ReadonlyArray<readonly SceneFeature[]> | undefined; kinds: string; style: unknown; groups: string; expanded: boolean } | undefined
   const liveUploaded = new Map<string, { features: readonly SceneFeature[]; style: unknown; kinds: string }>()
   /** Where the head of each marker of an open group is, for the connector: the pin's head is above its tip. */
-  let groupPositions = new Map<string, { head: Position; centreHead: Position }>()
+  let groupPositions = new Map<string, { head: Position; centreHead: Position; radius: number }>()
   let groupSignature = ''
+  let lastView: SceneItem[] = []
+  let lastArea: unknown = NOT_SET
+  let expanded = false
   let linkKey: string | undefined
   let lastRing = ''
   const marked: Record<FeatureState, StateTarget | undefined> = { selected: undefined, focused: undefined }
@@ -255,14 +266,55 @@ export function createScene(map: MapLibreMap, options: () => SceneOptions, callb
     return drawBands(bands.entries, theme, ratio(), set.maxBands, set.bandHeight, bands.total)
   }
 
-  /** Adds a drawn image and removes the oldest ones past the cap, so the image store does not grow with every cluster count seen. */
+  /** Images that stand for a count (clusters, banded pins): the only ones that pile up with the views seen. Single-place pins, dots, arrows and rings are few and never removed. */
+  const isCountImage = (id: string) => {
+    const [head, , , , count] = id.split('|')
+    if (head === 'bands' || head === 'bandsjson') return true
+    return (head === 'pin' || head === 'cpin' || head === 'dot') && count !== undefined && count !== '' && count !== '1'
+  }
+
+  /** The counts of the clusters drawn now, as they are written in image names: such an image is in use and stays. */
+  function imagesInUse(): { counts: Set<string>; bands: Set<string>; totals: Set<string> } {
+    const counts = new Set<string>()
+    const bands = new Set<string>()
+    const totals = new Set<string>()
+    for (const item of lastView) {
+      if (item.type !== 'cluster' && item.type !== 'group') continue
+      counts.add(abbreviate(item.count))
+      totals.add(String(item.count))
+      if (item.layerCounts) bands.add(JSON.stringify(item.layerCounts))
+    }
+    return { counts, bands, totals }
+  }
+
+  function inUse(id: string, use: ReturnType<typeof imagesInUse>): boolean {
+    const parts = id.split('|')
+    if (parts[0] === 'bands') {
+      const set = bandSets.get(parts[1]!)
+      const numbers = (parts[2] ?? '').split(',').map(Number)
+      if (!set) return false
+      const shown: Record<string, number> = {}
+      set.layers.forEach((layer, index) => numbers[index]! > 0 && (shown[layer.id] = numbers[index]!))
+      return [...use.bands].some((text) => JSON.stringify(Object.fromEntries(Object.entries(JSON.parse(text) as Record<string, number>).sort())) === JSON.stringify(Object.fromEntries(Object.entries(shown).sort())))
+    }
+    if (parts[0] === 'bandsjson') return use.totals.has(parts[2] ?? '')
+    return use.counts.has(parts[4] ?? '')
+  }
+
+  /** Adds a drawn image; past the cap the oldest count images that are not on screen are removed, so the store does not grow with every cluster seen and nothing drawn flickers. */
   function keepImage(id: string, pixels: ImageData) {
     map.addImage(id, pixels, { pixelRatio: ratio() })
     addedImages.push(id)
-    while (addedImages.length > IMAGE_CAP) {
-      const old = addedImages.shift()!
+    const counted = addedImages.filter(isCountImage)
+    if (counted.length <= IMAGE_CAP) return
+    const use = imagesInUse()
+    let excess = counted.length - IMAGE_CAP
+    addedImages = addedImages.filter((old) => {
+      if (excess <= 0 || old === id || !isCountImage(old) || inUse(old, use)) return true
       if (map.hasImage(old)) map.removeImage(old)
-    }
+      excess--
+      return false
+    })
   }
 
   function dropImages(match: (id: string) => boolean) {
@@ -401,9 +453,32 @@ export function createScene(map: MapLibreMap, options: () => SceneOptions, callb
 
   const staticPoints = (current: SceneOptions, grouped: Set<string>) => (grouped.size ? current.features.filter((feature) => !grouped.has(feature.id)) : current.features)
 
+  const isExpanded = (current: SceneOptions) => map.getZoom() >= (current.expandZoom ?? 15)
+  /** Whether the zoom decides what the points source holds: only when there are groups. */
+  const expandedFor = (current: SceneOptions) => liveGroups(current).length > 0 && isExpanded(current)
+
+  /**
+   * The static data. The members of a group are never plain points: below the expand zoom the group
+   * is one point carrying its size as a weight (`w`), so it clusters with its neighbours and the
+   * clusters count its places; from it the group is open and drawn by its own source.
+   */
   function dataFor(current: SceneOptions, looks: KindLook) {
-    const grouped = new Set(liveGroups(current).flatMap((group) => group.keys))
-    return collectionsOf(staticPoints(current, grouped), looks, { withLayer: bandedLayers.length > 0 || pointSources.some((entry) => entry.layerIds), style: current.featureStyle })
+    const groups = liveGroups(current)
+    const grouped = new Set(groups.flatMap((group) => group.keys))
+    const data = collectionsOf(staticPoints(current, grouped), looks, { withLayer: bandedLayers.length > 0 || pointSources.some((entry) => entry.layerIds), style: current.featureStyle })
+    if (groups.length && !isExpanded(current)) {
+      for (const group of groups) {
+        const centre = byId.get(group.parent ?? group.keys[0]!) ?? byId.get(group.keys[0]!)
+        if (!centre) continue
+        const kind = centre.source.kind
+        data.points.features.push({
+          type: 'Feature',
+          geometry: { type: 'Point', coordinates: centre.position },
+          properties: { id: `group:${group.id}`, group: group.id, w: group.keys.length, layer: centre.layerId, ...(kind ? { color: looks.pin(kind), kind } : {}), initial: (centre.source as MapPoint).initial ?? (kind ? looks.initial(kind) : undefined) ?? '' },
+        })
+      }
+    }
+    return data
   }
 
   const pointsOf = (data: GeoJSON.FeatureCollection, layerIds: string[] | undefined): GeoJSON.FeatureCollection =>
@@ -413,6 +488,8 @@ export function createScene(map: MapLibreMap, options: () => SceneOptions, callb
 
   function setAreaData(current: SceneOptions) {
     const source = map.getSource(areaSource) as GeoJSONSource | undefined
+    if (lastArea === current.area) return
+    lastArea = current.area
     source?.setData(current.area ? { type: 'Feature', geometry: current.area, properties: {} } : { type: 'FeatureCollection', features: [] })
   }
 
@@ -465,9 +542,11 @@ export function createScene(map: MapLibreMap, options: () => SceneOptions, callb
       name: 'client',
       key: clientKey,
       add: () => {
-        const clusterProperties = bandedLayers.length
-          ? Object.fromEntries(bandedLayers.map((layer, i) => [`n${i}`, ['+', ['case', ['==', ['get', 'layer'], layer.id], 1, 0]]]))
-          : undefined
+        // `w` is the weight of a point: 1, or the size of a closed group. Clusters sum it, so they count the places of the groups in them.
+        const clusterProperties = {
+          ...Object.fromEntries(bandedLayers.map((layer, i) => [`n${i}`, ['+', ['case', ['==', ['get', 'layer'], layer.id], ['coalesce', ['get', 'w'], 1], 0]]])),
+          w: ['+', ['coalesce', ['get', 'w'], 1]],
+        }
         const sources: string[] = []
         const layers: string[] = []
         for (const entry of pointSources) {
@@ -478,7 +557,7 @@ export function createScene(map: MapLibreMap, options: () => SceneOptions, callb
             cluster: current.clustering,
             clusterRadius: settings.radius,
             clusterMaxZoom: settings.clientMaxZoom,
-            ...(clusterProperties ? { clusterProperties } : {}),
+            clusterProperties,
           } as never)
           sources.push(entry.source)
         }
@@ -504,6 +583,9 @@ export function createScene(map: MapLibreMap, options: () => SceneOptions, callb
           map.addLayer(groupLinkSpec(palette()), anchors.pins)
           addBefore(groupPinLayer(entry.context), anchors.actives)
           addBefore(activePinLayer(entry.context, current.activeId), anchors.live)
+          // The connector is over the pins, whose tails would hide it, and stops at the edge of each head so it covers none.
+          map.removeLayer(groupLinkLayer)
+          map.addLayer(groupLinkSpec(palette()), anchors.actives)
           return { key: groupKey, sources: [groupSource, groupLinkSource], layers: [groupDiscLayer, groupLinkLayer, layerIds(entry.context).pins, layerIds(entry.context).active] }
         },
       })
@@ -566,6 +648,7 @@ export function createScene(map: MapLibreMap, options: () => SceneOptions, callb
       removePart(part.name)
       parts.set(part.name, part.add())
       if (part.name === 'client' || part.name === 'shapes') uploaded = undefined
+      if (part.name === 'area') lastArea = NOT_SET
       if (part.name === 'groups') groupSignature = ''
     }
     const used = new Set([...bandSets.keys()].filter((setKey) => contexts.some(({ context }) => context.bands?.setKey === setKey || context.tileBandsKey === setKey)))
@@ -585,6 +668,7 @@ export function createScene(map: MapLibreMap, options: () => SceneOptions, callb
       uploaded.kinds === kinds &&
       uploaded.style === current.featureStyle &&
       uploaded.groups === groupsKey &&
+      uploaded.expanded === expandedFor(current) &&
       !!current.parts &&
       uploaded.parts?.length === current.parts.length &&
       current.parts.every((part, index) => part === uploaded!.parts![index])
@@ -592,7 +676,7 @@ export function createScene(map: MapLibreMap, options: () => SceneOptions, callb
       const data = dataFor(current, looks)
       for (const entry of pointSources) (map.getSource(entry.source) as GeoJSONSource | undefined)?.setData(pointsOf(data.points, entry.layerIds))
       ;(map.getSource(SHAPES) as GeoJSONSource | undefined)?.setData(data.shapes)
-      uploaded = { parts: current.parts, kinds, style: current.featureStyle, groups: groupsKey }
+      uploaded = { parts: current.parts, kinds, style: current.featureStyle, groups: groupsKey, expanded: expandedFor(current) }
     }
     current.live.forEach((live, index) => {
       const before = liveUploaded.get(live.layerId)
@@ -610,6 +694,7 @@ export function createScene(map: MapLibreMap, options: () => SceneOptions, callb
     liveUploaded.clear()
     addedImages = []
     uploaded = undefined
+    lastArea = NOT_SET
     groupSignature = ''
     theme = pinTheme(root)
     const current = options()
@@ -666,31 +751,34 @@ export function createScene(map: MapLibreMap, options: () => SceneOptions, callb
     refreshGroups()
   }
 
-  /** Open groups: below the expand zoom one marker with the group's size; from it the centre and its satellites on a ring in screen space, over a disc. */
+  /** Open groups: from the expand zoom the centre and its satellites on rings in screen space, over a disc. Below it a group is a weighted point of the points source. */
   function refreshGroups() {
+    if (!installed) return
+    const current = options()
+    // Crossing the expand zoom changes which points the static source holds.
+    if (uploaded && uploaded.expanded !== expandedFor(current)) {
+      uploaded = undefined
+      upload(current, looksOf(current.kinds))
+      return
+    }
     const source = map.getSource(groupSource) as GeoJSONSource | undefined
-    if (!installed || !source) {
+    if (!source) {
       groupPositions = new Map()
       return
     }
-    const current = options()
-    const expanded = map.getZoom() >= (current.expandZoom ?? 15)
-    const signature = JSON.stringify([expanded, expanded ? map.getZoom() : 0, current.activeId, current.promoteOnSelect, (current.groups ?? []).map((group) => [group.id, group.keys])])
+    const open = isExpanded(current)
+    const signature = JSON.stringify([open, open ? map.getZoom() : 0, current.activeId, current.promoteOnSelect, (current.groups ?? []).map((group) => [group.id, group.keys])])
     if (signature === groupSignature) return
     groupSignature = signature
     const looks = looksOf(current.kinds)
     const features: GeoJSON.Feature[] = []
     groupPositions = new Map()
-    for (const group of liveGroups(current)) {
+    for (const group of open ? liveGroups(current) : []) {
       const members = group.keys.map((key) => byId.get(key)!).filter(Boolean)
       const promoted = current.promoteOnSelect !== false ? members.find((member) => member.id === current.activeId) : undefined
       const centre = promoted ?? members.find((member) => member.id === group.parent) ?? members[0]!
       const look = (member: SceneFeature) => ({ id: member.id, kind: member.source.kind, color: member.source.kind ? looks.pin(member.source.kind) : '', initial: (member.source as MapPoint).initial ?? (member.source.kind ? looks.initial(member.source.kind) : undefined) ?? '' })
       const centreLook = look(centre)
-      if (!expanded) {
-        features.push({ type: 'Feature', geometry: { type: 'Point', coordinates: centre.position }, properties: { ...centreLook, id: `group:${group.id}`, group: group.id, count: members.length } })
-        continue
-      }
       // The ring is round the pin's head, which sits above its tip, so satellites do not stack on the centre.
       const origin = map.project(centre.position)
       const others = members.filter((member) => member !== centre)
@@ -702,11 +790,11 @@ export function createScene(map: MapLibreMap, options: () => SceneOptions, callb
       const centreHead = lngLat(origin.x, origin.y - HEAD_LIFT)
       features.push({ type: 'Feature', geometry: { type: 'Point', coordinates: centreHead }, properties: { id: `disc:${group.id}`, radius: layout.extent + 40, color: centreLook.color || theme.neutral } })
       features.push({ type: 'Feature', geometry: { type: 'Point', coordinates: centre.position }, properties: { ...centreLook, scale: 1 } })
-      groupPositions.set(centre.id, { head: centreHead, centreHead })
+      groupPositions.set(centre.id, { head: centreHead, centreHead, radius: HEAD / 2 })
       others.forEach((member, index) => {
         const spot = layout.satellites[index]!
         const tip = lngLat(origin.x + spot.dx, origin.y + spot.dy - HEAD_LIFT + HEAD_LIFT * spot.scale)
-        groupPositions.set(member.id, { head: lngLat(origin.x + spot.dx, origin.y + spot.dy - HEAD_LIFT), centreHead })
+        groupPositions.set(member.id, { head: lngLat(origin.x + spot.dx, origin.y + spot.dy - HEAD_LIFT), centreHead, radius: (HEAD * spot.scale) / 2 })
         features.push({ type: 'Feature', geometry: { type: 'Point', coordinates: tip }, properties: { ...look(member), scale: spot.scale } })
       })
     }
@@ -720,11 +808,24 @@ export function createScene(map: MapLibreMap, options: () => SceneOptions, callb
     drawLink()
   }
 
+  /** The connector runs from the edge of one head to the edge of the other, so the pins, which are drawn over it, do not hide it. */
   function drawLink() {
     const source = map.getSource(groupLinkSource) as GeoJSONSource | undefined
     if (!source) return
     const found = linkKey === undefined ? undefined : groupPositions.get(linkKey)
-    const features: GeoJSON.Feature[] = found && (found.head[0] !== found.centreHead[0] || found.head[1] !== found.centreHead[1]) ? [{ type: 'Feature', geometry: { type: 'LineString', coordinates: [found.centreHead, found.head] }, properties: {} }] : []
+    const features: GeoJSON.Feature[] = []
+    if (found) {
+      const from = map.project(found.centreHead)
+      const to = map.project(found.head)
+      const length = Math.hypot(to.x - from.x, to.y - from.y)
+      const gap = 3
+      if (length > HEAD / 2 + found.radius + 2 * gap) {
+        const [ux, uy] = [(to.x - from.x) / length, (to.y - from.y) / length]
+        const a = map.unproject([from.x + ux * (HEAD / 2 + gap), from.y + uy * (HEAD / 2 + gap)])
+        const b = map.unproject([to.x - ux * (found.radius + gap), to.y - uy * (found.radius + gap)])
+        features.push({ type: 'Feature', geometry: { type: 'LineString', coordinates: [[a.lng, a.lat], [b.lng, b.lat]] }, properties: {} })
+      }
+    }
     source.setData({ type: 'FeatureCollection', features })
   }
 
@@ -827,6 +928,7 @@ export function createScene(map: MapLibreMap, options: () => SceneOptions, callb
           type: 'cluster',
           label: '',
           count: countOf(properties, names),
+          zoom: map.getZoom(),
           members: membersOf(properties, tile.labelProperty, tile.idProperty, names),
           layerCounts: counts,
           extra: extraFor(counts, context.tileBandsKey),
@@ -848,9 +950,9 @@ export function createScene(map: MapLibreMap, options: () => SceneOptions, callb
     const properties = (feature.properties ?? {}) as Record<string, unknown>
     if (entry.kind === 'points' || entry.kind === 'live' || entry.kind === 'groups') {
       const [lng, lat] = (feature.geometry as unknown as { coordinates: Position }).coordinates
-      if (entry.kind === 'groups' && properties.group !== undefined) {
-        const count = Number(properties.count)
-        return { key: `g:${properties.group}`, type: 'group', sourceId: feature.source, tiles: false, label: '', lng, lat, count, groupId: String(properties.group) }
+      // The closed marker of a group is a weighted point of the points source.
+      if (properties.group !== undefined && properties.cluster !== true) {
+        return { key: `g:${properties.group}`, type: 'group', sourceId: feature.source, tiles: false, label: '', lng, lat, count: Number(properties.w), groupId: String(properties.group) }
       }
       if (properties.cluster === true) {
         const counts = layerCountsOf(properties, entry.context.bands?.setKey)
@@ -864,8 +966,9 @@ export function createScene(map: MapLibreMap, options: () => SceneOptions, callb
           label: '',
           lng,
           lat,
-          count: Number(properties.point_count),
+          count: Number(properties.w ?? properties.point_count),
           clusterId: Number(properties.cluster_id),
+          zoom: map.getZoom(),
           layerCounts: counts,
           layerId: layers.length === 1 ? layers[0] : undefined,
           extra: extraFor(counts, entry.context.bands?.setKey),
@@ -915,10 +1018,11 @@ export function createScene(map: MapLibreMap, options: () => SceneOptions, callb
     const canvas = map.getCanvas()
     const width = canvas.clientWidth
     const height = canvas.clientHeight
-    return [...items.values()].filter((item) => {
+    lastView = [...items.values()].filter((item) => {
       const { x, y } = map.project([item.lng, item.lat])
       return x >= 0 && y >= 0 && x <= width && y <= height
     })
+    return lastView
   }
 
   function itemsAt(x: number, y: number, slack = 5): SceneItem[] {
@@ -949,10 +1053,22 @@ export function createScene(map: MapLibreMap, options: () => SceneOptions, callb
 
   const onZoomEnd = () => refreshGroups()
 
+  // A click with Shift held is taken by MapLibre's box zoom, which ends it as a cancelled box: that is the click.
+  const onBoxCancel = (event: { originalEvent?: MouseEvent }) => {
+    const original = event.originalEvent
+    if (!original || !options().interactive) return
+    const canvas = map.getCanvas() as HTMLCanvasElement
+    if (original.target !== canvas) return
+    const box = canvas.getBoundingClientRect()
+    const item = itemsAt(original.clientX - box.left - (canvas.clientLeft ?? 0), original.clientY - box.top - (canvas.clientTop ?? 0))[0]
+    if (item) callbacks.pick(item, { shift: true })
+  }
+
   map.on('click', onClick)
   map.on('mousemove', onMove)
   map.on('mouseout', () => callbacks.hover(undefined))
   map.on('zoomend', onZoomEnd)
+  map.on('boxzoomcancel', onBoxCancel as never)
 
   async function clusterLeaves(sourceId: string, clusterId: number, limit: number, offset: number): Promise<Array<{ id: string; position?: Position }>> {
     const source = map.getSource(sourceId) as GeoJSONSource | undefined
@@ -975,6 +1091,7 @@ export function createScene(map: MapLibreMap, options: () => SceneOptions, callb
     map.off('click', onClick)
     map.off('mousemove', onMove)
     map.off('zoomend', onZoomEnd)
+    map.off('boxzoomcancel', onBoxCancel as never)
   }
 
   return { install, sync, look, markSelected, markFocused, ring, groupLink, inView, itemsAt, clusterLeaves, clusterZoom, destroy, lookup: (id: string) => byId.get(id), markerScale, imageCount: () => addedImages.length }

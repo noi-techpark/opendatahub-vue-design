@@ -739,6 +739,12 @@ onStyleLoad((instance, module) => {
     const [hoverElement, selectedElement] = [element(), element()]
     const marker = (el: HTMLElement) => new module.Marker({ element: el, anchor: 'top-left', offset: [36.5, -44] })
     chips.value = { hover: marker(hoverElement), selected: marker(selectedElement), hoverElement, selectedElement }
+    // A chip beside a marker names where the marker was; once the view moves, or a group lays itself out again, it is stale.
+    instance.on('movestart', () => {
+      if (!hovered.value) return
+      hovered.value = undefined
+      emit('hover', { feature: undefined, layer: undefined })
+    })
     instance.on('idle', () => schedule(true))
     instance.on('moveend', () => {
       schedule()
@@ -990,9 +996,12 @@ function offerPlaces(item: SceneItem | undefined) {
 /** What an area action needs about a cluster: its members' hull and extent when they are known, else the grid cell it occupies. */
 function areaOf(item: SceneItem, positions: readonly Position[]): MapAreaContext {
   const hull = convexHull(positions)
-  const zoom = map.value?.getZoom() ?? view.value?.zoom ?? 0
+  // The cell is that of the zoom the cluster was drawn at, which a click that zoomed has since left.
+  const zoom = item.zoom ?? map.value?.getZoom() ?? view.value?.zoom ?? 0
+  const tile = item.tiles ? tileSpecs.value.find((spec) => spec.id === item.sourceId) : undefined
+  const radius = tile ? tileRadiusOf(tile) : settings.value.radius
   if (hull) return { count: item.count, bbox: bboxOfPositions(hull)!.map((n) => round(n)) as Bbox, shape: { type: 'Polygon', coordinates: [hull] }, center: [item.lng, item.lat] }
-  const cell = clusterCell([item.lng, item.lat], zoom, settings.value.radius)
+  const cell = clusterCell([item.lng, item.lat], zoom, radius)
   return { count: item.count, bbox: cell, shape: bboxToPolygon(cell), center: [item.lng, item.lat] }
 }
 
@@ -1006,7 +1015,7 @@ function clusterEvent(state: ClusterState): MapClusterEvent {
       const own = byId.value.get(member.id)
       return { id: own?.recordId ?? member.id, title: member.label, layerId: own?.layerId ?? item.layerId }
     }),
-    zoom: map.value?.getZoom() ?? 0,
+    zoom: item.zoom ?? map.value?.getZoom() ?? 0,
   }
 }
 
@@ -1031,7 +1040,7 @@ async function loadMore(limit = CLUSTER_MORE) {
   state.loading = true
   const leaves = await instance.clusterLeaves(item.sourceId, item.clusterId!, limit, state.members.length)
   if (cluster.value?.item.key !== item.key) return
-  state.members.push(...leaves.map((leaf) => ({ id: leaf.id, label: byId.value.get(leaf.id)?.label ?? leaf.id })))
+  state.members.push(...leaves.map((leaf) => ({ id: leaf.id, label: leaf.id.startsWith('group:') ? groupLabel(leaf.id.slice(6)) : (byId.value.get(leaf.id)?.label ?? leaf.id) })))
   for (const leaf of leaves) {
     const position = leaf.position ?? byId.value.get(leaf.id)?.position
     if (position) state.positions.push(position)
@@ -1048,9 +1057,20 @@ async function showMoreMembers() {
   state.shown = Math.min(state.shown + CLUSTER_PAGE, state.members.length)
 }
 
+/** A closed group inside a cluster is listed as one row, named like the group's row in the list. */
+function groupLabel(groupId: string) {
+  const group = groups.value.find((entry) => entry.id === groupId)
+  return fill(text.value.groupHere, { count: group ? membersFor(group).length : 0 })
+}
+
 function chooseMember(member: ClusterMember) {
   const state = cluster.value
   if (!state) return
+  if (member.id.startsWith('group:')) {
+    const group = groups.value.find((entry) => entry.id === member.id.slice(6))
+    if (group) openGroup(group, true)
+    return
+  }
   viaCluster = true
   const own = byId.value.get(member.id)
   const key = own ? member.id : state.item.tiles && layered.value && state.item.layerId ? layerKey(state.item.layerId, member.id) : member.id

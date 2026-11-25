@@ -417,7 +417,7 @@ export const NetworkAndLiveVehicles: Story = {
   }),
 }
 
-/** Server tiles and a live layer on one map, with switches for the layers: the tiles are geo-api's points of interest (this needs a network connection), the vehicles are simulated. Switching a layer on or off, or a vehicle update, never makes the tiles load again. */
+/** Server tiles and a live layer on one map, with switches for the layers: the tiles are geo-api's points of interest (this needs a network connection), the vehicles are simulated. Switching a layer on or off, or a vehicle update, never makes the tiles load again. The public geo-api endpoint ignores `clusterradius`, so its clusters can overlap here; that is the endpoint, not the map: the geo-api branch with layer ingest honours the parameter (its `DOCUMENTATION.md`), and the page asks for it with `serverClustering`. */
 export const ServerTilesAndLive: Story = {
   args: { points: [] },
   render: (args) => ({
@@ -448,4 +448,32 @@ export const ServerTilesAndLive: Story = {
   <div class="min-h-0 flex-1"><MapView v-bind="args" v-model:visible="visible" :layers="[...layers, vehicles]" :center="[11.35, 46.5]" :zoom="9" /></div>
 </div>`,
   }),
+}
+
+/** Two hundred stations in groups of three (a facility and two platforms at one place) at zoom 9: below the expand zoom each group is one point weighted by its size, so the groups cluster with their neighbours and the clusters count every station; none of the 200 is drawn as its own overlapping marker. Zoom in to 15 and a group opens into its centre and satellites. */
+export const ManyGroupedStations: Story = {
+  args: {
+    points: [],
+    center: [11.3, 46.6],
+    zoom: 9,
+    layers: [
+      {
+        id: 'stations',
+        title: 'Stations',
+        initial: 'S',
+        color: 'map-kind-2',
+        source: {
+          type: 'features',
+          features: Array.from({ length: 67 }, (_, g) => {
+            const lng = 10.6 + ((g * 37) % 100) * 0.0145
+            const lat = 46.3 + ((g * 53) % 100) * 0.0058
+            const at = (id: string, parent?: string): MapFeatureInput => ({ id, title: `Station ${id}`, geometry: { type: 'Point', coordinates: [lng, lat] }, properties: { id, ...(parent ? { parent } : {}) } })
+            return [at(`s${g}`), at(`s${g}a`, `s${g}`), at(`s${g}b`, `s${g}`)]
+          }).flat().slice(0, 200),
+        },
+      },
+    ],
+    grouping: (features) => groupByProperty(features, 'parent'),
+  },
+  render: withDetails,
 }

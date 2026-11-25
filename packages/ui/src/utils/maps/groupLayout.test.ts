@@ -12,6 +12,10 @@ describe('ringLayout', () => {
   it('puts the first satellite at the top of the inner ring and goes clockwise', () => {
     const { satellites, inner } = ringLayout(3)
     expect(satellites[0]).toMatchObject({ dx: 0, dy: -inner })
+    const two = ringLayout(2).satellites
+    expect(two[0]!.dx).toBeGreaterThan(0)
+    expect(two[0]!.dy).toBeLessThan(0)
+    expect(two[1]!.dx).toBeLessThan(0)
     expect(satellites[1]!.dx).toBeGreaterThan(0)
     expect(satellites.every((s) => radius(s) === inner)).toBe(true)
   })
