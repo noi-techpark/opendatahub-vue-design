@@ -34,7 +34,7 @@ describe('LinkBlock', () => {
     const external = mount(LinkBlock, { props: { label: 'Hotels', href } })
     expect(external.find('svg').exists()).toBe(true)
     expect(external.get('a').attributes('target')).toBe('_blank')
-    expect(external.get('a').attributes('rel')).toBe('noopener')
+    expect(external.get('a').attributes('rel')).toBe('noopener noreferrer')
     const internal = mount(LinkBlock, { props: { label: 'Hotels', href, external: false } })
     expect(internal.find('svg').exists()).toBe(false)
     expect(internal.get('a').attributes('target')).toBeUndefined()

@@ -13,7 +13,7 @@ describe('SiteFooter', () => {
     })
     const [external, internal] = wrapper.findAll('a')
     expect(external!.attributes('target')).toBe('_blank')
-    expect(external!.attributes('rel')).toBe('noopener')
+    expect(external!.attributes('rel')).toBe('noopener noreferrer')
     expect(external!.text()).toContain('↗')
     expect(internal!.attributes('target')).toBeUndefined()
     expect(wrapper.findAll('nav')).toHaveLength(1)

@@ -13,7 +13,7 @@ defineOptions({ inheritAttrs: false })
 const props = defineProps<{
   /** Destination; an internal path uses the app's link component, anything else a plain anchor. */
   href: string
-  /** Anchor target; a value other than `_self` forces a plain anchor, and `_blank` adds `rel="noopener"` unless `rel` is passed. */
+  /** Anchor target; a value other than `_self` forces a plain anchor, and `_blank` adds `rel="noopener noreferrer"` unless `rel` is passed. */
   target?: string
 }>()
 
@@ -34,7 +34,7 @@ const routed = computed(
     attrs.download === undefined,
 )
 
-const rel = computed(() => (attrs.rel as string | undefined) ?? (props.target === '_blank' ? 'noopener' : undefined))
+const rel = computed(() => (attrs.rel as string | undefined) ?? (props.target === '_blank' ? 'noopener noreferrer' : undefined))
 </script>
 
 <template>

@@ -12,7 +12,7 @@ SPDX-License-Identifier: CC0-1.0
 
 - A `<nav>` named by `label` (default "Account", overridable). Each group is a `<section>` named by its `label`, shown as an `<h2>`; a group without `label` has no name.
 - The current item is a link with `aria-current="page"` and bold text. A `later` item is not a link: it is a `<span aria-disabled="true">` with a badge whose text comes from `laterLabel`, so the state is not only grey text. When it is also `current` it gets `aria-current="page"` instead.
-- External items open with `target="_blank"` and `rel="noopener"`; the `↗` and the two-letter `badge` are hidden from assistive technology, so the name is the `label` alone and the new tab is not announced.
+- External items open with `target="_blank"` and `rel="noopener noreferrer"`; the `↗` and the two-letter `badge` are hidden from assistive technology, so the name is the `label` alone and the new tab is not announced.
 - Items are at least 44px high on coarse pointers.
 
 ## Responsive

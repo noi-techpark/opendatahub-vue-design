@@ -57,12 +57,12 @@ describe('SmartLink', () => {
     expect(wrapper.get('a').attributes('data-routed')).toBeUndefined()
   })
 
-  it('adds rel="noopener" when a link opens a new tab, including for an internal path', () => {
+  it('adds rel="noopener noreferrer" when a link opens a new tab, including for an internal path', () => {
     const wrapper = withRouter(SmartLink, { href: '/datasets', target: '_blank' })
     const anchor = wrapper.get('a')
     expect(anchor.attributes('data-routed')).toBeUndefined()
     expect(anchor.attributes('target')).toBe('_blank')
-    expect(anchor.attributes('rel')).toBe('noopener')
+    expect(anchor.attributes('rel')).toBe('noopener noreferrer')
   })
 
   it('does not route a download', () => {
