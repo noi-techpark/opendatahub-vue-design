@@ -16,8 +16,10 @@ withDefaults(
     navItems?: NavItem[]
     /** Target of the wordmark link. */
     homeHref?: string
-    /** Alt text of the logo mark in the header; pass a translation. */
+    /** Alt text of the logo mark in the header, which is also the name of its link; pass a translation. */
     logoAlt?: string
+    /** Where the logo mark in the header leads, in the same tab; defaults to the OpenDataHub site. */
+    logoHref?: string
     /** Name of the small-screen menu button; pass a translation. */
     menuLabel?: string
     /** Accessible name of the header's navigation landmark; pass a translation. */
@@ -83,6 +85,7 @@ defineSlots<{
       :nav-items="navItems"
       :home-href="homeHref"
       :logo-alt="logoAlt"
+      :logo-href="logoHref"
       :menu-label="menuLabel"
       :nav-label="navLabel"
       :user="user"

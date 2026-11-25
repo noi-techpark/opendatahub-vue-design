@@ -20,7 +20,6 @@ const meta = {
       { label: 'About', href: 'https://opendatahub.com' },
       { label: 'API docs', href: 'https://docs.opendatahub.com' },
     ],
-    externalLink: { label: 'opendatahub.com ↗', href: 'https://opendatahub.com' },
     requestLink: { label: 'Send a request', href: '#request' },
     signInLink: { label: 'Log in', href: '#login' },
     registerLink: { label: 'Register', href: '#register' },

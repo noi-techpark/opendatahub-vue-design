@@ -10,15 +10,16 @@ SPDX-License-Identifier: CC0-1.0
 
 ## Accessibility
 
-- A native `<select>`: the browser provides the dropdown, type-ahead and keyboard handling, and mobile devices show their own picker. `disabled` options are shown but not selectable.
+- With a mouse or keyboard the control is a button with `role="combobox"` that opens a `role="listbox"` of `role="option"` rows: arrow keys, Home and End move (disabled options are skipped), typing jumps to the option that starts with the letters, Enter or Space picks, Escape closes and returns focus to the control. The chosen option is `aria-selected`.
+- On a touch screen (`pointer: coarse`) it is a native `<select>`, so phones and tablets show their own picker; the choice is made when the page loads and follows the device if the primary input changes.
 - `label` is always required and rendered as a visually hidden `<label for>`; for a visible label use a surrounding `FormField`, which hands its `id` down. The visible `prefix` ("Sort:") is `aria-hidden`, so `label` is the only name read.
-- `invalid`, or the `aria-invalid` a `FormField` hands down, sets `aria-invalid` and turns the border red; the message itself belongs in `FormField`'s `error`. A disabled select is shaded like a disabled text input.
-- The focus ring is drawn on the wrapper (`has-[:focus-visible]`), the chevron is `aria-hidden`, and the control is at least 44px tall on coarse pointers.
+- `invalid`, or the `aria-invalid` a `FormField` hands down, sets `aria-invalid` and turns the border red; the message itself belongs in `FormField`'s `error`. A disabled select is shaded like a disabled text input, and `disabled` options are shown but not selectable.
+- The focus ring is drawn on the wrapper (`has-[:focus-visible]`), the chevron and the check mark are `aria-hidden`, and the control is at least 44px tall on coarse pointers.
 
 ## Option list
 
-In browsers with customizable selects (`appearance: base-select`, Chromium 135 and later) the list of options is drawn in the design's language: a bordered panel, 36px rows (44px on touch screens), the chosen option in bold with a check mark, and a shaded hover row. Elsewhere the operating system's own list opens instead. The styles come from the Tailwind preset (the `odh-select` class), so an app needs no extra stylesheet.
+The list is a bordered panel with the menus' radius and shadow, 36px rows, the chosen option in bold with an accent check mark and a shaded row under the pointer or the keyboard. It opens below the control, as wide as the control at least, flips above it when there is no room and scrolls past 320px. An option may use the empty string as its `value` (a "choose a field" row); the component carries it through the list transparently.
 
 ## Responsive
 
-No layout change. It fits its content by default, or fills its container's width with `block`; long option text is truncated.
+No layout change. It fits its content by default, or fills its container's width with `block`; long option text is truncated in the control, while the list is as wide as its longest option.

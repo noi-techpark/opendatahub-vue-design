@@ -50,6 +50,15 @@ describe('AccountShell', () => {
     expect(wrapper.find('main > *').element.className).not.toMatch(/max-w-/)
   })
 
+  it('pins the header and keeps the sidebar in view under it, scrolling on its own when it is taller', () => {
+    mockViewport(true)
+    const wrapper = mount(AccountShell, { props })
+    expect(wrapper.get('header').classes()).toEqual(expect.arrayContaining(['sticky', 'top-0']))
+    expect(wrapper.get('aside').classes()).toEqual(
+      expect.arrayContaining(['sticky', 'top-[65px]', 'h-[calc(100dvh-65px)]', 'overflow-y-auto']),
+    )
+  })
+
   it('replaces the sidebar with a section button below lg', () => {
     mockViewport(false)
     const wrapper = mount(AccountShell, { props })

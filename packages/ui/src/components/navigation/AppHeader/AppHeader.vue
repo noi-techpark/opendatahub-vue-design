@@ -59,8 +59,10 @@ const props = withDefaults(
     homeHref?: string
     /** Router location for the wordmark; takes precedence over `homeHref` and renders through `linkAs`. */
     homeTo?: string
-    /** Alt text of the logo mark at the right edge; pass a translation. */
+    /** Alt text of the logo mark at the right edge, which is also the name of its link; pass a translation. */
     logoAlt?: string
+    /** Where the logo mark at the right edge leads, in the same tab. */
+    logoHref?: string
     /** Name of the small-screen menu button and the title of the drawer it opens; pass a translation. */
     menuLabel?: string
     /** Accessible name of the navigation landmark, used for both the bar and the drawer copy; pass a translation. */
@@ -90,6 +92,7 @@ const props = withDefaults(
     navItems: () => [],
     homeHref: '/',
     logoAlt: 'Open Data Hub',
+    logoHref: 'https://opendatahub.com',
     menuLabel: 'Menu',
     navLabel: 'Main',
     notificationCount: 0,
@@ -144,7 +147,10 @@ function linkAttrs(item: NavItem) {
 </script>
 
 <template>
-  <header class="border-b border-line bg-surface">
+  <header
+    data-odh-header
+    class="sticky top-0 z-30 border-b border-line bg-surface"
+  >
     <div :class="[containerPadding, 'flex h-16 w-full items-center gap-3']">
       <component
         :is="homeTo ? routedLink : SmartLink"
@@ -296,13 +302,17 @@ function linkAttrs(item: NavItem) {
             aria-hidden="true"
           />
         </IconButton>
-        <img
-          :src="logoSrc"
-          :alt="logoAlt"
-          width="35"
-          height="35"
-          class="shrink-0"
+        <SmartLink
+          :href="logoHref"
+          :class="['shrink-0 rounded-[2px]', focusRing]"
         >
+          <img
+            :src="logoSrc"
+            :alt="logoAlt"
+            width="35"
+            height="35"
+          >
+        </SmartLink>
       </div>
 
       <Drawer

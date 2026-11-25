@@ -58,3 +58,12 @@ export const States: Story = {
       </div>`,
   }),
 }
+
+export const LongList: Story = {
+  args: { label: 'Country', options: Array.from({ length: 14 }, (_, index) => ({ value: `c${index}`, label: `Country ${index + 1}` })) },
+  render: (args) => ({
+    components: { Select },
+    setup: () => ({ args, value: ref('c3') }),
+    template: '<div class="w-[252px]"><Select v-bind="args" v-model="value" block /></div>',
+  }),
+}

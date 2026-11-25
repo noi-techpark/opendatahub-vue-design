@@ -24,8 +24,10 @@ withDefaults(
     navItems?: NavItem[]
     /** Target of the wordmark link. */
     homeHref?: string
-    /** Alt text of the logo mark in the header; pass a translation. */
+    /** Alt text of the logo mark in the header, which is also the name of its link; pass a translation. */
     logoAlt?: string
+    /** Where the logo mark in the header leads, in the same tab; defaults to the OpenDataHub site. */
+    logoHref?: string
     /** Name of the small-screen menu button; pass a translation. */
     menuLabel?: string
     /** Accessible name of the header's navigation landmark; pass a translation. */
@@ -50,8 +52,6 @@ withDefaults(
     notificationsLabel?: string
     /** Word after the count in the bell's accessible name; pass a translation. */
     unreadLabel?: string
-    /** The link to the organisation's own site, drawn as muted text with an arrow ("opendatahub.com ↗"). */
-    externalLink?: SiteShellLink
     /** The "Send a request" button; omitted when not given. */
     requestLink?: SiteShellLink
     /** "Log in", for an anonymous visitor. */
@@ -93,6 +93,7 @@ defineSlots<{
     :nav-items="navItems"
     :home-href="homeHref"
     :logo-alt="logoAlt"
+    :logo-href="logoHref"
     :menu-label="menuLabel"
     :nav-label="navLabel"
     :skip-label="skipLabel"
@@ -119,11 +120,6 @@ defineSlots<{
         :placement="placement"
       />
       <template v-if="placement === 'bar'">
-        <a
-          v-if="externalLink?.href"
-          :href="externalLink.href"
-          class="text-ui text-ink-muted hover:text-ink"
-        >{{ externalLink.label }}</a>
         <Button
           v-if="requestLink"
           variant="ghost"
@@ -180,11 +176,6 @@ defineSlots<{
             {{ registerLink.label }}
           </Button>
         </template>
-        <a
-          v-if="externalLink?.href"
-          :href="externalLink.href"
-          class="mt-2 flex min-h-touch items-center text-ui text-ink-muted"
-        >{{ externalLink.label }}</a>
       </template>
     </template>
     <template

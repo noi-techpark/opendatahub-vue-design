@@ -25,7 +25,6 @@ const meta = {
       <AppHeader v-bind="args">
         <template #actions="{ placement }">
           <template v-if="placement === 'bar'">
-            <a href="https://opendatahub.com" class="text-ui text-ink-muted hover:text-ink">opendatahub.com ↗</a>
             <Button variant="ghost">Send a request</Button>
             <Button variant="ghost">Log in</Button>
             <Button variant="primary">Register</Button>
@@ -34,7 +33,6 @@ const meta = {
             <Button variant="ghost" block>Send a request</Button>
             <Button variant="ghost" block>Log in</Button>
             <Button variant="primary" size="lg" block>Register</Button>
-            <a href="https://opendatahub.com" class="mt-2 text-ui text-ink-muted">opendatahub.com ↗</a>
           </template>
         </template>
       </AppHeader>`,

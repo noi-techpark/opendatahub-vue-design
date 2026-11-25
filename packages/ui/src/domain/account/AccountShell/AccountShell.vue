@@ -46,8 +46,10 @@ const props = withDefaults(
     navLabel?: string
     /** Label of the header's small-screen menu button; pass a translation. */
     menuLabel?: string
-    /** Alt text of the logo mark in the header; pass a translation. */
+    /** Alt text of the logo mark in the header, which is also the name of its link; pass a translation. */
     logoAlt?: string
+    /** Where the logo mark in the header leads, in the same tab; defaults to the OpenDataHub site. */
+    logoHref?: string
     /** Text of the link that jumps to the main content; pass a translation. */
     skipLabel?: string
     /** Prefix of the avatar link's accessible name; pass a translation. */
@@ -132,6 +134,7 @@ function closeOnNavigate(event: MouseEvent) {
       :account-href="accountHref"
       :account-to="accountTo"
       :logo-alt="logoAlt"
+      :logo-href="logoHref"
       :account-label="accountLabel"
       :sign-out-label="signOutLabel"
       :profile-label="profileLabel"
@@ -165,7 +168,7 @@ function closeOnNavigate(event: MouseEvent) {
     <div class="flex min-h-0 w-full flex-1">
       <aside
         v-if="isDesktop"
-        class="w-[264px] shrink-0 border-r border-line bg-surface-muted"
+        class="sticky top-[65px] h-[calc(100dvh-65px)] w-[264px] shrink-0 self-start overflow-y-auto border-r border-line bg-surface-muted"
       >
         <AccountNav
           :groups="groups"

@@ -3,7 +3,7 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
 
 import { mount } from '@vue/test-utils'
-import { describe, expect, it } from 'vitest'
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import FieldInspector from './FieldInspector.vue'
 
 const fields = [
@@ -12,6 +12,17 @@ const fields = [
 ]
 
 describe('FieldInspector', () => {
+  // The add-field dropdown is the operating system's picker on touch screens.
+  beforeEach(() => {
+    vi.stubGlobal('matchMedia', (query: string) => ({
+      matches: query.includes('pointer: coarse'),
+      media: query,
+      addEventListener: () => {},
+      removeEventListener: () => {},
+    }))
+  })
+  afterEach(() => vi.unstubAllGlobals())
+
   it('shows only the selected fields', () => {
     const wrapper = mount(FieldInspector, { props: { fields, selected: ['sorigin'], defaultOpen: ['sorigin'] } })
     expect(wrapper.findAll('h3')).toHaveLength(1)

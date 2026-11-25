@@ -8,6 +8,26 @@ import AppHeader from './AppHeader.vue'
 
 const user = { name: 'Anna Bauer', initials: 'AB' }
 
+describe('AppHeader logo and position', () => {
+  it('links the logo to opendatahub.com in the same tab, named by its alt text', () => {
+    const wrapper = mount(AppHeader, { props: { productName: 'Data / Platform', logoAlt: 'OpenDataHub' } })
+    const link = wrapper.get('a[href="https://opendatahub.com"]')
+    expect(link.get('img').attributes('alt')).toBe('OpenDataHub')
+    expect(link.attributes('target')).toBeUndefined()
+  })
+
+  it('takes another destination for the logo', () => {
+    const wrapper = mount(AppHeader, { props: { productName: 'Data / Platform', logoHref: 'https://example.org' } })
+    expect(wrapper.find('a[href="https://example.org"] img').exists()).toBe(true)
+  })
+
+  it('is pinned to the top, above the page and below overlays', () => {
+    const wrapper = mount(AppHeader, { props: { productName: 'Data / Platform' } })
+    expect(wrapper.get('header').classes()).toEqual(expect.arrayContaining(['sticky', 'top-0', 'z-30']))
+    expect(wrapper.get('header').attributes('data-odh-header')).toBeDefined()
+  })
+})
+
 describe('AppHeader signed-in state', () => {
   it('stays unchanged without a user', () => {
     const wrapper = mount(AppHeader, { props: { productName: 'Data / Platform' } })

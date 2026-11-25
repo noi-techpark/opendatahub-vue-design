@@ -5,8 +5,10 @@ SPDX-License-Identifier: AGPL-3.0-or-later
 -->
 
 <script setup lang="ts">
-import { ChevronDown } from '@lucide/vue'
+import { Check, ChevronDown } from '@lucide/vue'
+import { SelectContent, SelectItem, SelectItemIndicator, SelectItemText, SelectPortal, SelectRoot, SelectTrigger, SelectViewport } from 'reka-ui'
 import { computed, useAttrs, useId } from 'vue'
+import { useMediaQuery } from '../../../utils/useMediaQuery'
 
 export interface SelectOption {
   /** Identifier written to the model when the option is chosen. */
@@ -21,7 +23,7 @@ const props = withDefaults(
   defineProps<{
     /** Accessible name, rendered as a screen-reader-only label; use `FormField` when a visible one is needed. */
     label: string
-    /** Entries of the native dropdown, in display order; the model holds the `value` of the selected one. */
+    /** Entries of the dropdown, in display order; the model holds the `value` of the selected one. */
     options: SelectOption[]
     /** Visible text before the value ("Sort:"); `label` stays the accessible name. */
     prefix?: string
@@ -45,6 +47,22 @@ const generatedId = useId()
 const id = computed(() => (typeof attrs.id === 'string' ? attrs.id : generatedId))
 // A `FormField` error flags the select through `aria-invalid`, which must draw the same border as `invalid`.
 const isInvalid = computed(() => props.invalid || attrs['aria-invalid'] === true || attrs['aria-invalid'] === 'true')
+
+// Touch screens keep the operating system's picker; every other pointer gets the designed list.
+const native = useMediaQuery('(pointer: coarse)')
+const isDisabled = computed(() => attrs.disabled !== undefined && attrs.disabled !== false)
+const selectedLabel = computed(() => props.options.find((option) => option.value === model.value)?.label ?? '')
+// The primitive reserves the empty string for "no selection", so an option with that value travels under a stand-in.
+const EMPTY = '\u0000empty'
+const toItem = (value: string | undefined) => (value === '' ? EMPTY : value)
+const fromItem = (value: string | undefined) => (value === EMPTY ? '' : value)
+const triggerAttrs = computed(() => {
+  const { id: _id, disabled: _disabled, name: _name, required: _required, ...rest } = attrs
+  return rest
+})
+
+const itemClasses =
+  'relative flex min-h-9 cursor-pointer select-none items-center gap-2 rounded-inner px-3 text-body text-ink outline-none data-[highlighted]:bg-surface-muted data-[state=checked]:font-bold data-[disabled]:cursor-not-allowed data-[disabled]:text-ink-disabled'
 </script>
 
 <template>
@@ -54,7 +72,8 @@ const isInvalid = computed(() => props.invalid || attrs['aria-invalid'] === true
       'has-[:disabled]:cursor-not-allowed has-[:disabled]:bg-surface-muted has-[:disabled]:text-ink-subtle',
       isInvalid ? 'border-danger' : 'border-line',
       'has-[:focus-visible]:outline has-[:focus-visible]:outline-2 has-[:focus-visible]:outline-offset-2 has-[:focus-visible]:outline-focus',
-      size === 'lg' ? 'h-[46px] px-4 text-ui' : 'h-10 px-3 text-body',
+      size === 'lg' ? 'h-[46px] text-ui' : 'h-10 text-body',
+      native ? (size === 'lg' ? 'px-4' : 'px-3') : '',
       block ? 'flex w-full' : 'inline-flex',
     ]"
   >
@@ -63,16 +82,17 @@ const isInvalid = computed(() => props.invalid || attrs['aria-invalid'] === true
       class="sr-only"
     >{{ label }}</label>
     <span
-      v-if="prefix"
+      v-if="prefix && native"
       class="mr-1 shrink-0"
       aria-hidden="true"
     >{{ prefix }}</span>
     <select
+      v-if="native"
       :id="id"
       v-model="model"
       v-bind="$attrs"
       :aria-invalid="isInvalid ? true : undefined"
-      class="odh-select h-full min-w-0 flex-1 cursor-pointer appearance-none truncate bg-transparent pr-6 outline-none disabled:cursor-not-allowed"
+      class="h-full min-w-0 flex-1 cursor-pointer appearance-none truncate bg-transparent pr-6 outline-none disabled:cursor-not-allowed"
     >
       <option
         v-for="option in options"
@@ -83,6 +103,57 @@ const isInvalid = computed(() => props.invalid || attrs['aria-invalid'] === true
         {{ option.label }}
       </option>
     </select>
+    <SelectRoot
+      v-else
+      :model-value="toItem(model)"
+      :disabled="isDisabled"
+      :name="typeof attrs.name === 'string' ? attrs.name : undefined"
+      :required="attrs.required !== undefined && attrs.required !== false"
+      @update:model-value="model = fromItem($event as string)"
+    >
+      <SelectTrigger
+        :id="id"
+        v-bind="triggerAttrs"
+        :aria-invalid="isInvalid ? true : undefined"
+        :class="[
+          'flex h-full min-w-0 flex-1 cursor-pointer items-center bg-transparent text-left outline-none disabled:cursor-not-allowed',
+          size === 'lg' ? 'pl-4 pr-10' : 'pl-3 pr-9',
+        ]"
+      >
+        <span
+          v-if="prefix"
+          class="mr-1 shrink-0"
+          aria-hidden="true"
+        >{{ prefix }}</span>
+        <span class="truncate">{{ selectedLabel }}</span>
+      </SelectTrigger>
+      <SelectPortal>
+        <SelectContent
+          position="popper"
+          :side-offset="4"
+          :collision-padding="16"
+          class="z-50 max-h-[min(320px,var(--reka-select-content-available-height))] min-w-[var(--reka-select-trigger-width)] overflow-hidden rounded-control border border-line-strong bg-surface text-ink shadow-[0_6px_16px_rgb(var(--color-ink)/0.12)]"
+        >
+          <SelectViewport class="p-1">
+            <SelectItem
+              v-for="option in options"
+              :key="option.value"
+              :value="toItem(option.value) as string"
+              :disabled="option.disabled"
+              :class="itemClasses"
+            >
+              <SelectItemText>{{ option.label }}</SelectItemText>
+              <SelectItemIndicator class="ml-auto flex text-accent">
+                <Check
+                  class="size-4"
+                  aria-hidden="true"
+                />
+              </SelectItemIndicator>
+            </SelectItem>
+          </SelectViewport>
+        </SelectContent>
+      </SelectPortal>
+    </SelectRoot>
     <ChevronDown
       class="pointer-events-none absolute right-3 size-4 text-ink-muted"
       aria-hidden="true"

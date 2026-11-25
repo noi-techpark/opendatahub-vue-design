@@ -133,49 +133,10 @@ module.exports = {
     },
   },
   plugins: [
-    plugin(({ addVariant }) => {
+    plugin(({ addVariant, addBase }) => {
       addVariant('pointer-coarse', '@media (pointer: coarse)')
-    }),
-    // The list of a native select, drawn in the design's language where the browser lets it
-    // (customizable select); elsewhere the operating system's list stays, which is still usable.
-    plugin(({ addComponents }) => {
-      addComponents({
-        '@supports (appearance: base-select)': {
-          'select.odh-select, select.odh-select::picker(select)': { appearance: 'base-select' },
-          'select.odh-select': { alignItems: 'center' },
-          '.odh-select::picker-icon': { display: 'none' },
-          '.odh-select::picker(select)': {
-            marginBlock: '4px',
-            minWidth: 'anchor-size(width)',
-            maxHeight: 'min(320px, 50dvh)',
-            padding: '4px',
-            border: '1px solid rgb(var(--color-line-strong))',
-            borderRadius: '4px',
-            background: 'rgb(var(--color-surface))',
-            color: 'rgb(var(--color-ink))',
-            boxShadow: '0 8px 24px rgb(var(--color-ink) / 0.14)',
-          },
-          '.odh-select option': {
-            display: 'flex',
-            alignItems: 'center',
-            gap: '8px',
-            minHeight: '36px',
-            padding: '4px 8px',
-            borderRadius: '3px',
-            cursor: 'pointer',
-          },
-          '.odh-select option:hover, .odh-select option:focus-visible': {
-            background: 'rgb(var(--color-surface-muted))',
-          },
-          '.odh-select option:checked': { fontWeight: '700' },
-          '.odh-select option:disabled': {
-            color: 'rgb(var(--color-ink-disabled))',
-            cursor: 'not-allowed',
-          },
-          '@media (pointer: coarse)': { '.odh-select option': { minHeight: '44px' } },
-          '.odh-select option::checkmark': { order: '1', marginLeft: 'auto', color: 'rgb(var(--color-accent))' },
-        },
-      })
+      // The header is 65px and pinned, so an anchor jump or a focused `#main` must land below it.
+      addBase({ 'html:has([data-odh-header])': { scrollPaddingTop: '5rem' } })
     }),
   ],
 }

@@ -3,7 +3,7 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
 
 import { mount } from '@vue/test-utils'
-import { describe, expect, it } from 'vitest'
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import LanguageSwitch from './LanguageSwitch.vue'
 
 const options = [
@@ -11,7 +11,17 @@ const options = [
   { value: 'de', label: 'Deutsch' },
 ]
 
-describe('LanguageSwitch', () => {
+describe('LanguageSwitch on a touch screen', () => {
+  beforeEach(() => {
+    vi.stubGlobal('matchMedia', (query: string) => ({
+      matches: query.includes('pointer: coarse'),
+      media: query,
+      addEventListener: () => {},
+      removeEventListener: () => {},
+    }))
+  })
+  afterEach(() => vi.unstubAllGlobals())
+
   it('is named by its label and lists the options', () => {
     const wrapper = mount(LanguageSwitch, { props: { label: 'Language', options, modelValue: 'en' } })
     expect(wrapper.get('label').text()).toBe('Language')
@@ -27,5 +37,13 @@ describe('LanguageSwitch', () => {
     const wrapper = mount(LanguageSwitch, { props: { label: 'Language', options, modelValue: 'en' } })
     await wrapper.get('select').setValue('de')
     expect(wrapper.emitted('update:modelValue')?.[0]).toEqual(['de'])
+  })
+})
+
+describe('LanguageSwitch with a mouse', () => {
+  it('is a combobox named by its label, showing the chosen language', () => {
+    const wrapper = mount(LanguageSwitch, { props: { label: 'Language', options, modelValue: 'de' } })
+    expect(wrapper.get('[role="combobox"]').text()).toBe('Deutsch')
+    expect(wrapper.get('label').text()).toBe('Language')
   })
 })

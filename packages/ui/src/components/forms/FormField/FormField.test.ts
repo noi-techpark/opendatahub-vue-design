@@ -79,7 +79,7 @@ describe('FormField', () => {
           <Select v-bind="field" label="Intended use" :options="[{ value: 'r', label: 'Research' }]" model-value="r" block />
         </FormField>`,
     })
-    const select = wrapper.get('select')
+    const select = wrapper.get('[role="combobox"]')
     expect(wrapper.get('label[for]').attributes('for')).toBe(select.attributes('id'))
   })
 })

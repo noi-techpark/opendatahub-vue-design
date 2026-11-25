@@ -9,7 +9,6 @@ import SiteShell from './SiteShell.vue'
 const props = {
   productName: 'Data / Platform',
   navItems: [{ label: 'Datasets', href: '#datasets' }],
-  externalLink: { label: 'opendatahub.com ↗', href: 'https://opendatahub.com' },
   requestLink: { label: 'Send a request', href: '#request' },
   signInLink: { label: 'Log in', href: '#login' },
   registerLink: { label: 'Register', href: '#register' },
@@ -23,7 +22,6 @@ describe('SiteShell', () => {
   it('draws the links of the site header and, for a visitor, Log in and Register', () => {
     const wrapper = mount(SiteShell, { props })
     const header = wrapper.get('header')
-    expect(header.get('a[href="https://opendatahub.com"]').text()).toBe('opendatahub.com ↗')
     expect(header.get('a[href="#request"]').text()).toBe('Send a request')
     expect(header.get('a[href="#login"]').text()).toBe('Log in')
     expect(header.get('a[href="#register"]').text()).toBe('Register')
@@ -67,7 +65,7 @@ describe('SiteShell', () => {
       slots: { 'header-actions': '<span data-testid="extra">Language</span>' },
     })
     const bar = wrapper.get('header').element.querySelector('[data-testid="extra"]')!
-    expect(bar.nextElementSibling?.getAttribute('href')).toBe('https://opendatahub.com')
+    expect(bar.nextElementSibling?.getAttribute('href')).toBe('#request')
     await wrapper.get('button[aria-haspopup="dialog"]').trigger('click')
     await flushPromises()
     expect(document.body.querySelector('[role="dialog"] [data-testid="extra"]')).not.toBeNull()
@@ -83,5 +81,17 @@ describe('SiteShell', () => {
     expect(wrapper.get('header [data-testid="env"]').text()).toBe('LOCAL')
     expect(wrapper.get('main#main').element.className).not.toMatch(/max-w-|container|mx-auto/)
     expect(wrapper.get('main > p').text()).toBe('Page')
+  })
+
+  it('has no link to the organisation site beside the buttons; the logo carries it', () => {
+    const wrapper = mount(SiteShell, { props })
+    const links = wrapper.findAll('header a[href="https://opendatahub.com"]')
+    expect(links).toHaveLength(1)
+    expect(links[0]!.find('img').exists()).toBe(true)
+  })
+
+  it('pins the header to the top of the page', () => {
+    const wrapper = mount(SiteShell, { props })
+    expect(wrapper.get('header').classes()).toEqual(expect.arrayContaining(['sticky', 'top-0', 'z-30']))
   })
 })
