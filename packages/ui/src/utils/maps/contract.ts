@@ -171,6 +171,30 @@ export interface MapSelectEvent {
   source: MapSelectSource
 }
 
+export interface MapHoverEvent {
+  /** The feature under the pointer, undefined when it leaves. */
+  feature: MapLayerFeature | undefined
+  layer: MapLayerSpec | undefined
+}
+
+/** One thing in view, as `featuresInView()` reports it: a record, or a cluster of records with a count. */
+export interface MapInView {
+  /** The selection key, `<layerId>:<recordId>` with layers. Absent for a cluster. */
+  key?: string
+  layerId?: string
+  /** The source's record id. Absent for a cluster. */
+  id?: string
+  title: string
+  type: 'point' | 'cluster' | 'line' | 'polygon'
+  /** Records a cluster stands for; 1 otherwise. */
+  count: number
+  position: Position
+  /** Pixels from the map's top left. */
+  screen: { x: number; y: number }
+  /** The pixels the marker covers, for a test of overlap. */
+  box: { x: number; y: number; width: number; height: number }
+}
+
 export interface MapClearEvent {
   previous: MapLayerFeature | undefined
 }

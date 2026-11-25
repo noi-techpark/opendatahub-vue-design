@@ -478,12 +478,14 @@ export function createScene(map: MapLibreMap, options: () => SceneOptions, callb
     mark('focused', item?.id !== undefined && isShapeType(item.type) ? { source: item.sourceId, sourceLayer: item.sourceLayer, id: item.id } : undefined)
   }
 
-  function ring(position: Position | undefined, extra = 0) {
+  /** Lays the focus ring over these positions; `extra` is the height beyond today's pin of the one banded pin it follows. */
+  function ring(positions: Position | Position[] | undefined, extra = 0) {
     const source = map.getSource(focusSource) as GeoJSONSource | undefined
     if (map.getLayer(focusLayer)) map.setLayoutProperty(focusLayer, 'icon-image', ringImageName(extra))
+    const list = !positions ? [] : typeof positions[0] === 'number' ? [positions as Position] : (positions as Position[])
     source?.setData({
       type: 'FeatureCollection',
-      features: position ? [{ type: 'Feature', properties: {}, geometry: { type: 'Point', coordinates: position } }] : [],
+      features: list.map((coordinates) => ({ type: 'Feature', properties: {}, geometry: { type: 'Point', coordinates } })),
     })
   }
 

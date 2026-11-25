@@ -661,4 +661,112 @@ describe('MapView with layers', () => {
       expect(other.controls.length).toBe(controls)
     })
   })
+
+  describe('the programmatic API (MAP-402, MAP-707, TS-18)', () => {
+    type Api = {
+      featuresInView: () => Array<{ key?: string; id?: string; layerId?: string; type: string; count: number; screen: { x: number; y: number }; box: { x: number; y: number; width: number; height: number } }>
+      select: (layerId: string, id: string) => boolean
+      clearSelection: () => void
+      fitTo: (bbox: number[]) => void
+      flyTo: (target: { center: number[]; zoom?: number }) => void
+      highlight: (ids: string[]) => void
+      setLayerVisibility: (ids: string[]) => void
+    }
+    const api = (wrapper: ReturnType<typeof mount>) => wrapper.vm as unknown as Api
+
+    it('lists what is in view with screen positions and the pixels each marker covers, records and clusters apart', async () => {
+      const { wrapper, map } = await mountMap({ layers: [layer('a', 2), layer('b', 2)], clusterAbove: 1 })
+      await paint(map, [clientPin(map, 'a:a0'), { source: 'mapview-points', layer: 'mapview-points|pins', properties: { cluster: true, cluster_id: 1, point_count: 3, n0: 2, n1: 1 }, geometry: { type: 'Point', coordinates: [11.3, 46.5] } }])
+      const items = api(wrapper).featuresInView()
+      expect(items.map((item) => [item.type, item.key, item.id, item.layerId, item.count])).toEqual([
+        ['point', 'a:a0', 'a0', 'a', 1],
+        ['cluster', undefined, undefined, undefined, 3],
+      ])
+      const [record, cluster] = items
+      expect(record!.screen).toEqual({ x: 100, y: 100 })
+      expect(record!.box).toEqual({ x: 65.5, y: 32, width: 69, height: 76 })
+      expect(cluster!.box.height).toBe(76 + 0)
+    })
+
+    it('measures a taller pin for a banded cluster of three layers', async () => {
+      const { wrapper, map } = await mountMap({ layers: [layer('a', 1), layer('b', 1), layer('c', 1)], clusterAbove: 1 })
+      await paint(map, [{ source: 'mapview-points', layer: 'mapview-points|pins', properties: { cluster: true, cluster_id: 1, point_count: 6, n0: 3, n1: 2, n2: 1 }, geometry: { type: 'Point', coordinates: [11.3, 46.5] } }])
+      expect(api(wrapper).featuresInView()[0]!.box).toMatchObject({ width: 69, height: 81.5 })
+    })
+
+    it('selects by layer and record id and says whether it was known, and clears', async () => {
+      const { wrapper } = await mountMap({ layers: [layer('a'), layer('b')] })
+      expect(api(wrapper).select('b', 'b1')).toBe(true)
+      expect(wrapper.emitted('update:selected')![0]).toEqual(['b:b1'])
+      expect(api(wrapper).select('b', 'nothing')).toBe(false)
+      api(wrapper).clearSelection()
+      expect(wrapper.emitted('update:selected')!.at(-1)).toEqual([undefined])
+    })
+
+    it('finds a tile feature only once it is drawn', async () => {
+      const { wrapper, map } = await mountMap({ layers: [tileLayer('t')] })
+      expect(api(wrapper).select('t', 'x1')).toBe(false)
+      await paint(map, [tilePin('x1', { data: JSON.stringify({ title: 'Castle' }) })])
+      expect(api(wrapper).select('t', 'x1')).toBe(true)
+      await wrapper.setProps({ selected: 't:x1' })
+      expect(wrapper.emitted('select')!.at(-1)![0]).toMatchObject({ feature: { layerId: 't', id: 'x1', title: 'Castle' }, source: 'api' })
+    })
+
+    it('reports a selection from outside that never comes into view, and selects nothing (TS-19)', async () => {
+      const { wrapper, map } = await mountMap({ layers: [tileLayer('t')] })
+      await wrapper.setProps({ selected: 't:ghost' })
+      await paint(map, [])
+      expect(wrapper.emitted('error')![0]![0]).toMatchObject({ code: 'selection-not-found', message: 't:ghost' })
+      expect(wrapper.emitted('update:selected')!.at(-1)).toEqual([undefined])
+      expect(wrapper.emitted('select')).toBeUndefined()
+    })
+
+    it('selects a tile feature set from outside as soon as it is drawn (TS-19)', async () => {
+      const { wrapper, map } = await mountMap({ layers: [tileLayer('t')], selected: 't:x1' })
+      await paint(map, [tilePin('x1', { data: JSON.stringify({ title: 'Castle' }) })])
+      expect(wrapper.emitted('error')).toBeUndefined()
+      expect(wrapper.emitted('select')![0]![0]).toMatchObject({ feature: { id: 'x1', title: 'Castle' }, layer: { id: 't' }, source: 'api' })
+      expect(wrapper.find('aside h3').text()).toBe('Castle')
+    })
+
+    it('moves the view without animation under reduced motion, and by at most a second otherwise', async () => {
+      const { wrapper, map } = await mountMap({ layers: [layer('a')] })
+      api(wrapper).fitTo([10, 45, 12, 47])
+      api(wrapper).flyTo({ center: [11, 46], zoom: 9 })
+      const fit = map.calls.find(([name]) => name === 'fitBounds')!
+      expect(fit[1]).toEqual([[10, 45], [12, 47]])
+      expect((fit[2] as { duration: number }).duration).toBeLessThanOrEqual(1000)
+      expect(map.calls.find(([name]) => name === 'easeTo')![1]).toMatchObject({ center: [11, 46], zoom: 9 })
+    })
+
+    it('rings the features a search highlights and removes the rings again', async () => {
+      const { wrapper, map } = await mountMap({ layers: [layer('a'), layer('b')] })
+      api(wrapper).highlight(['a:a1', 'b:b0'])
+      await flushPromises()
+      expect((map.getSource('mapview-focus')!.data as { features: unknown[] }).features).toHaveLength(2)
+      api(wrapper).highlight([])
+      await flushPromises()
+      expect((map.getSource('mapview-focus')!.data as { features: unknown[] }).features).toHaveLength(0)
+    })
+
+    it('switches layers on and off from the page\'s own rail or search, without moving the map', async () => {
+      const { wrapper, map } = await mountMap({ layers: [layer('a'), layer('b')] })
+      api(wrapper).setLayerVisibility(['a'])
+      await flushPromises()
+      expect(wrapper.emitted('update:visible')![0]).toEqual([['a']])
+      await wrapper.setProps({ visible: ['a'] })
+      expect(data(map, 'mapview-points').features.map((f) => f.properties.id)).toEqual(['a:a0', 'a:a1'])
+      expect(map.calls.some(([name]) => name === 'fitBounds' || name === 'easeTo')).toBe(false)
+    })
+
+    it('emits hover with the feature under the pointer and none when it leaves', async () => {
+      const { wrapper, map } = await mountMap({ layers: [layer('a')] })
+      await paint(map, [clientPin(map, 'a:a0')])
+      map.fire('mousemove', { point: { x: 100, y: 100 } })
+      await new Promise((resolve) => requestAnimationFrame(() => resolve(undefined)))
+      expect(wrapper.emitted('hover')![0]![0]).toMatchObject({ feature: { id: 'a0', layerId: 'a' }, layer: { id: 'a' } })
+      map.fire('mouseout')
+      expect(wrapper.emitted('hover')!.at(-1)![0]).toMatchObject({ feature: undefined })
+    })
+  })
 })

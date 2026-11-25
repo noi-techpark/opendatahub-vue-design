@@ -22,6 +22,8 @@ import type {
   MapGroup,
   MapGroupEvent,
   MapGrouping,
+  MapHoverEvent,
+  MapInView,
   MapLayerFeature,
   MapLayerSpec,
   MapMarker,
@@ -32,6 +34,8 @@ import type {
 import { distance2, inBbox, layerKey, matchFeatures, recordOfScene, unionBbox } from '../../../utils/maps/features'
 import type { SceneFeature } from '../../../utils/maps/features'
 import { bboxOfPositions, bboxToPolygon, clusterCell, convexHull, inPolygon, round } from '../../../utils/maps/geo'
+import { markerScale } from '../../../utils/maps/layers'
+import { pinHeight, pinWidth } from '../../../utils/maps/pinImage'
 import { resolveGroups } from '../../../utils/maps/grouping'
 import { closeKinds, pinColorOf } from '../../../utils/maps/kinds'
 import { compileLayers, compileLegacy } from '../../../utils/maps/layerModel'
@@ -267,6 +271,8 @@ const emit = defineEmits<{
   ready: [map: MapLibreMap]
   /** The visible area changed (pan, zoom, fit); the payload is west, south, east, north in degrees. */
   boundschange: [bounds: Bbox]
+  /** The pointer is over a point, or left it: the feature and its layer. */
+  hover: [event: MapHoverEvent]
   /** A feature was chosen, by pointer, keyboard, the list or the `selected` model: the feature, its layer (with its `meta`) and where the choice came from. */
   select: [event: MapSelectEvent]
   /** The selection ended; the payload holds the feature that was selected. */
@@ -410,7 +416,6 @@ const { map, maplibre, status, onStyleLoad, setStyle } = useMapInstance(canvas, 
   locale: props.controlLabels,
   attribution: props.attribution,
 }))
-defineExpose({ map })
 
 const parsedShape = computed(() => (props.shape ? parseShape(props.shape) : undefined))
 const areaGeometry = computed(() => parsedShape.value?.shape)
@@ -453,6 +458,21 @@ const selectedRecord = computed<MapLayerFeature | undefined>(() => {
     geometry: shape ? feature.geometry : { type: 'Point', coordinates: [feature.lng, feature.lat] },
   }
 })
+/** The record behind a drawn item: ours when the page holds it, else one made from what the tile carried. */
+function recordOfItem(item: SceneItem): MapLayerFeature | undefined {
+  const own = item.id === undefined ? undefined : byId.value.get(item.id)
+  if (own) return recordOf(own)
+  const feature = item.feature
+  if (!feature) return undefined
+  return {
+    layerId: item.layerId ?? '',
+    id: item.id ?? feature.id,
+    title: feature.label,
+    kind: feature.kind,
+    properties: feature.properties ?? {},
+    geometry: 'geometry' in feature ? feature.geometry : { type: 'Point', coordinates: [feature.lng, feature.lat] },
+  }
+}
 const selectedLayer = computed(() => layerOf(selectedRecord.value?.layerId))
 
 let scene: Scene | undefined
@@ -534,11 +554,15 @@ function refresh(idle = false) {
   settleAwaited(idle)
 }
 
+let pendingIdle = false
 function schedule(idle = false) {
+  pendingIdle ||= idle
   if (frame) return
   frame = requestAnimationFrame(() => {
     frame = 0
-    refresh(idle)
+    const fromIdle = pendingIdle
+    pendingIdle = false
+    refresh(fromIdle)
   })
 }
 
@@ -640,6 +664,7 @@ onStyleLoad((instance, module) => {
         },
         hover: (item) => {
           hovered.value = item
+          emit('hover', { feature: item ? recordOfItem(item) : undefined, layer: layerOf(item?.layerId) })
         },
       },
       canvas.value!,
@@ -658,6 +683,8 @@ onStyleLoad((instance, module) => {
     emit('ready', instance)
   }
   scene.install()
+  scene.look()
+  scene.markSelected(pickedItem.value?.tiles ? pickedItem.value.id : selected.value, pickedItem.value)
   if (props.bounds) applyBounds(instance)
   fit(false)
   schedule()
@@ -700,9 +727,18 @@ const selectedPin = computed(() => visibleItems.value.find((item) => item.type =
 watch(transient, (item) => placeChip(chips.value?.hover, item))
 watch(selectedPin, (item) => placeChip(chips.value?.selected, item))
 
-watch([activeItem, proxyFocused], () => {
+const highlighted = shallowRef<readonly string[]>([])
+watch([activeItem, proxyFocused, highlighted, visibleItems], () => {
   const item = proxyFocused.value ? activeItem.value : undefined
-  scene?.ring(item && (item.type === 'point' || item.type === 'cluster') ? [item.lng, item.lat] : undefined, item?.extra ?? 0)
+  const positions: Position[] = []
+  if (item && (item.type === 'point' || item.type === 'cluster')) positions.push([item.lng, item.lat])
+  for (const id of highlighted.value) {
+    const found = byId.value.get(id)
+    const drawn = found ? undefined : visibleItems.value.find((entry) => entry.type === 'point' && keyOfItem(entry) === id)
+    if (found && !found.isShape) positions.push(found.position)
+    else if (drawn) positions.push([drawn.lng, drawn.lat])
+  }
+  scene?.ring(positions, item?.extra ?? 0)
   scene?.markFocused(item)
 })
 
@@ -765,6 +801,7 @@ watch(selected, (id, previous) => {
   scene?.markSelected(pickedItem.value?.tiles ? pickedItem.value.id : id, pickedItem.value)
   emitState()
   if (id === undefined || id === previous) return
+  const initial = !scene && previous === undefined
   const found = byId.value.get(id)
   if (!found && pickedKey.value !== id) {
     awaiting = id
@@ -772,6 +809,7 @@ watch(selected, (id, previous) => {
     return
   }
   emitSelect()
+  if (initial) return
   announce(fill(text.value.chosen, { label: found?.label ?? pickedFeature.value?.label ?? id }))
   const instance = map.value
   if (!instance || !props.centerOnSelect) return
@@ -793,7 +831,7 @@ watch(selected, (id, previous) => {
     zoom: outside && clustering.value ? Math.max(instance.getZoom(), settings.value.clientMaxZoom + 1) : instance.getZoom(),
     duration: duration(500),
   })
-})
+}, { immediate: true })
 
 watch(visible, () => emitState())
 
@@ -1085,6 +1123,74 @@ const areaEmpty = computed(() => {
   return !features.value.some((feature) => inside(feature.position)) && !visibleItems.value.some((item) => inside([item.lng, item.lat]))
 })
 watch(areaEmpty, (empty) => empty && announce(text.value.noneInArea))
+
+/** Everything drawn in the view, with its screen position and the pixels its marker covers: records, and clusters with their count. */
+function featuresInView(): MapInView[] {
+  const instance = map.value
+  if (!instance) return []
+  const scale = markerScale(settings.value.marker)
+  return visibleItems.value.map((item) => {
+    const { x, y } = instance.project([item.lng, item.lat])
+    const dot = settings.value.marker.shape === 'dot'
+    const width = (dot ? 16 : pinWidth) * scale
+    const height = (dot ? 16 : pinHeight + (item.extra ?? 0)) * scale
+    const own = item.id === undefined ? undefined : byId.value.get(item.id)
+    return {
+      key: keyOfItem(item),
+      layerId: item.layerId,
+      id: own?.recordId ?? item.id,
+      title: labelOfItem(item),
+      type: item.type,
+      count: item.count,
+      position: [item.lng, item.lat] as Position,
+      screen: { x, y },
+      box: { x: x - width / 2, y: dot ? y - height / 2 : y + 8 * scale - height, width, height },
+    }
+  })
+}
+
+/** Selects a feature by layer and record id; false when it is not known, which for tile features means not drawn yet. */
+function selectFeature(layerId: string, id: string): boolean {
+  const key = layered.value ? layerKey(layerId, id) : id
+  const drawn = visibleItems.value.find((item) => item.type !== 'cluster' && keyOfItem(item) === key)
+  if (!byId.value.has(key) && !drawn) return false
+  if (drawn && !byId.value.has(key)) {
+    pickedItem.value = drawn
+    pickedFeature.value = drawn.feature
+    pickedKey.value = key
+    pickedLayer.value = drawn.layerId
+  }
+  source = 'api'
+  selected.value = key
+  return true
+}
+
+function fitTo(bbox: Bbox) {
+  map.value?.fitBounds([[bbox[0], bbox[1]], [bbox[2], bbox[3]]], { padding: 40, maxZoom: 15, duration: duration(1000) })
+}
+
+function flyTo(target: { center: Position; zoom?: number }) {
+  map.value?.easeTo({ center: target.center, ...(target.zoom !== undefined ? { zoom: target.zoom } : {}), duration: duration(1000) })
+}
+
+defineExpose({
+  /** The MapLibre `Map`, once created, for tools that draw on it. */
+  map,
+  featuresInView,
+  select: selectFeature,
+  clearSelection: () => {
+    selected.value = undefined
+  },
+  fitTo,
+  flyTo,
+  /** Rings the given selection keys on the map, from a search or a list row; an empty list removes them. */
+  highlight: (ids: readonly string[]) => {
+    highlighted.value = ids
+  },
+  setLayerVisibility: (ids: string[]) => {
+    visible.value = ids
+  },
+})
 
 onBeforeUnmount(() => {
   if (frame) cancelAnimationFrame(frame)

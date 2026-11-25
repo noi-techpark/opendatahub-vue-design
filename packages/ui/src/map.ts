@@ -24,6 +24,8 @@ export type {
   MapGroup,
   MapGroupEvent,
   MapGrouping,
+  MapHoverEvent,
+  MapInView,
   MapLayerFeature,
   MapLayerSource,
   MapLayerSpec,
