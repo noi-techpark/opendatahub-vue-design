@@ -35,15 +35,6 @@ const compactHeight = Math.round(pinHeight * compactScale)
 const compactOffsetY = -Math.round(compactHeight * 0.4)
 const compactTextSize = 12
 const compactDiscShift = -0.17 * compactHeight - 2
-/** The pin grown to hold stacked layer chips where several layers share a cluster: today's pin outline at 1.25x. */
-export const grownScale = 1.25
-export const grownWidth = Math.round(pinWidth * grownScale)
-export const grownHeight = Math.round(pinHeight * grownScale)
-/** Cluster radius that keeps grown pins apart: their diagonal. */
-export const grownRadius = Math.round(Math.hypot(grownWidth, grownHeight))
-/** The pin's tip sits above the image's bottom edge by this share of its height (path y 69.5 of 76). */
-export const pinTipShare = (pinHeight - 69.5) / pinHeight
-
 const dotSizes = [28, 36, 46]
 
 export const presets: Record<PresetId, Preset> = {

@@ -13,7 +13,8 @@ import { useMapInstance } from '../../../utils/maps/useMapInstance'
 import { tokenCss } from '../../../utils/maps/colors'
 import { pinTheme } from '../../../utils/maps/pinImage'
 import { labFeatures, layersFor } from './lab-data'
-import { grownHeight, grownRadius, grownWidth, outline, pinTipShare, presetImages, presets } from './lab-pins'
+import { grownAnchorOffset, grownPinElement } from './lab-grown-pin'
+import { presetImages, presets } from './lab-pins'
 import type { PresetId } from './lab-pins'
 
 export type LabMode = 'per-layer' | 'per-layer-hide' | 'merged-ring' | 'merged-chips' | 'merged-pin'
@@ -72,11 +73,13 @@ function symbolLayout(icon: unknown, strict: boolean) {
 }
 
 function install(instance: MapLibreMap, maplibre: typeof import('maplibre-gl')) {
+  // Prototype hook for the measurement scripts; not part of any component.
+  ;((window as unknown as { __labMaps?: Array<{ mode: string; map: MapLibreMap }> }).__labMaps ??= []).push({ mode: props.mode, map: instance })
   const element = root.value!
   const theme = pinTheme(element)
   colors = Object.fromEntries(labLayers.map((layer) => [layer.id, tokenCss(layer.token, element)]))
   const preset = presets[props.preset]
-  const radius = props.clusterRadius ?? (props.mode === 'merged-pin' ? grownRadius : preset.radius)
+  const radius = props.clusterRadius ?? preset.radius
   const drawn = labLayers.map((layer) => ({ id: layer.id, letter: layer.letter, color: colors[layer.id]! }))
   for (const image of presetImages(preset, drawn, theme)) instance.addImage(image.id, image.data, { pixelRatio: image.ratio })
   const ink = tokenCss('ink', element)
@@ -175,23 +178,10 @@ function chipsElement(properties: Record<string, unknown>) {
 }
 
 function grownElement(properties: Record<string, unknown>) {
-  const entries = counts(properties).sort((a, b) => b.count - a.count)
-  // Up to three rows; with more layers the third row reads "+N" for the layers beyond the top two.
-  const rows = entries.length > 3 ? [...entries.slice(0, 2), { more: entries.length - 2 }] : entries
-  const element = document.createElement('div')
-  const surface = 'rgb(255,255,255)'
-  element.style.cssText = `pointer-events:none;width:${grownWidth}px;height:${grownHeight}px;filter:drop-shadow(0 4px 2px rgba(0,0,0,.25))`
-  const headX = (34.5 / 69) * grownWidth
-  const headY = (30.5 / 76) * grownHeight
-  const chips = rows
-    .map((row) => {
-      if ('more' in row) return `<span style="display:flex;justify-content:center;padding:1px 4px;border-radius:6px;background:#e7e7e7">+${row.more}</span>`
-      return `<span style="display:flex;justify-content:space-between;gap:5px;padding:1px 5px;border-radius:6px;background:${colors[row.layer.id]}"><span>${row.layer.letter}</span><span>${abbr(row.count)}</span></span>`
-    })
-    .join('')
-  element.innerHTML = `<svg width="${grownWidth}" height="${grownHeight}" viewBox="0 0 69 76" aria-hidden="true"><path d="${outline}" fill="${surface}"/></svg><div style="position:absolute;left:${headX - 27}px;top:${headY - (rows.length * 16.5) / 2}px;width:54px;display:flex;flex-direction:column;gap:1.5px;font:700 10px/13px sans-serif;color:#111">${chips}</div>`
-  element.title = entries.map(({ layer, count }) => `${layer.label} ${count}`).join(', ')
-  return element
+  const entries = counts(properties)
+    .sort((x, y) => x.count - y.count)
+    .map(({ layer, count }) => ({ letter: layer.letter, color: colors[layer.id]!, count }))
+  return grownPinElement(entries, tokenCss('ink', root.value!))
 }
 
 function syncMarkers(instance: MapLibreMap, maplibre: typeof import('maplibre-gl')) {
@@ -203,7 +193,7 @@ function syncMarkers(instance: MapLibreMap, maplibre: typeof import('maplibre-gl
     seen.add(key)
     if (markers.has(key)) continue
     const element = props.mode === 'merged-ring' ? ringElement(properties) : props.mode === 'merged-pin' ? grownElement(properties) : chipsElement(properties)
-    const marker = new maplibre.Marker(props.mode === 'merged-pin' ? { element, anchor: 'bottom', offset: [0, grownHeight * pinTipShare] } : { element, anchor: 'center' }).setLngLat([lng, lat]).addTo(instance)
+    const marker = new maplibre.Marker(props.mode === 'merged-pin' ? { element, anchor: 'bottom', offset: grownAnchorOffset } : { element, anchor: 'center' }).setLngLat([lng, lat]).addTo(instance)
     markers.set(key, { marker, key })
   }
   for (const [key, entry] of markers)

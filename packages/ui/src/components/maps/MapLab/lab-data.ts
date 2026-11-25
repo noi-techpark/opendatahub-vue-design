@@ -17,6 +17,9 @@ export const labLayers: LabLayer[] = [
   { id: 'bike', letter: 'B', token: 'map-kind-3', label: 'Bike sharing' },
   { id: 'chg', letter: 'E', token: 'map-kind-4', label: 'Charging station' },
   { id: 'shop', letter: 'S', token: 'map-kind-2', label: 'Shops' },
+  { id: 'cul', letter: 'C', token: 'map-kind-6', label: 'Culture' },
+  { id: 'med', letter: 'M', token: 'map-kind-8', label: 'Medical' },
+  { id: 'toi', letter: 'T', token: 'map-kind-7', label: 'Toilets' },
 ]
 
 /** The first `count` layers; the lab's default is three, the stories on four and more layers use five. */
@@ -60,6 +63,9 @@ const specs: Spec[] = [
   { layer: 'bike', count: 90, spread: 0.8, townShare: 1, onlyIn: ['Bolzano', 'Merano', 'Bressanone'] },
   { layer: 'chg', count: 120, spread: 0.9, townShare: 0.95 },
   { layer: 'shop', count: 300, spread: 0.7, townShare: 1 },
+  { layer: 'cul', count: 160, spread: 0.8, townShare: 1 },
+  { layer: 'med', count: 140, spread: 0.8, townShare: 1 },
+  { layer: 'toi', count: 110, spread: 0.8, townShare: 1 },
 ]
 
 export function labFeatures(layerCount = 3) {

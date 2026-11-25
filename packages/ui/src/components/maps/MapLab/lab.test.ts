@@ -4,7 +4,8 @@
 
 import { describe, expect, it } from 'vitest'
 import { labFeatures, layersFor } from './lab-data'
-import { grownHeight, grownRadius, grownWidth, presets } from './lab-pins'
+import { grownGeometry, grownPinSvg } from './lab-grown-pin'
+import { presets } from './lab-pins'
 
 describe('map lab data', () => {
   it('is the same on every run and covers every layer', () => {
@@ -23,10 +24,22 @@ describe('marker presets', () => {
   })
 })
 
-describe('grown pin', () => {
-  it('is today\'s pin at 1.25x and its radius is its diagonal, wider than the pin\'s', () => {
-    expect([grownWidth, grownHeight]).toEqual([86, 95])
-    expect(grownRadius).toBe(128)
-    expect(grownRadius).toBeGreaterThan(presets.pin69.radius)
+describe('banded pin', () => {
+  it('keeps today\'s size up to three layers and grows only in height after', () => {
+    for (const layers of [2, 3]) expect(grownGeometry(layers)).toMatchObject({ extra: 0, height: 76 })
+    expect(grownGeometry(4).extra).toBeCloseTo(10.5)
+    expect(grownGeometry(5).height).toBeCloseTo(97.5)
+    for (let layers = 2; layers <= 8; layers++) expect(grownGeometry(layers).band).toBeGreaterThanOrEqual(11)
+  })
+
+  it('is one band per layer and the total below, as svg with unique ids', () => {
+    const entries = [
+      { letter: 'A', color: 'red', count: 234 },
+      { letter: 'P', color: 'blue', count: 66 },
+    ]
+    const first = grownPinSvg(entries)
+    expect(first).toContain('A 234')
+    expect(first).toContain('>300<')
+    expect(grownPinSvg(entries)).not.toBe(first)
   })
 })
