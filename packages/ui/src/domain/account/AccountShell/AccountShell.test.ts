@@ -73,7 +73,7 @@ describe('AccountShell', () => {
   it('shows the signed-in header controls', () => {
     mockViewport(true)
     const wrapper = mount(AccountShell, { props: { ...props, notificationCount: 2 }, slots: { notifications: '<p>List</p>' } })
-    expect(wrapper.find('a[aria-label="Account: Anna Bauer"]').exists()).toBe(true)
+    expect(wrapper.find('a[href="/account"]').text()).toContain('Account: Anna Bauer')
     expect(wrapper.find('button[aria-label="Notifications, 2 unread"]').exists()).toBe(true)
   })
 
@@ -123,7 +123,7 @@ describe('AccountShell', () => {
   it('turns the avatar into an account menu with a sign-out entry and forwards signOut', async () => {
     mockViewport(true)
     const wrapper = mount(AccountShell, { props: { ...props, signOutLabel: 'Abmelden', profileLabel: 'Profil' }, attachTo: document.body })
-    await wrapper.get('button[aria-label="Account: Anna Bauer"]').trigger('keydown', { key: 'Enter' })
+    await wrapper.get('button[aria-haspopup="menu"]').trigger('keydown', { key: 'Enter' })
     await vi.waitFor(() => expect(document.body.querySelector('[role="menuitem"]')).not.toBeNull())
     const items = [...document.body.querySelectorAll<HTMLElement>('[role="menuitem"]')]
     expect(items.map((item) => item.textContent?.trim())).toEqual(['Profil', 'Abmelden'])

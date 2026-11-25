@@ -149,7 +149,6 @@ function linkAttrs(item: NavItem) {
       <component
         :is="homeTo ? routedLink : SmartLink"
         v-bind="homeTo ? { to: homeTo } : { href: homeHref }"
-        :aria-label="wordmarkLines.join(' ')"
         :class="[
           'inline-block shrink-0 rounded-[2px] border-2 border-primary px-2 py-1 text-ui font-bold uppercase leading-[15px] tracking-[0.15px] text-primary',
           focusRing,
@@ -159,7 +158,6 @@ function linkAttrs(item: NavItem) {
           v-for="line in wordmarkLines"
           :key="line"
           class="block"
-          aria-hidden="true"
         >{{ line }}</span>
       </component>
       <slot name="environment" />
@@ -226,15 +224,16 @@ function linkAttrs(item: NavItem) {
               </PopoverContent>
             </PopoverPortal>
           </PopoverRoot>
-          <DropdownMenuRoot v-if="signOutLabel">
-            <DropdownMenuTrigger
-              :aria-label="`${accountLabel}: ${user.name}`"
-              :class="['rounded-full', focusRing]"
-            >
+          <DropdownMenuRoot
+            v-if="signOutLabel"
+            :modal="false"
+          >
+            <DropdownMenuTrigger :class="['rounded-full', focusRing]">
               <Avatar
                 :initials="user.initials"
                 size="sm"
               />
+              <span class="sr-only">{{ accountLabel }}: {{ user.name }}</span>
             </DropdownMenuTrigger>
             <DropdownMenuPortal>
               <DropdownMenuContent
@@ -271,13 +270,13 @@ function linkAttrs(item: NavItem) {
             :is="accountTo ? routedLink : SmartLink"
             v-else
             v-bind="accountTo ? { to: accountTo } : { href: accountHref }"
-            :aria-label="`${accountLabel}: ${user.name}`"
             :class="['rounded-full', focusRing]"
           >
             <Avatar
               :initials="user.initials"
               size="sm"
             />
+            <span class="sr-only">{{ accountLabel }}: {{ user.name }}</span>
           </component>
         </template>
         <span

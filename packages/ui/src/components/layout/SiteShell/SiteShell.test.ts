@@ -33,7 +33,7 @@ describe('SiteShell', () => {
     const wrapper = mount(SiteShell, {
       props: { ...props, user: { name: 'Anna Bauer', initials: 'AB' }, accountHref: '#profile', accountLabel: 'Account' },
     })
-    expect(wrapper.find('a[aria-label="Account: Anna Bauer"]').attributes('href')).toBe('#profile')
+    expect(wrapper.find('a[href="#profile"]').text()).toContain('Account: Anna Bauer')
     expect(wrapper.find('a[href="#login"]').exists()).toBe(false)
     expect(wrapper.find('a[href="#register"]').exists()).toBe(false)
     expect(wrapper.find('a[href="#request"]').exists()).toBe(true)

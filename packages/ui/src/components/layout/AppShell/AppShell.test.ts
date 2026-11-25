@@ -20,7 +20,7 @@ describe('AppShell', () => {
   it('takes the skip link text and the wordmark from its props', () => {
     const wrapper = mount(AppShell, { props: { ...props, skipLabel: 'Zum Inhalt' } })
     expect(wrapper.get('a[href="#main"]').text()).toBe('Zum Inhalt')
-    expect(wrapper.get('header a').attributes('aria-label')).toBe('Data Console')
+    expect(wrapper.get('header a').text()).toBe('DataConsole')
   })
 
   it('draws the environment slot beside the wordmark, inside the header', () => {
@@ -66,7 +66,7 @@ describe('AppShell', () => {
   it('shows the avatar as the account link and the bell only with a notifications slot', () => {
     const user = { name: 'Anna Bauer', initials: 'AB' }
     const plain = mount(AppShell, { props: { ...props, user, accountHref: '#profile', accountLabel: 'Account' } })
-    expect(plain.get('a[aria-label="Account: Anna Bauer"]').attributes('href')).toBe('#profile')
+    expect(plain.get('a[href="#profile"]').text()).toContain('Account: Anna Bauer')
     expect(plain.find('button[aria-label^="Notifications"]').exists()).toBe(false)
     const bell = mount(AppShell, {
       props: { ...props, user, notificationCount: 3 },

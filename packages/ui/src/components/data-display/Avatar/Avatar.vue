@@ -29,7 +29,7 @@ const sizeClasses: Record<AvatarSize, string> = {
 }
 
 const toneClasses: Record<AvatarTone, string> = {
-  success: 'bg-success-soft text-accent',
+  success: 'bg-success-soft text-accent-strong',
   dark: 'bg-ink text-surface',
   outline: 'border-1.5 border-ink bg-surface text-ink',
 }

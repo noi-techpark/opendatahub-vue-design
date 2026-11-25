@@ -21,4 +21,11 @@ describe('Avatar', () => {
     expect(wrapper.attributes('aria-hidden')).toBeUndefined()
     expect(wrapper.classes()).toContain('bg-ink')
   })
+
+  it('sets the default tone in the strong accent, which reaches 4.5:1 on the tinted fill where the plain accent reaches 4.49:1', () => {
+    const wrapper = mount(Avatar, { props: { initials: 'AB' } })
+    expect(wrapper.classes()).toContain('bg-success-soft')
+    expect(wrapper.classes()).toContain('text-accent-strong')
+    expect(wrapper.classes()).not.toContain('text-accent')
+  })
 })

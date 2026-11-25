@@ -17,9 +17,9 @@ describe('AppHeader signed-in state', () => {
 
   it('shows the avatar as the account link', () => {
     const wrapper = mount(AppHeader, { props: { productName: 'Data / Platform', user, accountHref: '/me' } })
-    const link = wrapper.get('a[aria-label="Account: Anna Bauer"]')
-    expect(link.attributes('href')).toBe('/me')
-    expect(link.text()).toBe('AB')
+    const link = wrapper.get('a[href="/me"]')
+    expect(link.text()).toContain('AB')
+    expect(link.text()).toContain('Account: Anna Bauer')
   })
 
   it('draws the bell with an unread count only when notifications are provided', () => {
@@ -37,7 +37,7 @@ describe('AppHeader signed-in state', () => {
       props: { productName: 'Data / Platform', homeHref: '/' },
       slots: { environment: '<span data-testid="env">TEST</span>' },
     })
-    const wordmark = wrapper.get('a[aria-label="Data Platform"]')
+    const wordmark = wrapper.get('a[href="/"]')
     const env = wrapper.get('[data-testid="env"]')
     expect(wordmark.element.contains(env.element)).toBe(false)
     expect(wordmark.element.nextElementSibling).toBe(env.element)
@@ -70,7 +70,7 @@ describe('AppHeader link component', () => {
     const nav = wrapper.get('nav')
     expect(nav.get('a[href="/datasets"]').attributes('data-router')).toBeDefined()
     expect(nav.get('a[href="https://example.com"]').attributes('data-router')).toBeUndefined()
-    expect(wrapper.get('a[aria-label="Data Platform"]').attributes('data-router')).toBeDefined()
+    expect(wrapper.get('a[href="/"]').attributes('data-router')).toBeDefined()
   })
 })
 
@@ -122,22 +122,22 @@ describe('AppHeader account menu', () => {
       attrs,
       attachTo: document.body,
     })
-    await wrapper.get('button[aria-label="Account: Anna Bauer"]').trigger('keydown', { key: 'Enter' })
+    await wrapper.get('button[aria-haspopup="menu"]').trigger('keydown', { key: 'Enter' })
     await flushPromises()
     return wrapper
   }
 
   it('keeps the plain avatar link without a sign-out label', () => {
     const wrapper = mount(AppHeader, { props: { productName: 'Data / Platform', user, accountHref: '/me' } })
-    expect(wrapper.get('a[aria-label="Account: Anna Bauer"]').attributes('href')).toBe('/me')
-    expect(wrapper.find('button[aria-label="Account: Anna Bauer"]').exists()).toBe(false)
+    expect(wrapper.get('a[href="/me"]').text()).toContain('Account: Anna Bauer')
+    expect(wrapper.find('button[aria-haspopup="menu"]').exists()).toBe(false)
   })
 
   it('turns the avatar into a menu trigger when a sign-out label is given', () => {
     const wrapper = mount(AppHeader, { props: { productName: 'Data / Platform', user, signOutLabel: 'Sign out' } })
-    const trigger = wrapper.get('button[aria-label="Account: Anna Bauer"]')
-    expect(trigger.attributes('aria-haspopup')).toBe('menu')
-    expect(wrapper.find('a[aria-label^="Account"]').exists()).toBe(false)
+    const trigger = wrapper.get('button[aria-haspopup="menu"]')
+    expect(trigger.text()).toContain('Account: Anna Bauer')
+    expect(wrapper.find('a[href="/me"]').exists()).toBe(false)
   })
 
   it('lists the person, a profile link and the sign-out entry', async () => {
@@ -177,6 +177,39 @@ describe('AppHeader texts', () => {
     await wrapper.get('button[aria-label="Menu"]').trigger('click')
     await flushPromises()
     expect(document.body.querySelector('button[aria-label="Schließen"]')).not.toBeNull()
+    wrapper.unmount()
+    document.body.innerHTML = ''
+  })
+})
+
+describe('AppHeader accessible names', () => {
+  it('names the wordmark link by its visible lines, with no aria-label that could disagree with them', () => {
+    const wrapper = mount(AppHeader, { props: { productName: 'OpenDataHub / Console' } })
+    const wordmark = wrapper.get('a[href="/"]')
+    expect(wordmark.attributes('aria-label')).toBeUndefined()
+    expect(wordmark.findAll('span').map((line) => [line.text(), line.attributes('aria-hidden')])).toEqual([
+      ['OpenDataHub', undefined],
+      ['Console', undefined],
+    ])
+  })
+
+  it('names the avatar by hidden text after the visible initials instead of an aria-label', () => {
+    const wrapper = mount(AppHeader, { props: { productName: 'Data / Platform', user, accountHref: '/me' } })
+    const link = wrapper.get('a[href="/me"]')
+    expect(link.attributes('aria-label')).toBeUndefined()
+    expect(link.get('.sr-only').text()).toBe('Account: Anna Bauer')
+  })
+
+  it('opens the avatar menu without hiding the rest of the page from assistive technology', async () => {
+    const wrapper = mount(AppHeader, {
+      props: { productName: 'Data / Platform', user, signOutLabel: 'Sign out' },
+      attachTo: document.body,
+    })
+    await wrapper.get('button[aria-haspopup="menu"]').trigger('keydown', { key: 'Enter' })
+    await flushPromises()
+    expect(document.body.querySelector('[role="menu"]')).not.toBeNull()
+    expect(wrapper.element.getAttribute('aria-hidden')).toBeNull()
+    expect(document.body.querySelector('[data-aria-hidden]')).toBeNull()
     wrapper.unmount()
     document.body.innerHTML = ''
   })
