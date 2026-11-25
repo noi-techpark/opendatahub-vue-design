@@ -3,8 +3,11 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
 
 import type { Meta, StoryObj } from '@storybook/vue3-vite'
-import { ref } from 'vue'
+import { onBeforeUnmount, ref } from 'vue'
+import type { MapFeatureInput, MapLayerSpec } from '../../../utils/maps/contract'
+import { groupByProperty } from '../../../utils/maps/grouping'
 import { parkingPoints, sampleKinds, sampleShapes, scatteredPoints } from '../../../utils/maps/samplePoints.fake'
+import { labFeatures, labLayers } from '../MapLab/lab-data'
 import { kindColor } from '../../../utils/maps/pin'
 import MapView from './MapView.vue'
 
@@ -159,3 +162,192 @@ export const Translated: Story = {
 
 /** `selectable` off shows the places as context only: no focus, no clicks, as under a drawing tool. */
 export const DisplayOnly: Story = { args: { selectable: false } }
+
+/** The seeded places of the map lab as layers: one layer per kind, every place a point. */
+function labSpecs(count: number): MapLayerSpec[] {
+  const all = labFeatures(count)
+  return labLayers.slice(0, count).map((layer) => ({
+    id: layer.id,
+    title: layer.label,
+    initial: layer.letter,
+    color: layer.token,
+    meta: { distributionId: `${layer.id}.main` },
+    source: {
+      type: 'features',
+      features: all
+        .filter((feature) => feature.properties.layer === layer.id)
+        .map((feature): MapFeatureInput => ({ id: feature.properties.id, title: `${layer.label} ${feature.properties.id}`, geometry: feature.geometry, properties: { id: feature.properties.id, layer: layer.label } })),
+    },
+  }))
+}
+
+const withDetails = (args: object) => ({
+  components: { MapView },
+  setup: () => ({ args, selected: ref<string | undefined>() }),
+  template: '<MapView v-bind="args" v-model:selected="selected" />',
+})
+
+/** Layers in: three layers (accommodation, parking, bike sharing) over South Tyrol, no `center` and no `zoom`, so the map starts on the world and `fit` takes it to the data. Where the three share a cluster the banded pin cuts its head into one band per layer with its letter and count, the total stays in the white part below, and the cluster radius is derived from the pin's height. Choosing a pin opens the default details (title, kind, scalar properties); `select` carries the layer with its `meta`. */
+export const Layers: Story = {
+  args: { points: [], layers: labSpecs(3), fit: true },
+  render: withDetails,
+}
+
+/** Five layers: the pin grows only in height, upward, from three layers (81.5, 94.5, then 107.5 px for four bands and a grey "+N"). `clustering.maxBands` sets how many layers get a band; the radius follows the tallest pin. */
+export const FiveLayers: Story = {
+  args: { points: [], layers: labSpecs(5), fit: true },
+  render: withDetails,
+}
+
+/** Six layers with `maxBands` 3: the three largest layers get a band and the rest share one grey "+N" band on top, so the pin is as tall as four bands need. */
+export const MaxBands: Story = {
+  args: { points: [], layers: labSpecs(6), fit: true, clustering: { maxBands: 3 } },
+  render: withDetails,
+}
+
+/** `strategy: 'per-layer'` keeps each layer's clusters apart: where two layers meet, their pins and counts overlap. This is the defect the banded pin fixes and is shown as the baseline; `per-layer-hide` hides the colliding pin and so can hide the largest cluster of a town. */
+export const PerLayerStrategy: Story = {
+  args: { points: [], layers: labSpecs(3), fit: true, clustering: { strategy: 'per-layer' } },
+  render: withDetails,
+}
+
+/** `marker` is a prop: the default `pin` (69 x 76), `compact` (the pin at 58 %, its own radius of 60) and `dot` (a 16 px dot with the layer's letter, count bubbles of 28, 36 and 46 px, radius 40). */
+export const MarkerCompact: Story = {
+  args: { points: [], layers: labSpecs(3), fit: true, marker: { shape: 'compact' } },
+  render: withDetails,
+}
+
+/** The dot marker for overviews and small tiles: the letter inside the dot is the cue that is not colour. */
+export const MarkerDot: Story = {
+  args: { points: [], layers: labSpecs(3), fit: true, marker: { shape: 'dot' } },
+  render: withDetails,
+}
+
+/** No layer is on: "Nothing is switched on." replaces an unexplained empty map, and the `empty` slot can word it. The map shows the world because the component has no default position. */
+export const NothingOn: Story = {
+  args: { points: [], layers: labSpecs(3), visible: [] },
+  render: withDetails,
+}
+
+/** A live layer: the page polls a feed and replaces `features`; the component moves the markers in place on the canvas, rotates the arrow by `bearing`, and keeps the selected vehicle open by id. Here a timer simulates twenty buses every two seconds. The `status` slot is the page's "updated N s ago". Choose a bus; the details stay while it moves. */
+export const LiveVehicles: Story = {
+  args: { points: [] },
+  render: (args) => ({
+    components: { MapView },
+    setup: () => {
+      const origin: [number, number] = [11.355, 46.498]
+      const state = Array.from({ length: 20 }, (_, i) => ({ id: `bus-${i}`, lng: origin[0] + (i % 5) * 0.01, lat: origin[1] + Math.floor(i / 5) * 0.01, bearing: (i * 37) % 360 }))
+      const render = (): MapFeatureInput[] => state.map((bus) => ({ id: bus.id, title: `Bus ${bus.id.slice(4)}`, geometry: { type: 'Point', coordinates: [bus.lng, bus.lat] }, properties: { id: bus.id, bearing: bus.bearing, route: `R${bus.id.slice(4)}` } }))
+      const layers = ref<MapLayerSpec[]>([{ id: 'buses', title: 'Buses', initial: 'B', color: 'map-kind-3', source: { type: 'live', features: render() } }])
+      const updated = ref(new Date())
+      const timer = setInterval(() => {
+        for (const bus of state) {
+          bus.lng += Math.sin((bus.bearing * Math.PI) / 180) * 0.0015
+          bus.lat += Math.cos((bus.bearing * Math.PI) / 180) * 0.0015
+        }
+        layers.value = [{ ...layers.value[0]!, source: { type: 'live', features: render() } }]
+        updated.value = new Date()
+      }, 2000)
+      onBeforeUnmount(() => clearInterval(timer))
+      const style = (feature: { properties: Record<string, unknown> }) => ({ bearing: Number(feature.properties.bearing), label: String(feature.properties.route) })
+      return { args, layers, updated, style, selected: ref<string | undefined>() }
+    },
+    template: `<MapView v-bind="args" v-model:selected="selected" :layers="layers" :feature-style="style" :center="[11.38, 46.515]" :zoom="12">
+  <template #status><span class="rounded-control border border-line bg-surface px-2 py-1">20 buses, updated {{ updated.toLocaleTimeString() }}</span></template>
+</MapView>`,
+  }),
+}
+
+/** What a feature or a layer holds is never read as markup: titles and values are text, only http and https addresses become links, and no script runs. The selected place carries `<img onerror>` as its title, a `javascript:` and a `data:` address, and a script tag as a value. */
+export const HostileData: Story = {
+  args: {
+    points: [],
+    layers: [
+      {
+        id: 'hostile',
+        title: 'Hostile',
+        source: {
+          type: 'features',
+          features: [
+            {
+              id: 'h',
+              title: '<img src=x onerror=alert(1)>',
+              geometry: { type: 'Point', coordinates: [11.35, 46.49] },
+              properties: { note: '<script>alert(1)</script>', href: 'javascript:alert(1)', other: 'data:text/html,<b>x</b>', site: 'https://example.test/ok' },
+            },
+          ],
+        },
+      },
+    ],
+    fit: true,
+    selected: 'hostile:h',
+  },
+  render: withDetails,
+}
+
+/** The details are the page's: the `detail` slot gets the record, its layer with `meta`, and `close`, and the `actions` slot adds buttons under either layout. Nothing is fetched by the map. */
+export const CustomDetailsAndActions: Story = {
+  args: { points: [], layers: labSpecs(2), fit: true, selected: 'acc:acc-3' },
+  render: (args) => ({
+    components: { MapView },
+    setup: () => ({ args, selected: ref<string | undefined>(args.selected) }),
+    template: `<MapView v-bind="args" v-model:selected="selected">
+  <template #detail="{ record, layer }">
+    <h3 class="text-ui font-bold">{{ record.title }}</h3>
+    <p class="mt-1 text-body-sm text-ink-muted">On {{ layer.meta.distributionId }}</p>
+  </template>
+  <template #actions="{ record }">
+    <a class="underline" :href="'https://example.test/records/' + encodeURIComponent(record.id)">Open record</a>
+  </template>
+</MapView>`,
+  }),
+}
+
+/** Grouping is a contract: features that share a `parent` property are grouped by `groupByProperty`, and the list offers one row "N places here" that opens the group's details with its members; the page may fill the `group` slot. Rendering the satellites on the map is not part of this component yet. */
+export const Grouping: Story = {
+  args: {
+    points: [],
+    fit: true,
+    layers: [
+      {
+        id: 'parking',
+        title: 'Parking',
+        initial: 'P',
+        source: {
+          type: 'features',
+          features: [
+            { id: '607440', title: 'Bressanone station', geometry: { type: 'Point', coordinates: [11.6505, 46.7137] }, properties: { id: '607440' } },
+            { id: '607440_0', title: '01 Priel', geometry: { type: 'Point', coordinates: [11.6505, 46.7137] }, properties: { id: '607440_0', parent: '607440' } },
+            { id: '607440_1', title: '02 Rosslauf', geometry: { type: 'Point', coordinates: [11.6505, 46.7137] }, properties: { id: '607440_1', parent: '607440' } },
+            { id: '105', title: 'P05 Laurin', geometry: { type: 'Point', coordinates: [11.3573, 46.4982] }, properties: { id: '105', parent: '105_facility' } },
+          ],
+        },
+      },
+    ],
+    grouping: (features) => groupByProperty(features, 'parent'),
+  },
+  render: withDetails,
+}
+
+/** An area given as WKT is drawn on any map: `shape` takes a POLYGON or MULTIPOLYGON. An invalid text raises `error` and draws nothing. */
+export const AreaShape: Story = {
+  args: {
+    points: [],
+    layers: labSpecs(2),
+    fit: true,
+    shape: 'MULTIPOLYGON (((11.2 46.4, 11.5 46.4, 11.5 46.6, 11.2 46.6, 11.2 46.4)), ((11.6 46.65, 11.8 46.65, 11.8 46.8, 11.6 46.65)))',
+  },
+  render: withDetails,
+}
+
+/** The attribution is compliant by default: the style's credit, expanded at the start, folding to the (i) after the first move, and the OpenStreetMap credit with its licence link appended if a style leaves it out. `attribution` takes `full`, `compact` (folded from the start) or `{ custom, collapse }`; nothing removes the credit. */
+export const AttributionCompact: Story = {
+  args: { points: [], layers: labSpecs(1), fit: true, attribution: 'compact' },
+  render: withDetails,
+}
+
+/** The expanded form, which never folds. */
+export const AttributionFull: Story = {
+  args: { points: [], layers: labSpecs(1), fit: true, attribution: 'full' },
+  render: withDetails,
+}
