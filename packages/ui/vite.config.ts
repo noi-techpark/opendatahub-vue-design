@@ -44,6 +44,7 @@ export default defineConfig({
         index: fileURLToPath(new URL('./src/index.ts', import.meta.url)),
         charts: fileURLToPath(new URL('./src/charts.ts', import.meta.url)),
         map: fileURLToPath(new URL('./src/map.ts', import.meta.url)),
+        shape: fileURLToPath(new URL('./src/shape.ts', import.meta.url)),
       },
       formats: ['es'],
     },
