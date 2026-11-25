@@ -12,7 +12,7 @@ const meta = {
   render: (args) => ({
     components: { LinkBlock },
     setup: () => ({ args }),
-    template: '<div class="h-32 max-w-[320px]"><LinkBlock v-bind="args" /></div>',
+    template: '<div class="h-40 max-w-[320px] rounded-control border border-line"><LinkBlock v-bind="args" /></div>',
   }),
 } satisfies Meta<typeof LinkBlock>
 
@@ -21,10 +21,10 @@ type Story = StoryObj<typeof meta>
 
 export const ButtonOnly: Story = {}
 
-export const WithTitleAndNote: Story = {
-  args: { title: 'Accommodation', note: 'tourism/Accommodation, filtered' },
+export const WithDescriptionAndNote: Story = {
+  args: { description: 'Hotels, guesthouses and apartments in Merano.', note: 'tourism/Accommodation, filtered' },
 }
 
 export const Internal: Story = { args: { external: false, href: '/credentials', label: 'Your tokens' } }
 
-export const WithoutAddress: Story = { args: { href: undefined, title: 'Accommodation' } }
+export const WithoutAddress: Story = { args: { href: undefined, description: 'Hotels, guesthouses and apartments in Merano.', note: 'Set the address in the widget options.' } }

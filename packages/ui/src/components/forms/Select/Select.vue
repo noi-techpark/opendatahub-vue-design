@@ -19,6 +19,7 @@ import {
   SelectViewport,
 } from 'reka-ui'
 import { computed, onBeforeUnmount, ref, useAttrs, useId } from 'vue'
+import type { Component } from 'vue'
 import { useMediaQuery } from '../../../utils/useMediaQuery'
 
 export interface SelectOption {
@@ -28,6 +29,8 @@ export interface SelectOption {
   label: string
   /** Shows the option but makes it unselectable. */
   disabled?: boolean
+  /** Shorter text for the closed control, such as a language code; the list and screen readers keep `label`. */
+  short?: string
 }
 
 const props = withDefaults(
@@ -38,6 +41,8 @@ const props = withDefaults(
     options: SelectOption[]
     /** Visible text before the value ("Sort:"); `label` stays the accessible name. */
     prefix?: string
+    /** Icon drawn before the value, such as a globe for a language choice. */
+    icon?: Component
     /** `lg` matches the height of large text inputs and buttons, for use beside them in a search row. */
     size?: 'md' | 'lg'
     /** Stretches the control to the full width of its container instead of fitting its content. */
@@ -64,7 +69,8 @@ const isInvalid = computed(() => props.invalid || attrs['aria-invalid'] === true
 // Touch screens keep the operating system's picker; every other pointer gets the designed list.
 const native = useMediaQuery('(pointer: coarse)')
 const isDisabled = computed(() => attrs.disabled !== undefined && attrs.disabled !== false)
-const selectedLabel = computed(() => props.options.find((option) => option.value === model.value)?.label ?? '')
+const selectedOption = computed(() => props.options.find((option) => option.value === model.value))
+const selectedLabel = computed(() => selectedOption.value?.label ?? '')
 // The primitive reserves the empty string for "no selection", so an option with that value travels under a stand-in.
 const EMPTY = '\u0000empty'
 const toItem = (value: string | undefined) => (value === '' ? EMPTY : value)
@@ -135,6 +141,12 @@ const itemClasses =
       :for="id"
       class="sr-only"
     >{{ label }}</label>
+    <component
+      :is="icon"
+      v-if="icon"
+      class="pointer-events-none absolute left-3 top-1/2 size-4 -translate-y-1/2 text-ink-muted"
+      aria-hidden="true"
+    />
     <span
       v-if="prefix && native"
       class="mr-1 shrink-0"
@@ -146,7 +158,10 @@ const itemClasses =
       v-model="model"
       v-bind="$attrs"
       :aria-invalid="isInvalid ? true : undefined"
-      class="h-full min-w-0 flex-1 cursor-pointer appearance-none truncate bg-transparent pr-6 outline-none disabled:cursor-not-allowed"
+      :class="[
+        'h-full min-w-0 flex-1 cursor-pointer appearance-none truncate bg-transparent pr-6 outline-none disabled:cursor-not-allowed',
+        icon ? 'pl-6' : '',
+      ]"
     >
       <option
         v-for="option in options"
@@ -186,7 +201,7 @@ const itemClasses =
         :aria-invalid="isInvalid ? true : undefined"
         :class="[
           'flex h-full min-w-0 flex-1 cursor-pointer items-center bg-transparent text-left outline-none disabled:cursor-not-allowed',
-          size === 'lg' ? 'pl-4 pr-10' : 'pl-3 pr-9',
+          size === 'lg' ? (icon ? 'pl-10 pr-10' : 'pl-4 pr-10') : icon ? 'pl-9 pr-9' : 'pl-3 pr-9',
         ]"
       >
         <span
@@ -194,7 +209,14 @@ const itemClasses =
           class="mr-1 shrink-0"
           aria-hidden="true"
         >{{ prefix }}</span>
-        <span class="truncate">{{ selectedLabel }}</span>
+        <span
+          class="truncate"
+          :aria-hidden="selectedOption?.short ? true : undefined"
+        >{{ selectedOption?.short ?? selectedLabel }}</span>
+        <span
+          v-if="selectedOption?.short"
+          class="sr-only"
+        >{{ selectedLabel }}</span>
       </SelectTrigger>
       <SelectPortal :to="portalTarget">
         <SelectContent

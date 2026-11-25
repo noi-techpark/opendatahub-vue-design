@@ -17,11 +17,17 @@ describe('LinkBlock', () => {
     expect(links[0]!.text()).toBe('Hotels')
   })
 
-  it('shows the title and the note only when given', () => {
+  it('shows the description and the note only when given, and no placeholder in their place', () => {
     const bare = mount(LinkBlock, { props: { label: 'Hotels', href } })
     expect(bare.findAll('p')).toHaveLength(0)
-    const full = mount(LinkBlock, { props: { label: 'Hotels', href, title: 'Stays', note: 'tourism/Accommodation' } })
-    expect(full.findAll('p').map((p) => p.text())).toEqual(['Stays', 'tourism/Accommodation'])
+    const full = mount(LinkBlock, { props: { label: 'Hotels', href, description: 'Stays in Merano', note: 'tourism/Accommodation' } })
+    expect(full.findAll('p').map((p) => p.text())).toEqual(['Stays in Merano', 'tourism/Accommodation'])
+  })
+
+  it('draws no border of its own, because the widget frame has one', () => {
+    const wrapper = mount(LinkBlock, { props: { label: 'Hotels', href } })
+    expect(wrapper.classes().filter((name) => name.startsWith('border'))).toEqual([])
+    expect(wrapper.classes()).toContain('p-4')
   })
 
   it('draws the external arrow and opens a new tab unless the destination is internal', () => {

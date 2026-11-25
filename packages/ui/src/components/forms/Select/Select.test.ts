@@ -4,6 +4,7 @@
 
 import { flushPromises, mount } from '@vue/test-utils'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
+import { h } from 'vue'
 import FormField from '../FormField/FormField.vue'
 import Select from './Select.vue'
 
@@ -297,6 +298,22 @@ describe('Select with a mouse or keyboard', () => {
       const wrapper = mount(Select, { props: { label: 'Order', options: sortOptions, modelValue: 'recent' } })
       expect(wrapper.find('input').exists()).toBe(false)
     })
+  })
+
+  it('shows the short text of the chosen option and keeps the full label for screen readers', () => {
+    const wrapper = mount(Select, {
+      props: { label: 'Language', options: [{ value: 'de', label: 'Deutsch', short: 'DE' }], modelValue: 'de' },
+    })
+    const trigger = wrapper.get('[role="combobox"]')
+    expect(trigger.find('[aria-hidden="true"]').text()).toBe('DE')
+    expect(trigger.find('.sr-only').text()).toBe('Deutsch')
+  })
+
+  it('draws the icon before the value and hides it from screen readers', () => {
+    const icon = { render: () => h('svg', { class: 'icon' }) }
+    const wrapper = mount(Select, { props: { label: 'L', options: sortOptions, modelValue: 'name', icon } })
+    expect(wrapper.get('svg.icon').attributes('aria-hidden')).toBe('true')
+    expect(wrapper.get('[role="combobox"]').classes()).toContain('pl-9')
   })
 
   it('shows blank while the model matches no option', () => {

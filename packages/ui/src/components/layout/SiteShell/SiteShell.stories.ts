@@ -4,7 +4,7 @@
 
 import type { Meta, StoryObj } from '@storybook/vue3-vite'
 import EnvironmentTag from '../../data-display/EnvironmentTag/EnvironmentTag.vue'
-import LanguageSwitch from '../../navigation/LanguageSwitch/LanguageSwitch.vue'
+import LanguagePicker from '../../navigation/LanguagePicker/LanguagePicker.vue'
 import SiteFooter from '../../navigation/SiteFooter/SiteFooter.vue'
 import PageHeader from '../PageHeader/PageHeader.vue'
 import SiteShell from './SiteShell.vue'
@@ -45,7 +45,7 @@ export const SignedIn: Story = {
 
 export const WithEnvironmentAndLanguage: Story = {
   render: (args) => ({
-    components: { SiteShell, EnvironmentTag, LanguageSwitch, PageHeader, SiteFooter },
+    components: { SiteShell, EnvironmentTag, LanguagePicker, PageHeader, SiteFooter },
     setup: () => ({
       args,
       languages: [
@@ -56,7 +56,7 @@ export const WithEnvironmentAndLanguage: Story = {
     template: `
       <SiteShell v-bind="args">
         <template #environment><EnvironmentTag>TESTING</EnvironmentTag></template>
-        <template #header-actions><LanguageSwitch label="Language" :options="languages" model-value="en" /></template>
+        <template #header-actions><LanguagePicker label="Language" :options="languages" model-value="en" /></template>
         <div class="px-4 py-8 sm:px-6 lg:px-10"><PageHeader title="Datasets" /></div>
         <template #footer><SiteFooter tagline="A project by NOI Techpark" :groups="[]" /></template>
       </SiteShell>`,

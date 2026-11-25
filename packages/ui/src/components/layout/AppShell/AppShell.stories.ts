@@ -6,7 +6,7 @@ import type { Meta, StoryObj } from '@storybook/vue3-vite'
 import Button from '../../actions/Button/Button.vue'
 import EnvironmentTag from '../../data-display/EnvironmentTag/EnvironmentTag.vue'
 import SaveFailedNotice from '../../feedback/SaveFailedNotice/SaveFailedNotice.vue'
-import LanguageSwitch from '../../navigation/LanguageSwitch/LanguageSwitch.vue'
+import LanguagePicker from '../../navigation/LanguagePicker/LanguagePicker.vue'
 import SiteFooter from '../../navigation/SiteFooter/SiteFooter.vue'
 import UserMenu from '../../navigation/UserMenu/UserMenu.vue'
 import PageHeader from '../PageHeader/PageHeader.vue'
@@ -24,7 +24,7 @@ const meta = {
     ],
   },
   render: (args) => ({
-    components: { AppShell, Button, EnvironmentTag, LanguageSwitch, PageHeader, UserMenu },
+    components: { AppShell, Button, EnvironmentTag, LanguagePicker, PageHeader, UserMenu },
     setup: () => ({
       args,
       user: { name: 'Edda Editor', initials: 'EE' },
@@ -36,7 +36,7 @@ const meta = {
     template: `
       <AppShell v-bind="args">
         <template #actions="{ placement }">
-          <LanguageSwitch label="Language" :options="languages" model-value="en" />
+          <LanguagePicker label="Language" :options="languages" model-value="en" />
           <UserMenu :placement="placement" :user="user" account-href="#account" />
         </template>
         <div class="px-4 py-8 sm:px-6 lg:px-10">

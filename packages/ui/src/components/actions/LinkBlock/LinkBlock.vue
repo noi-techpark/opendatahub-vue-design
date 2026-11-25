@@ -14,8 +14,8 @@ withDefaults(
     label: string
     /** Address of the button. Without one the button is shown disabled. */
     href?: string
-    /** Optional bold line above the button. */
-    title?: string
+    /** What the button is for, in a sentence or two above it; the widget frame carries the title. */
+    description?: string
     /** Muted line under the button, such as the table it opens. */
     note?: string
     /** Marks the destination as another site: an arrow after the label, and it opens in a new tab. */
@@ -26,14 +26,14 @@ withDefaults(
 </script>
 
 <template>
-  <div class="flex h-full min-h-0 flex-col justify-center gap-2 rounded-control border border-line bg-surface p-4">
+  <div class="flex h-full min-h-0 flex-col gap-3 p-4">
     <p
-      v-if="title"
-      class="min-w-0 break-words text-body-lg font-bold"
+      v-if="description"
+      class="min-w-0 whitespace-pre-line break-words text-body"
     >
-      {{ title }}
+      {{ description }}
     </p>
-    <div>
+    <div :class="description ? 'mt-auto' : ''">
       <Button
         variant="primary"
         :href="href"

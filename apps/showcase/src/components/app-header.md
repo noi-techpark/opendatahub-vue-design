@@ -20,7 +20,7 @@ SPDX-License-Identifier: CC0-1.0
 
 ## Responsive
 
-The header is pinned to the top of the page (`position: sticky`, above the content and below drawers, dialogs and menus), also on small screens. Its height is the custom property `--odh-header-height` (65px, from `tokens.css`): a sticky sidebar, toolbar or panel puts `top-[var(--odh-header-height,65px)]` under it, and the Tailwind preset adds that height to `scroll-padding-top` of pages that contain it, so a jump to `#main` or a section anchor does not land under it.
+The header is pinned to the top of the page (`position: sticky`, above the content and below drawers, dialogs and menus), also on small screens. Its height is the custom property `--odh-header-height` (65px, from `tokens.css`): a sticky sidebar or panel puts `top-[var(--odh-header-height,65px)]` under it, and `StickyToolbar` does so for a bar of page actions, and the Tailwind preset adds that height to `scroll-padding-top` of pages that contain it, so a jump to `#main` or a section anchor does not land under it.
 
 Below `md` the `navItems` are not in the bar: they move into the menu drawer, opened by the menu button. From `md` they sit inline next to the wordmark; each link is as tall as the bar, so its label is centred in it, and the underline of the current or hovered item is drawn on the bar's bottom edge without taking room from the label.
 
