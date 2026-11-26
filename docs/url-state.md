@@ -209,15 +209,50 @@ The Databrowser and Analytics keep URL conventions of their own and are not part
 names were chosen independently, and a name that coincides with one of theirs (`layers`, `page`) does so by
 meaning only.
 
-**Backoffice** (existing names, to be moved onto schemas in its rollout wave)
+**Backoffice**
 
-| View | Names today | In the wave |
+| View | Names |
+|---|---|
+| Flows `/catalog/pipelines/flows` | `q`, `paused`, `inactive` |
+| Distributions `/catalog/pipelines/distributions` | `q`, `standard`, `nature`, `flow`, `status` (last run: a run status or `none`), `paused`, `none`, `sort` (`id` default omitted, `next`) |
+| Bindings `/catalog/pipelines/bindings` | `q`, `flow` (repeated), `scope`, `paused` (`1` only; there is no "not paused" filter), `status` (repeated, last run) |
+| Runs `/catalog/pipelines/runs` | `status` (comma list; default `failed` omitted, `status=` every status, no valid item reads as the default), `dismissed` (`hide` default omitted, `all`), `flow`, `distribution`, `dataset`, `trigger`, `since` (`any` default omitted, `1h`, `24h`, `7d`) |
+| Run `/catalog/pipelines/runs/:runId` | `view`, `sel`, `panel`, `item` |
+| Flow and script page | `sel`, `panel`, `against` |
+| Flow editor `.../flows/:flow/edit`, `.../flows/new` | `view`, `sel`, `panel`, `run`, `execution` |
+| Script editor | `view` |
+| Catalog datasets, distributions | `q`; `dataset` |
+| New binding, new distribution | prefill, read once and never written: `flow`, `scope`, `dataset`, `distribution`, `standard`, `nature`; `dataset` |
+
+| Name | Value | Meaning |
 |---|---|---|
-| Flows | `q`, `paused=1`, `inactive=1` | as they are |
-| Distributions | `q`, `standard`, `nature`, `flow`, `status`, `paused=1`, `none=1`, `sort=next` | `sort` is the shared `sort`, its default (`id`) omitted |
-| Bindings | `flow` (repeated), `scope`, `paused=yes\|no`, `status`, `q` | `paused` written and read as `1` only |
-| Runs | `status` (comma separated), `dismissed=hide\|all`, `flow`, `distribution`, `dataset`, `trigger`, `since` | no always-written `status`: the default filter is omitted, as every default is; `dismissed` is one switch with its default omitted |
+| `dataset`, `distribution`, `flow` | an id or flow name | only what belongs to it; `flow` repeated on Bindings |
+| `scope` | `rule`, `dataset`, `distribution`, `all` | what a binding applies to |
+| `status` | run status | of a run, or of the last run |
+| `trigger` | `schedule`, `after-run`, `manual`, `retry`, `test` | what started a run |
+| `since` | `any`, `1h`, `24h`, `7d` | how far back runs were queued |
+| `dismissed` | `hide`, `all` | whether dismissed runs are listed |
+| `none`, `inactive` | flag | distributions no flow applies to; flows with no active revision |
+| `against` | integer from 1 | the revision a diff compares with; absent, the parent |
+| `item` | integer from 0 | the item of a forEach step in focus; absent, the first that failed |
+| `run` | run id | the run shown over the flow editor's canvas |
+| `execution` | run id | the execution selected on the flow editor's Executions tab |
 
-`paused` is a flag everywhere (`1`; absent is off). A flow's, run's or binding's tab, and its selected step or
-panel, are path segments or `view` and `panel`, to be named when those views adopt the module. Access: a view
-the person may not open is shown as no-access in place, at its own URL; no parameter carries a return target.
+`view`: run `graph` (default), `list`; flow editor `editor` (default), `executions`; script editor `source`
+(default), `revisions`. `panel`: run `logs` (default), `io`, `compare` (the step panel's tab); flow and script
+page `diff` (default), `source`; flow editor `node`, `trigger`, `code`, `revisions` (not on `/flows/new`). The
+flow editor's settings and test forms ask for input and its changes and problems describe one person's draft,
+so none of them is ever in the link. `sel` kinds: `step:<step id>`, `trigger:trigger`, `revision:<n>`.
+
+`paused` is a flag everywhere (`1`; absent is off). Access: a view the person may not open is shown as
+no-access in place, at its own URL; there is no `/no-access` route and no parameter carries a return target.
+
+**Console and webcomponents**
+
+| Where | Names |
+|---|---|
+| Console dashboard `/`, per map widget | `<widget id>.layers`, `.map`, `.sel`, `.q` (the rail's search) |
+| `odh-map-view` with `url-prefix` | `<prefix>layers`, `map`, `sel`, `q` |
+| search element with `url-prefix` | `<prefix>q`, `category` |
+
+The console's other pages hold no state beyond the path; tokens and their forms are never in the URL.
