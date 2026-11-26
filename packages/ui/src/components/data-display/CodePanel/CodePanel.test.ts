@@ -27,6 +27,20 @@ describe('CodePanel', () => {
     expect(region.attributes('aria-label')).toBe('Sample record')
   })
 
+  // A scroll container around the tabs turned the underline's 1px overlap into a vertical scrollbar.
+  it('wraps the tabs on a narrow panel instead of scrolling them', () => {
+    const wrapper = mount(CodePanel, {
+      props: {
+        label: 'Languages',
+        tabs: ['curl', 'Python', 'JavaScript', 'Go', 'Java'].map((name) => ({ value: name, label: name, code: name })),
+      },
+    })
+    const list = wrapper.get('[role="tablist"]')
+    expect(list.classes()).toContain('flex-wrap')
+    expect(list.classes().some((c) => c.startsWith('overflow'))).toBe(false)
+    for (const tab of wrapper.findAll('[role="tab"]')) expect(tab.classes()).not.toContain('-mb-px')
+  })
+
   it('switches between tabs and shows the status', async () => {
     const wrapper = mount(CodePanel, {
       props: {

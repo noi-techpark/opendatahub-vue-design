@@ -91,14 +91,14 @@ const colours = [
       <TabsList
         v-if="tabs"
         :aria-label="label"
-        class="flex gap-x-5 overflow-x-auto"
+        class="-mb-px flex flex-wrap gap-x-5"
       >
         <TabsTrigger
           v-for="tab in tabs"
           :key="tab.value"
           :value="tab.value"
           :class="[
-            '-mb-px inline-flex min-h-touch items-center whitespace-nowrap border-b-2 border-transparent py-2 text-ui text-ink-muted hover:text-ink data-[state=active]:border-accent data-[state=active]:font-bold data-[state=active]:text-ink',
+            'inline-flex min-h-touch items-center whitespace-nowrap border-b-2 border-transparent py-2 text-ui text-ink-muted hover:text-ink data-[state=active]:border-accent data-[state=active]:font-bold data-[state=active]:text-ink',
             focusRing,
           ]"
         >
