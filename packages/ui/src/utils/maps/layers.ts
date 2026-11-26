@@ -331,7 +331,7 @@ export function areaLayerSpecs(palette: LayerPalette): LayerSpecification[] {
 }
 
 /** Image names of a live layer's marker and its bearing arrow. */
-export const liveImage = (state: string, color: string, initial: string) => `dot|${state}|${color}|${initial}|`
+export const liveImage = (state: string, color: string, initial: string) => `live|${state}|${color}|${initial}|`
 export const arrowImage = (color: string) => `arrow|${color}`
 
 export interface LiveContext {
@@ -347,7 +347,7 @@ export interface LiveContext {
 // The label is drawn from the basemap's glyphs; this is the font of the default Positron style.
 const glyphFont = ['Noto Sans Regular']
 
-/** A live layer: bearing arrows under discs with the layer's letter, the client's label beside each, and cluster pins above 300 features. */
+/** A live layer: bearing arrows under ringed discs with the layer's letter, the client's label beside each, and cluster pins above 300 features. Every symbol ignores placement, so markers never hide one another; live layers sit above every static one (MAP-008). */
 export function liveLayerSpecs(live: LiveContext): LayerSpecification[] {
   const hasBearing: Expression = ['has', 'bearing']
   const notCluster: Expression = ['!', ['has', 'point_count']]
@@ -367,7 +367,7 @@ export function liveLayerSpecs(live: LiveContext): LayerSpecification[] {
       source: live.source,
       filter: notCluster,
       layout: {
-        'icon-image': ['concat', 'dot|', state, '|', color, '|', live.initial, '|'],
+        'icon-image': ['concat', 'live|', state, '|', color, '|', live.initial, '|'],
         'icon-allow-overlap': true,
         'icon-ignore-placement': true,
         'text-field': ['coalesce', ['get', 'label'], ''],

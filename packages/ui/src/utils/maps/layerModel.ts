@@ -87,6 +87,7 @@ function tileSpecOf(spec: MapLayerSpec, source: MapTilesSource, keys: MapLayerSp
     clustering: source.serverClustering ? {} : false,
     sendClustering: !!source.serverClustering,
     tileProps: source.tileProperties,
+    filter: source.filter,
     keys: keys.map((key) => ({ id: key.id, kind: key.kind ?? key.id, hidden: hidden.has(key.id) })),
   }
 }

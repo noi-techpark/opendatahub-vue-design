@@ -5,7 +5,8 @@
 import { describe, expect, expectTypeOf, it } from 'vitest'
 import { fieldKey, flag, int, isDefault, list, oneOf, text, triState } from './codecs'
 import type { Codec } from './codecs'
-import { bbox, coordinateDigits, mapView, parseSelectionKey, selection, selectionKey, shape } from './geo'
+import { bbox, coordinateDigits, layerFilter, mapView, parseSelectionKey, selection, selectionKey, shape } from './geo'
+import { defineUrlSchema, serialize } from './schema'
 import { shapeLimits } from '../maps/shape'
 
 type Case<T> = { name: string; raw: string[]; value: T; written: string[] }
@@ -184,6 +185,27 @@ describe('selection', () => {
   it('converts to and from the key of the map', () => {
     expect(selectionKey({ layer: 'a', id: 'b:c' })).toBe('a:b:c')
     expect(parseSelectionKey('a:b:c')).toEqual({ layer: 'a', id: 'b:c' })
+  })
+})
+
+describe('layerFilter', () => {
+  const codec = layerFilter()
+  roundTrips(codec, [
+    { name: 'one clause', raw: ['active:true'], value: { active: ['true'] }, written: ['active:true'] },
+    { name: 'clauses and alternatives, written sorted', raw: ['origin:FAMAS|A22;active:true'], value: { active: ['true'], origin: ['A22', 'FAMAS'] }, written: ['active:true;origin:A22|FAMAS'] },
+    { name: 'escaped separators', raw: ['origin:FAMAS\\:2|a\\|b'], value: { origin: ['FAMAS:2', 'a|b'] }, written: ['origin:FAMAS\\:2|a\\|b'] },
+  ])
+  invalid(codec, ['active', 'a-b:1', 'origin:1;origin:2', 'origin:a\\x', `n:${'x'.repeat(4096)}`])
+  it('is absent with no filter, and an empty one is no filter', () => {
+    expect(codec.format({})).toEqual([])
+    expect(codec.parse([''])).toEqual({})
+  })
+  it('pushes, as a filter change does', () => expect(codec.history).toBe('push'))
+  it('round-trips hostile values through a whole query', () => {
+    const schema = defineUrlSchema({ filter: layerFilter() })
+    const value = { origin: ['a&b=c', '%3A', 'x y', '\\', '|;:', 'ä'] }
+    const query = serialize(schema.write({ filter: value }))
+    expect(schema.read(query).filter).toEqual({ origin: [...value.origin].sort() })
   })
 })
 

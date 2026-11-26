@@ -24,6 +24,8 @@ export const fakes = {
   maps: [] as FakeMap[],
   markers: [] as FakeMarker[],
   fail: false,
+  /** Sources whose tiles are still loading; `isSourceLoaded` is false for them. */
+  loading: new Set<string>(),
   rendered: [] as RenderedFeature[],
   /** Leaves `getClusterLeaves` hands out, by cluster id. */
   leaves: {} as Record<number, string[]>,
@@ -36,6 +38,7 @@ export const fakes = {
     this.leaves = {}
     this.positions = {}
     this.fail = false
+    this.loading = new Set()
   },
 }
 
@@ -46,6 +49,9 @@ export class FakeSource {
   }
   setData(data: unknown) {
     this.data = data
+  }
+  setTiles(tiles: string[]) {
+    this.spec = { ...this.spec, tiles }
   }
   getClusterExpansionZoom = async () => 12
   getClusterLeaves = async (id: number, limit: number, offset: number) =>
@@ -117,6 +123,9 @@ export class FakeMap {
   }
   getSource(id: string) {
     return this.sources.get(id)
+  }
+  isSourceLoaded(id: string) {
+    return !fakes.loading.has(id)
   }
   removeSource(id: string) {
     this.sources.delete(id)

@@ -4,62 +4,10 @@
  * SPDX-License-Identifier: CC0-1.0
  */
 
-/* MapLibre's own rules, then the library's tokens on its controls. Import after tokens.css. */
+/*
+  MapLibre's stylesheet and the map core's look of its controls, for an app that does not load
+  maplibre-gl.css itself (or a shadow root that needs both). An app that already imports
+  maplibre-gl.css imports map-core.css instead, so the page holds one copy. Import after tokens.css.
+*/
 @import 'maplibre-gl/dist/maplibre-gl.css';
-
-.maplibregl-map {
-  font-family: inherit;
-}
-
-.maplibregl-ctrl-group {
-  overflow: hidden;
-  border: 1px solid rgb(var(--color-line));
-  border-radius: 4px;
-  background: rgb(var(--color-surface));
-  box-shadow: none;
-}
-
-.maplibregl-ctrl-group:not(:empty) {
-  box-shadow: none;
-}
-
-.maplibregl-ctrl-group button {
-  width: 36px;
-  height: 36px;
-}
-
-.maplibregl-ctrl-group button + button {
-  border-top: 1px solid rgb(var(--color-line));
-}
-
-.maplibregl-ctrl-group button:hover {
-  background-color: rgb(var(--color-surface-muted));
-}
-
-.maplibregl-ctrl button:focus-visible {
-  outline: 2px solid rgb(var(--color-focus));
-  outline-offset: -2px;
-  box-shadow: none;
-}
-
-@media (pointer: coarse) {
-  .maplibregl-ctrl-group button {
-    width: 44px;
-    height: 44px;
-  }
-}
-
-.maplibregl-ctrl-attrib,
-.maplibregl-ctrl-attrib.maplibregl-compact {
-  background: rgb(var(--color-surface) / 0.85);
-  color: rgb(var(--color-ink-muted));
-  font-size: 11px;
-}
-
-.maplibregl-ctrl-attrib a {
-  color: rgb(var(--color-ink));
-}
-
-.maplibregl-ctrl-attrib-button:focus-visible {
-  outline: 2px solid rgb(var(--color-focus));
-}
+@import './map-core.css';

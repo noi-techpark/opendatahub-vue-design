@@ -102,7 +102,7 @@ function compactPin(color: string, letter: string, theme: PinTheme): ImageData {
     ctx.fill(new Path2D(disc))
     ctx.restore()
     if (letter) {
-      ctx.fillStyle = theme.ink
+      ctx.fillStyle = theme.letter
       ctx.font = `700 14px ${theme.font}`
       ctx.textAlign = 'center'
       ctx.textBaseline = 'middle'

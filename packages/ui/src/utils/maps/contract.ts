@@ -5,6 +5,7 @@
 // The contract of the map component: what a page passes in (layers, grouping, clustering, marker)
 // and what comes back out (events). The component knows nothing of the catalog or of any product
 // rule, so these types name no dataset, distribution or format.
+import type { LayerFilter } from './layerFilters'
 import type { Bbox, MapGeometry, MapShapeGeometry, PolygonGeometry, Position } from './types'
 
 /** Geometry of a feature of any layer. */
@@ -75,6 +76,8 @@ export interface MapTilesSource {
   /** The server clusters points. The component then adds `clusterradius` and `clustermaxzoom` from its `clustering` option when the URL has neither. */
   serverClustering?: boolean
   tileProperties?: Partial<MapTileProperties>
+  /** Values per attribute the server keeps before it clusters, added to `url` as `filter`. Name only what the layer declares (`restrictLayerFilter`): the server refuses any other name. A change asks for the tiles again under the new URL; an equal filter in another order is the same URL. */
+  filter?: LayerFilter
 }
 
 export interface MapFeaturesSource {

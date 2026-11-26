@@ -24,7 +24,8 @@ responsive patterns.
 - No barrel files per folder: `packages/ui/src/index.ts` is the single public entry. Cross-cutting
   tests live next to what they test (`utils/link.test.ts`).
 - Tokens are CSS variables `--color-*` (RGB channels) in `packages/ui/src/styles/tokens.css`, exposed through
-  `packages/ui/tailwind/preset.cjs` with semantic names.
+  `packages/ui/tailwind/preset.cjs` with semantic names, and for Tailwind 4 apps through `packages/ui/src/styles/tailwind4.css`,
+  whose test fails when it misses a name of the preset.
 
 ## Styling
 - Tailwind utilities only, using the preset's semantic tokens (`ink`, `ink-muted`, `line`,

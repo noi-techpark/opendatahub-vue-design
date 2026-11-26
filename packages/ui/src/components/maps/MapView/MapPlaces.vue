@@ -40,7 +40,7 @@ const emit = defineEmits<{ choose: [row: PlaceRow] }>()
 <template>
   <div
     :id="id"
-    class="absolute left-3 top-14 z-20 flex max-h-[60%] w-72 max-w-[calc(100%-1.5rem)] flex-col overflow-hidden rounded-control border border-line bg-surface"
+    class="pointer-events-auto flex max-h-[60%] min-h-0 w-72 max-w-full flex-col overflow-hidden rounded-control border border-line bg-surface"
   >
     <div
       v-if="searchable"

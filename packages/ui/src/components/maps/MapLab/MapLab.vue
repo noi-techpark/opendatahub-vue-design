@@ -234,11 +234,12 @@ onBeforeUnmount(() => {
 <template>
   <div
     ref="root"
-    class="relative h-full min-h-80 w-full overflow-hidden rounded-control border border-line bg-surface-muted"
+    class="map-core relative h-full min-h-80 w-full overflow-hidden rounded-control border border-line bg-surface-muted"
   >
+    <!-- Inline for the reason MapView gives: an unlayered `.maplibregl-map` rule beats a layered utility. -->
     <div
       ref="canvas"
-      class="absolute inset-0"
+      style="position: absolute; inset: 0"
     />
     <div class="pointer-events-none absolute left-2 top-2 z-10 max-w-[70%] rounded-control border border-line bg-surface px-2 py-1 text-body-sm">
       <strong>{{ title }}</strong>

@@ -142,7 +142,7 @@ export function drawBands(entries: readonly BandEntry[], theme: PinTheme, ratio:
           ctx.fillStyle = theme.surface
           ctx.fillRect(9, y - 0.4, 52, 0.8)
         }
-        ctx.fillStyle = theme.ink
+        ctx.fillStyle = theme.letter
         ctx.font = `700 ${font}px ${theme.font}`
         ctx.textAlign = 'center'
         ctx.textBaseline = 'middle'

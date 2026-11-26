@@ -77,7 +77,7 @@ function setAll(on: boolean) {
           >
             <template #icon>
               <span
-                class="flex size-4 items-center justify-center rounded-full border border-ink text-[9px] font-bold leading-none text-ink"
+                class="flex size-4 items-center justify-center rounded-full border border-ink text-[9px] font-bold leading-none text-map-letter"
                 :style="{ background: `rgb(var(--color-${layer.color}))` }"
               >{{ layer.initial }}</span>
             </template>

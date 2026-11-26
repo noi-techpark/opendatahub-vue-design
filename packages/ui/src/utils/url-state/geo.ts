@@ -2,8 +2,10 @@
 //
 // SPDX-License-Identifier: AGPL-3.0-or-later
 
-// Codecs for places: an area, a bounding box, a map view, its layer list and a selected record (docs/adr/0002).
+// Codecs for places: an area, a bounding box, a map view, its layer list and layer filter, and a selected record (docs/adr/0002).
 
+import { decodeLayerFilter, encodeLayerFilter } from '../maps/layerFilters'
+import type { LayerFilter } from '../maps/layerFilters'
 import { parseShape, simplifyShape, validateShape } from '../maps/shape'
 import type { Shape } from '../maps/shape'
 import type { Bbox, Position } from '../maps/types'
@@ -126,6 +128,22 @@ export function selection(options: { history?: HistoryMode } = {}): Codec<Select
         return []
       }
       return [selectionKey(value)]
+    },
+  }
+}
+
+/**
+ * The map's layer filter, `active:true;origin:A22|FAMAS`, in the form the tiles take it, so the page's
+ * parameter, under whatever name the app gives it, and the tiles' read the same. Malformed or past the server's limits is invalid.
+ */
+export function layerFilter(options: { history?: HistoryMode } = {}): Codec<LayerFilter> {
+  return {
+    default: {},
+    history: options.history ?? 'push',
+    parse: (values) => decodeLayerFilter(values[0] ?? ''),
+    format(value) {
+      const text = encodeLayerFilter(value)
+      return text ? [text] : []
     },
   }
 }

@@ -44,10 +44,11 @@ accent green, so a two-series chart stays within the black, white and green look
 slots 3 to 8 are muted hues (blue, orange, violet, teal, rose, ochre) chosen to sit beside them rather
 than as a rainbow.
 
-- Every slot has at least 4:1 contrast on white, above the 3:1 WCAG asks of graphical objects. Slots 2
-  to 8 pass a colour-vision-deficiency check (neighbouring pairs stay at least 8 apart in OKLab) and
-  a normal-vision check (at least 15). Slot 1 is a neutral by design, so it is told apart from the
-  green by lightness, and from the rest by being near-black.
+- Every slot has at least 4:1 contrast on white, above the 3:1 WCAG asks of graphical objects. Every pair
+  of the eight stays at least 12 apart (CIE76 ΔE) under normal vision and under simulated protanopia,
+  deuteranopia and tritanopia (Machado 2009, full severity), which `palette.test.ts` checks on the tokens.
+  The ochre is dark because only lightness keeps it apart from the orange for protans. Slot 1 is a
+  neutral by design, so it is told apart from the green by lightness, and from the rest by being near-black.
 - Colour never carries identity alone: legends are labelled buttons, the tooltip names every series
   and each chart has a table alternative.
 - Beyond eight series, split the data into several charts rather than adding hues.

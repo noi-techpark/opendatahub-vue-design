@@ -308,6 +308,61 @@ describe('MapView with layers', () => {
     })
   })
 
+  describe('layer filters', () => {
+    const filtered = (filter?: Record<string, string[]>): MapLayerSpec => ({
+      id: 'parking',
+      title: 'Parking',
+      source: { type: 'tiles', url: 'https://tiles.test/layer/parking/{z}/{x}/{y}.pbf', layers: ['points'], serverClustering: true, filter },
+    })
+    const tilesOf = (map: FakeMap) => (map.getSource('mapview-tiles-parking')!.spec.tiles as string[])[0]!
+
+    it('leaves the zoom range of a source to MapLibre when the layer gives none', async () => {
+      const { map } = await mountMap({ layers: [filtered()] })
+      expect(Object.keys(map.getSource('mapview-tiles-parking')!.spec)).not.toContain('maxzoom')
+      expect(Object.keys(map.getSource('mapview-tiles-parking')!.spec)).not.toContain('minzoom')
+    })
+
+    it('asks the server for the filtered tiles, clustering parameters kept', async () => {
+      const { map } = await mountMap({ layers: [filtered({ origin: ['FAMAS:2', 'A22'], active: ['true'] })] })
+      const url = tilesOf(map)
+      expect(url).toContain('clusterradius=')
+      expect(new URLSearchParams(url.split('?')[1]).get('filter')).toBe('active:true;origin:A22|FAMAS\\:2')
+    })
+
+    it('changes the URL of the source it has when the filter changes, and keeps its layers', async () => {
+      const { wrapper, map } = await mountMap({ layers: [filtered()] })
+      const source = map.getSource('mapview-tiles-parking')!
+      const layers = map.layers.map((l) => l.id)
+      expect(tilesOf(map)).not.toContain('filter=')
+      await wrapper.setProps({ layers: [filtered({ active: ['true'] })] })
+      expect(map.getSource('mapview-tiles-parking')).toBe(source)
+      expect(tilesOf(map)).toContain('filter=active%3Atrue')
+      expect(map.layers.map((l) => l.id)).toEqual(layers)
+      await wrapper.setProps({ layers: [filtered({})] })
+      expect(tilesOf(map)).not.toContain('filter=')
+    })
+
+    it('builds the source again when the filter changes while its tiles still load, so no tile keeps the old filter', async () => {
+      const { wrapper, map } = await mountMap({ layers: [filtered({ active: ['true'] })] })
+      const source = map.getSource('mapview-tiles-parking')!
+      const setTiles = vi.spyOn(source, 'setTiles')
+      const layers = map.layers.map((l) => l.id)
+      fakes.loading.add('mapview-tiles-parking')
+      await wrapper.setProps({ layers: [filtered({ active: ['false'] })] })
+      expect(setTiles).not.toHaveBeenCalled()
+      expect(map.getSource('mapview-tiles-parking')).not.toBe(source)
+      expect(tilesOf(map)).toContain('filter=active%3Afalse')
+      expect(map.layers.map((l) => l.id).sort()).toEqual([...layers].sort())
+    })
+
+    it('asks for nothing again when the same filter comes in another order', async () => {
+      const { wrapper, map } = await mountMap({ layers: [filtered({ origin: ['b', 'a'] })] })
+      const setTiles = vi.spyOn(map.getSource('mapview-tiles-parking')!, 'setTiles')
+      await wrapper.setProps({ layers: [filtered({ origin: ['a', 'b'] })] })
+      expect(setTiles).not.toHaveBeenCalled()
+    })
+  })
+
   describe('lines are never clusters (TS-02)', () => {
     it('ignores a cluster flag and a count on a track or an area, and lists one route once', async () => {
       const { wrapper, map } = await mountMap({ layers: [tileLayer('t')] })
@@ -531,6 +586,19 @@ describe('MapView with layers', () => {
       expect(map.getSource('mapview-live-0')!.spec.cluster).toBe(false)
     })
 
+    it('draws the vehicles above the clusters of a tile layer, and neither hides the other', async () => {
+      const { map } = await mountMap({ layers: [tileLayer('t', { source: { type: 'tiles', url: 'https://tiles.test/{z}/{x}/{y}.pbf', layers: ['points'], serverClustering: true } }), live(vehicles(3))] })
+      const ids = map.layers.map((l) => l.id)
+      const tileLayers = ids.filter((id) => id.startsWith('mapview-tiles-t|'))
+      expect(tileLayers.length).toBeGreaterThan(0)
+      for (const id of tileLayers) expect(ids.indexOf(id)).toBeLessThan(ids.indexOf('mapview-live-0|arrow'))
+      const layout = (id: string) => (map.getLayer(id) as unknown as { layout: Record<string, unknown> }).layout
+      for (const id of ['mapview-tiles-t|points|pins', 'mapview-live-0|dot']) {
+        expect(layout(id)['icon-allow-overlap'], id).toBe(true)
+        expect(layout(id)['icon-ignore-placement'], id).toBe(true)
+      }
+    })
+
     it('replaces the positions in place: a setData on the live source, no source or layer rebuilt, the static data left alone', async () => {
       const statics = layer('a')
       const { wrapper, map } = await mountMap({ layers: [statics, live(vehicles(3))] })
@@ -573,9 +641,11 @@ describe('MapView with layers', () => {
       stubCanvas()
       const { map } = await mountMap({ layers: [live(vehicles(1))] })
       await map.resolver!('arrow|rgb(1, 2, 3)')
-      await map.resolver!('dot|normal|rgb(1, 2, 3)|V|')
+      await map.resolver!('live|normal|rgb(1, 2, 3)|V|')
       expect(map.hasImage('arrow|rgb(1, 2, 3)')).toBe(true)
-      expect(map.hasImage('dot|normal|rgb(1, 2, 3)|V|')).toBe(true)
+      expect(map.hasImage('live|normal|rgb(1, 2, 3)|V|')).toBe(true)
+      const dot = map.getLayer('mapview-live-0|dot') as unknown as { layout: Record<string, unknown> }
+      expect(JSON.stringify(dot.layout['icon-image'])).toContain('"live|"')
     })
 
     it('does not cluster below 300 vehicles and clusters above, with a cluster layer', async () => {

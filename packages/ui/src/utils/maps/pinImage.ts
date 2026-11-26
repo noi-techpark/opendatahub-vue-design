@@ -5,7 +5,7 @@
 // The pin of the Open Data Hub map for MapLibre's image store: the shapes of the databrowser's
 // MarkerIcon (69x76) drawn on a canvas. Colours are read from the design tokens when an image is
 // made, so nothing is hard-coded; the count is a text layer, because it differs per feature.
-import { tokenCss } from './colors'
+import { tokenCss, tokenExists } from './colors'
 
 export const outline =
   'M54.8432 53.2249C61.0773 47.6404 65 39.5283 65 30.5C65 13.6553 51.3447 0 34.5 0C17.6553 0 4 13.6553 4 30.5C4 39.5283 7.92275 47.6404 14.1568 53.2249C14.1776 53.246 14.1984 53.2669 14.2194 53.2879L24.591 63.6595C30.0636 69.1321 38.9364 69.1321 44.409 63.6595L54.7806 53.2879C54.8016 53.2669 54.8224 53.246 54.8432 53.2249Z'
@@ -37,11 +37,15 @@ export interface PinSpec {
   count: string
   /** The `compact` marker: the count of a cluster is drawn in the disc, large enough to read at 58 %, and the patch stays empty. */
   compact?: boolean
+  /** A live layer's marker: the dot ringed in ink, so a moving thing reads apart from a place of the same colour drawn as a dot. */
+  live?: boolean
 }
 
 export interface PinTheme {
   surface: string
   ink: string
+  /** The letter or count on a coloured disc or band, which the kind colours are tuned to. */
+  letter: string
   neutral: string
   dimmed: string
   focus: string
@@ -52,6 +56,7 @@ export function pinTheme(from: Element): PinTheme {
   return {
     surface: tokenCss('surface', from),
     ink: tokenCss('ink', from),
+    letter: tokenCss(tokenExists('map-letter', from) ? 'map-letter' : 'ink', from),
     neutral: tokenCss('map-pin', from),
     dimmed: tokenCss('map-pin-dimmed', from),
     focus: tokenCss('focus', from),
@@ -95,7 +100,7 @@ function drawBody(ctx: CanvasRenderingContext2D, spec: PinSpec, theme: PinTheme)
   // A compact cluster puts its count where the letter would be, at the size that reads at 58 %.
   const label = spec.compact && spec.count && spec.count !== '1' ? spec.count : spec.initial
   if (label) {
-    ctx.fillStyle = theme.ink
+    ctx.fillStyle = theme.letter
     ctx.font = `700 ${spec.compact && label === spec.count ? (label.length <= 2 ? 22 : label.length === 3 ? 20 : 17) : 18}px ${theme.font}`
     ctx.textAlign = 'center'
     ctx.textBaseline = 'middle'
@@ -151,13 +156,14 @@ export function drawPin(spec: PinSpec, theme: PinTheme, ratio: number): ImageDat
 }
 
 const dotPrefix = 'dot'
+const livePrefix = 'live'
 
-export const dotImageId = ({ state, color, initial, count }: PinSpec) => `${dotPrefix}|${state}|${color}|${initial}|${count}`
+export const dotImageId = ({ state, color, initial, count, live }: PinSpec) => `${live ? livePrefix : dotPrefix}|${state}|${color}|${initial}|${count}`
 
 export function parseDotImageId(id: string): PinSpec | undefined {
   const [head, state, color = '', initial = '', count = ''] = id.split('|')
-  if (head !== dotPrefix || (state !== 'normal' && state !== 'dim' && state !== 'active')) return undefined
-  return { state, color, initial, count }
+  if ((head !== dotPrefix && head !== livePrefix) || (state !== 'normal' && state !== 'dim' && state !== 'active')) return undefined
+  return { state, color, initial, count, ...(head === livePrefix ? { live: true } : {}) }
 }
 
 /** Diameter of a dot marker: 16 px for a place, a bubble of 28, 36 or 46 px for a cluster by its count. */
@@ -174,6 +180,12 @@ export function drawDot(spec: PinSpec, theme: PinTheme, ratio: number): ImageDat
   return shadowed(
     (ctx) => {
       const centre = size / 2
+      if (spec.live) {
+        ctx.beginPath()
+        ctx.arc(centre, centre, diameter / 2 + 1.5, 0, Math.PI * 2)
+        ctx.fillStyle = theme.ink
+        ctx.fill()
+      }
       ctx.beginPath()
       ctx.arc(centre, centre, diameter / 2, 0, Math.PI * 2)
       ctx.fillStyle = theme.surface
@@ -189,7 +201,7 @@ export function drawDot(spec: PinSpec, theme: PinTheme, ratio: number): ImageDat
       }
       const text = diameter > 16 ? spec.count : spec.initial
       if (!text) return
-      ctx.fillStyle = theme.ink
+      ctx.fillStyle = theme.letter
       ctx.font = `700 ${diameter > 16 ? 12 : 10}px ${theme.font}`
       ctx.textAlign = 'center'
       ctx.textBaseline = 'middle'

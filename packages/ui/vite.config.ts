@@ -12,7 +12,7 @@ import dts from 'vite-plugin-dts'
 const stylesDir = fileURLToPath(new URL('./src/styles', import.meta.url))
 const distDir = fileURLToPath(new URL('./dist', import.meta.url))
 
-// tokens.css and fonts.css ship as files, not as bundled CSS: consumers decide whether to
+// The stylesheets ship as files, not as bundled CSS: consumers decide whether to
 // load them (a federated remote gets them from the shell).
 function copyStyles(): Plugin {
   return {
@@ -22,6 +22,8 @@ function copyStyles(): Plugin {
       cpSync(`${stylesDir}/tokens.css`, `${distDir}/tokens.css`)
       cpSync(`${stylesDir}/fonts.css`, `${distDir}/fonts.css`)
       cpSync(`${stylesDir}/map.css`, `${distDir}/map.css`)
+      cpSync(`${stylesDir}/map-core.css`, `${distDir}/map-core.css`)
+      cpSync(`${stylesDir}/tailwind4.css`, `${distDir}/tailwind4.css`)
       cpSync(`${stylesDir}/fonts`, `${distDir}/fonts`, { recursive: true })
     },
   }

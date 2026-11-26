@@ -66,18 +66,18 @@ function lines(block: CodeTab): { text: string; html?: string }[] {
   return block.code.split('\n').map((text, index) => ({ text, html: html?.[index] }))
 }
 
-// Token colours come from the `--color-syntax-*` variables of tokens.css. The classes are spelled out so Tailwind finds
-// them. `hljs-built_in` is matched by attribute because an underscore is a space in an arbitrary variant. Every other
-// class highlight.js emits (params, property, operator, punctuation, tag, function) stays ink, and an interpolation
-// inside a string (`hljs-subst`) goes back to ink so it reads as code.
+// Token colours are the preset's `syntax-*` colours. The classes are spelled out so Tailwind finds them. `hljs-built_in`
+// is matched by attribute because an underscore is a space in an arbitrary variant. Every other class highlight.js emits
+// (params, property, operator, punctuation, tag, function) stays ink, and an interpolation inside a string (`hljs-subst`)
+// goes back to ink so it reads as code.
 const colours = [
-  '[&_.hljs-comment]:text-[rgb(var(--color-syntax-comment))] [&_.hljs-quote]:text-[rgb(var(--color-syntax-comment))]',
-  '[&_.hljs-keyword]:text-[rgb(var(--color-syntax-keyword))] [&_.hljs-selector-tag]:text-[rgb(var(--color-syntax-keyword))]',
-  '[&_.hljs-string]:text-[rgb(var(--color-syntax-string))] [&_.hljs-regexp]:text-[rgb(var(--color-syntax-string))]',
-  '[&_.hljs-number]:text-[rgb(var(--color-syntax-number))] [&_.hljs-literal]:text-[rgb(var(--color-syntax-number))] [&_.hljs-symbol]:text-[rgb(var(--color-syntax-number))]',
-  '[&_.hljs-title]:text-[rgb(var(--color-syntax-title))] [&_.hljs-string_.hljs-subst]:text-ink',
-  '[&_[class*=hljs-built]]:text-[rgb(var(--color-syntax-type))] [&_.hljs-type]:text-[rgb(var(--color-syntax-type))] [&_.hljs-attr]:text-[rgb(var(--color-syntax-type))] [&_.hljs-attribute]:text-[rgb(var(--color-syntax-type))] [&_.hljs-name]:text-[rgb(var(--color-syntax-type))]',
-  '[&_.hljs-meta]:text-[rgb(var(--color-syntax-meta))] [&_.hljs-variable]:text-[rgb(var(--color-syntax-meta))] [&_.hljs-template-variable]:text-[rgb(var(--color-syntax-meta))]',
+  '[&_.hljs-comment]:text-syntax-comment [&_.hljs-quote]:text-syntax-comment',
+  '[&_.hljs-keyword]:text-syntax-keyword [&_.hljs-selector-tag]:text-syntax-keyword',
+  '[&_.hljs-string]:text-syntax-string [&_.hljs-regexp]:text-syntax-string',
+  '[&_.hljs-number]:text-syntax-number [&_.hljs-literal]:text-syntax-number [&_.hljs-symbol]:text-syntax-number',
+  '[&_.hljs-title]:text-syntax-title [&_.hljs-string_.hljs-subst]:text-ink',
+  '[&_[class*=hljs-built]]:text-syntax-type [&_.hljs-type]:text-syntax-type [&_.hljs-attr]:text-syntax-type [&_.hljs-attribute]:text-syntax-type [&_.hljs-name]:text-syntax-type',
+  '[&_.hljs-meta]:text-syntax-meta [&_.hljs-variable]:text-syntax-meta [&_.hljs-template-variable]:text-syntax-meta',
 ].join(' ')
 </script>
 

@@ -1,0 +1,70 @@
+/*
+ * SPDX-FileCopyrightText: NOI Techpark <digital@noi.bz.it>
+ *
+ * SPDX-License-Identifier: CC0-1.0
+ */
+
+/*
+  The map core's look of MapLibre's controls, with the library's tokens. Every rule is scoped to
+  `.map-core`, the root of the core's maps, so the app's other maps keep their own controls. Each
+  selector is MapLibre's own with that class in front: one class more than maplibre-gl.css, so the
+  order in which a consumer loads the two files does not matter. Import after tokens.css; MapLibre's
+  stylesheet comes from map.css or from the app.
+*/
+
+.map-core .maplibregl-map {
+  font-family: inherit;
+}
+
+.map-core .maplibregl-ctrl-group {
+  overflow: hidden;
+  border: 1px solid rgb(var(--color-line));
+  border-radius: 4px;
+  background: rgb(var(--color-surface));
+  box-shadow: none;
+}
+
+.map-core .maplibregl-ctrl-group:not(:empty) {
+  box-shadow: none;
+}
+
+.map-core .maplibregl-ctrl-group button {
+  width: 36px;
+  height: 36px;
+}
+
+.map-core .maplibregl-ctrl-group button + button {
+  border-top: 1px solid rgb(var(--color-line));
+}
+
+.map-core .maplibregl-ctrl button:not(:disabled):hover {
+  background-color: rgb(var(--color-surface-muted));
+}
+
+.map-core .maplibregl-ctrl-group button:focus:focus-visible {
+  outline: 2px solid rgb(var(--color-focus));
+  outline-offset: -2px;
+  box-shadow: none;
+}
+
+@media (pointer: coarse) {
+  .map-core .maplibregl-ctrl-group button {
+    width: 44px;
+    height: 44px;
+  }
+}
+
+.map-core .maplibregl-ctrl.maplibregl-ctrl-attrib,
+.map-core .maplibregl-ctrl-attrib.maplibregl-compact {
+  background: rgb(var(--color-surface) / 0.85);
+  color: rgb(var(--color-ink-muted));
+  font-size: 11px;
+}
+
+.map-core .maplibregl-ctrl-attrib a {
+  color: rgb(var(--color-ink));
+}
+
+.map-core .maplibregl-ctrl-attrib-button:focus-visible {
+  outline: 2px solid rgb(var(--color-focus));
+}

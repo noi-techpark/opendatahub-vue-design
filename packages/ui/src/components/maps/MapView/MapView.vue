@@ -1391,12 +1391,13 @@ onBeforeUnmount(() => {
     ref="root"
     role="region"
     :aria-label="text.map"
-    class="relative isolate h-full min-h-80 w-full overflow-hidden rounded-control border border-line bg-surface-muted"
+    class="map-core relative isolate h-full min-h-80 w-full overflow-hidden rounded-control border border-line bg-surface-muted"
     @keydown.esc="onEscape"
   >
+    <!-- Inline, not a utility: MapLibre puts `.maplibregl-map { position: relative }` on this element from an unlayered stylesheet, which beats a layered utility and collapses the map to no height. -->
     <div
       ref="canvas"
-      class="absolute inset-0"
+      style="position: absolute; inset: 0"
     />
 
     <p
@@ -1472,25 +1473,48 @@ onBeforeUnmount(() => {
       >{{ selectedPin.label }}</span>
     </Teleport>
 
+    <!-- One column, so the list opens below the toolbar row and below whatever the page put in it, such as an open filter panel. -->
     <div
       v-if="showList || $slots.toolbar"
-      class="absolute left-3 top-3 z-10 flex flex-wrap items-center gap-2"
+      class="pointer-events-none absolute bottom-8 left-3 top-3 z-20 flex w-[calc(100%-4.5rem)] flex-col items-start gap-2"
     >
-      <span
-        v-if="showList"
-        ref="listToggle"
-        class="inline-flex"
-      >
-        <Button
-          size="sm"
-          :aria-expanded="listOpen"
-          :aria-controls="listId"
-          @click="listOpen = !listOpen"
+      <div class="pointer-events-auto flex max-w-full flex-wrap items-start gap-2">
+        <span
+          v-if="showList"
+          ref="listToggle"
+          class="inline-flex"
         >
-          {{ text.list }} ({{ placesCount }})
-        </Button>
-      </span>
-      <slot name="toolbar" />
+          <Button
+            size="sm"
+            :aria-expanded="listOpen"
+            :aria-controls="listId"
+            @click="listOpen = !listOpen"
+          >
+            {{ text.list }} ({{ placesCount }})
+          </Button>
+        </span>
+        <slot name="toolbar" />
+      </div>
+      <MapPlaces
+        v-if="listOpen"
+        :id="listId"
+        v-model:query="query"
+        :rows="places.rows"
+        :summary="placesSummary"
+        :search-label="text.search"
+        :searchable="searchable"
+        :note="placesNote"
+        :empty="query.trim() && searchable ? text.noMatches : text.noneInView"
+        :selected="selected"
+        @choose="chooseRow($event as Row)"
+      >
+        <template
+          v-if="$slots.header"
+          #header
+        >
+          <slot name="header" />
+        </template>
+      </MapPlaces>
     </div>
 
     <!-- A live region has to exist before its text does, or a screen reader may not announce it: the container is always there, empty until there is something to say. -->
@@ -1539,26 +1563,6 @@ onBeforeUnmount(() => {
       </div>
     </div>
 
-    <MapPlaces
-      v-if="listOpen"
-      :id="listId"
-      v-model:query="query"
-      :rows="places.rows"
-      :summary="placesSummary"
-      :search-label="text.search"
-      :searchable="searchable"
-      :note="placesNote"
-      :empty="query.trim() && searchable ? text.noMatches : text.noneInView"
-      :selected="selected"
-      @choose="chooseRow($event as Row)"
-    >
-      <template
-        v-if="$slots.header"
-        #header
-      >
-        <slot name="header" />
-      </template>
-    </MapPlaces>
 
     <div
       v-if="showLegend && !(compact && panelMode)"

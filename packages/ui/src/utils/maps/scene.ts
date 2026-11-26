@@ -11,7 +11,7 @@
 // the groups, the area). A change rebuilds only the parts whose inputs changed, so switching one
 // layer on or off never refetches the tiles of another and a live update never touches a source
 // but its own.
-import type { GeoJSONSource, Map as MapLibreMap, MapGeoJSONFeature } from 'maplibre-gl'
+import type { GeoJSONSource, Map as MapLibreMap, MapGeoJSONFeature, VectorTileSource } from 'maplibre-gl'
 import type { MapFeature, MapKinds, MapPoint, MapShape } from '../../components/maps/MapView/MapView.vue'
 import { drawBands, drawRing, extraOf, parseBandsImageId } from './bandImage'
 import { abbreviate } from './bands'
@@ -24,6 +24,8 @@ import type { KindLook, SceneFeature } from './features'
 import { bboxOfPositions, centerOfBbox, flattenPositions } from './geo'
 import { ringLayout } from './groupLayout'
 import { pinColorOf, shapeColorOf } from './kinds'
+import { withLayerFilter } from './layerFilters'
+import type { LayerFilter } from './layerFilters'
 import type { LayerInfo, LiveSet } from './layerModel'
 import {
   activeFilter,
@@ -69,6 +71,8 @@ const POINTS = 'mapview-points'
 const SHAPES = 'mapview-shapes'
 const LIVE = 'mapview-live'
 
+const tileUrlOf = (tile: TileSpec, current: SceneOptions) => withLayerFilter(tile.sendClustering ? withClustering(tile.url, tile.clustering ?? {}, current.tileRadius(tile)) : tile.url, tile.filter)
+
 /** Live layers cluster above this many features (MAP-502). */
 export const LIVE_CLUSTER_ABOVE = 300
 
@@ -100,6 +104,8 @@ export interface TileSpec {
   /** Whether the radius and last zoom are added to the URL: a layer asks for it with `serverClustering`, the older `tiles` prop always does. */
   sendClustering: boolean
   tileProps?: Partial<MapTileProperties>
+  /** Set on the source's URL with `setTiles`, so a change keeps the source and its layers. */
+  filter?: LayerFilter
   /** The layers a multi-key tile source draws, by key. */
   keys?: Array<{ id: string; kind: string; hidden: boolean }>
 }
@@ -236,6 +242,8 @@ export function createScene(map: MapLibreMap, options: () => SceneOptions, callb
   const parts = new Map<string, Part>()
   const warned = new Set<string>()
   let addedImages: string[] = []
+  /** The URL each tile source was given, so a filter change can be told from a change that rebuilds the source. */
+  const tileUrls = new Map<string, string>()
   let uploaded: { parts: ReadonlyArray<readonly SceneFeature[]> | undefined; kinds: string; style: unknown; groups: string; expanded: boolean } | undefined
   const liveUploaded = new Map<string, { features: readonly SceneFeature[]; style: unknown; kinds: string }>()
   /** Where the head of each marker of an open group is, for the connector: the pin's head is above its tip. */
@@ -445,7 +453,10 @@ export function createScene(map: MapLibreMap, options: () => SceneOptions, callb
     const part = parts.get(name)
     if (!part) return
     for (const id of part.layers) if (map.getLayer(id)) map.removeLayer(id)
-    for (const id of part.sources) if (map.getSource(id)) map.removeSource(id)
+    for (const id of part.sources) {
+      if (map.getSource(id)) map.removeSource(id)
+      tileUrls.delete(id)
+    }
     parts.delete(name)
   }
 
@@ -503,7 +514,7 @@ export function createScene(map: MapLibreMap, options: () => SceneOptions, callb
   /** The parts the scene should have, each with a key that changes when its sources or layers must be built again. */
   function wantedParts(current: SceneOptions, looks: KindLook) {
     const { clusterSettings: settings } = current
-    const wanted: Array<{ name: string; key: string; add: () => Part }> = []
+    const wanted: Array<{ name: string; key: string; add: () => Part; tile?: { source: string; url: string } }> = []
     const byPart = (kind: Entry['kind']) => contexts.filter((entry) => entry.kind === kind)
     const kindsKey = JSON.stringify(current.kinds)
     const markerKey = JSON.stringify(settings.marker)
@@ -614,16 +625,20 @@ export function createScene(map: MapLibreMap, options: () => SceneOptions, callb
     for (const tile of current.tiles) {
       // Only a multi-key source draws bands, so only it follows their settings; none follows the strategy or which keys are on.
       const bandKey = tile.keys?.length ? [settings.maxBands, settings.bandHeight] : []
-      const key = JSON.stringify([{ ...tile, keys: tile.keys?.map(({ id, kind }) => ({ id, kind })) }, current.tileRadius(tile), markerKey, bandKey, kindsKey])
+      const key = JSON.stringify([{ ...tile, filter: undefined, keys: tile.keys?.map(({ id, kind }) => ({ id, kind })) }, current.tileRadius(tile), markerKey, bandKey, kindsKey])
+      const url = tileUrlOf(tile, current)
       wanted.push({
         name: `tile:${tile.id}`,
         key,
+        tile: { source: tile.id, url },
         add: () => {
+          tileUrls.set(tile.id, url)
           map.addSource(tile.id, {
             type: 'vector',
-            tiles: [tile.sendClustering ? withClustering(tile.url, tile.clustering ?? {}, current.tileRadius(tile)) : tile.url],
-            minzoom: tile.minzoom,
-            maxzoom: tile.maxzoom,
+            tiles: [url],
+            // An explicit `undefined` replaces MapLibre's defaults (0 and 22), and the map then never finishes working out which tiles it needs.
+            ...(tile.minzoom === undefined ? {} : { minzoom: tile.minzoom }),
+            ...(tile.maxzoom === undefined ? {} : { maxzoom: tile.maxzoom }),
             promoteId: tile.idProperty,
           })
           const layers: string[] = []
@@ -647,7 +662,15 @@ export function createScene(map: MapLibreMap, options: () => SceneOptions, callb
     const names = new Set(wanted.map((part) => part.name))
     for (const name of [...parts.keys()]) if (!names.has(name)) removePart(name)
     for (const part of wanted) {
-      if (parts.get(part.name)?.key === part.key) continue
+      if (parts.get(part.name)?.key === part.key) {
+        if (!part.tile || tileUrls.get(part.tile.source) === part.tile.url) continue
+        // A tile still loading is not asked for again by `setTiles` and would keep the old filter's features, so a source that is not done loading is built again.
+        if (map.isSourceLoaded(part.tile.source)) {
+          ;(map.getSource(part.tile.source) as VectorTileSource | undefined)?.setTiles([part.tile.url])
+          tileUrls.set(part.tile.source, part.tile.url)
+          continue
+        }
+      }
       removePart(part.name)
       parts.set(part.name, part.add())
       if (part.name === 'client' || part.name === 'shapes') uploaded = undefined
@@ -694,6 +717,7 @@ export function createScene(map: MapLibreMap, options: () => SceneOptions, callb
   /** Builds the sources and layers; called on every style load. */
   function install() {
     parts.clear()
+    tileUrls.clear()
     liveUploaded.clear()
     addedImages = []
     uploaded = undefined

@@ -56,6 +56,42 @@ Against the sources, as the platform app does, point the glob at `../../packages
 and alias `@odh/design-system`, `@odh/design-system/tokens.css` and `@odh/design-system/fonts.css`
 to `packages/ui/src` in `vite.config.ts`.
 
+### Tailwind 4
+
+A Tailwind 4 app has no JavaScript config: it imports the preset's CSS form, which declares the same names
+and the `@source` of the library's files, after the tokens.
+
+```css
+/* style.css */
+@import 'tailwindcss';
+@import '@odh/design-system/tokens.css';
+@import '@odh/design-system/tailwind4.css';
+```
+
+The names are declared `inline reference`: no variable is emitted and the app's own theme stays as it is.
+The legacy `green` and `gray` scales and `font-sans` of the preset are left out for that reason. To map the
+tokens onto the app's palette, redefine their RGB channels after the import, on `:root` for every
+component or on `.map-core` for the maps alone:
+
+```css
+:root {
+  --color-accent: 80 116 47;
+  --color-ink-muted: 73 77 80;
+}
+```
+
+Leave `--color-map-letter` as it is when you change `--color-ink`: the letters on the map's pins are drawn
+in it, and the kind colours are tuned to it.
+
+`@source './**/*.js'` is relative to the file itself, so it finds the built components only where the package
+is installed. An app that aliases `@odh/design-system` to the library's sources (as the workspace apps do)
+scans nothing through it and adds its own `@source` for `packages/ui/src/**/*.{vue,ts}`.
+
+Tailwind 4 changed the meaning of a few names the library uses, and they were checked: `outline-none`
+(on panels focused by script, and on menu items and inner inputs whose focus shows another way) is
+`outline-style: none` instead of a transparent outline, so only forced-colours mode differs; `shadow-sm`
+(the hover toolbar of `WidgetFrame` only) is one step stronger.
+
 ## Tokens and font
 
 ```ts

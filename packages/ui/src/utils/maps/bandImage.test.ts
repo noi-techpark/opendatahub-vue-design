@@ -7,7 +7,7 @@ import { MAX_COUNTS, bandsImageId, drawBands, drawRing, extraOf, parseBandsImage
 import type { BandSet } from './bandImage'
 import type { BandEntry } from './bands'
 
-const theme = { surface: 'S', ink: 'I', neutral: 'N', dimmed: 'D', focus: 'F', font: 'Sans' }
+const theme = { surface: 'S', ink: 'I', letter: 'L', neutral: 'N', dimmed: 'D', focus: 'F', font: 'Sans' }
 
 function stubCanvas() {
   const texts: Array<[string, number, number]> = []

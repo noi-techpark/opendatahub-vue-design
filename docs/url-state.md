@@ -72,6 +72,10 @@ link change `url.state` and the view follows. Other parameters and the `#fragmen
 keys of the layer list, the view and the selection in your schema). The library has no default names. Keep the three
 keys in one shared definition so every app of a platform writes the same URLs.
 
+A map with `MapLayerFilters` adds a field with the `layerFilter()` codec, under a name the app chooses (the
+registry lists `filter`), and binds it with `v-model`: the panel's model is the choice over every layer, so a
+layer switched off keeps its part of the link.
+
 ```vue
 <script setup lang="ts">
 const url = useUrlState(schema, { router })
@@ -151,6 +155,7 @@ see the same view; open the link signed out and, after signing in, land on it.
 | `list(item, { style?, max?, optional?, default? })` | `item[]` without repeats, cut at `max` (100); invalid items dropped | `a,b` or `a=1&a=2` (`style: 'repeat'`); `optional` tells absent from empty. `repeat` cannot be `optional` or default to items: it could not be emptied, so `list` throws | push |
 | `bbox()` | `[west, south, east, north]` | `10.5,46.25,12,47.1` (5 decimals) | replace |
 | `layerIds()` | ids of the layers switched on, a `list` of `text` without whitespace or comma; absent is all, empty none | `a,b` | replace |
+| `layerFilter()` | `Record<string, string[]>`, names sorted and values without repeats; malformed or past the limits (16 names, 100 values, 4,096 characters percent-encoded) or with a control character is invalid | `active:true;origin:A22\|FAMAS` | push |
 | `shape()` | `Polygon \| MultiPolygon`, within the limits of catalog ADR 0033 | `POLYGON%28%2811+46,...%29%29`, simplified if over the limits | push |
 | `mapView()` | `{ center: [lng, lat], zoom }` | `14/46.498312/11.354812`: decimals resolve a pixel, plus one (`coordinateDigits`) | replace |
 | `selection()` | `{ layer, id }`; a layer id holds no colon (throws in development) | `layer:id` | push |
@@ -195,6 +200,7 @@ A name has one meaning everywhere. "App" lists where it is used today or is mean
 | `layers` | `a,b`; absent all, `layers=` none | ids of the map layers switched on | discovery, console, backoffice, map element |
 | `map` | `zoom/lat/lon` | the map's view | all maps |
 | `sel` | `<layer>:<id>` | the selected record of a map or list | all maps |
+| `filter` | `name:v\|v;name:v` (`layerFilter()`) | the values a map's tile layers are narrowed to, in geo-api's form: alternatives within a name, every name must hold, `\\ \| ; :` escaped in a value | maps with `MapLayerFilters`: discovery, map element |
 | `shape` | WKT POLYGON or MULTIPOLYGON | an area; the catalog's search parameter of the same name | discovery, map element |
 | `bbox` | `w,s,e,n` | the catalog's `bbox` | discovery, map element |
 | `view` | a view-specific enum | a switch inside one view that is not a route; on a distribution's API & download tab the language of the code: `curl` (default), `python`, `javascript`, `go`, `java` | any |
