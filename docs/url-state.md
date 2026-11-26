@@ -198,12 +198,15 @@ A name has one meaning everywhere. "App" lists where it is used today or is mean
 |---|---|---|
 | `q` | text | search text |
 | `category`, `standard`, `nature`, `lifecycle`, `license` | repeated, catalog enumerations | facets of the catalog search; the values are the catalog's enums |
-| `nature` (dataset page) | one catalog `nature` value | the data-type chip of the distributions table on a dataset's page; the same meaning as one value of the repeated search facet, so one name |
+| `nature`, `standard`, `lifecycle`, `license` (dataset page) | repeated | the same facets over the table of distributions on a dataset's page: `lifecycle` is a distribution's (`supported`, `beta`, `deprecated`, `retired`) and `license` a provider's, as written, or `none` for a provider without one; same meaning as the search facet of the name, so one name |
+| `provider` | repeated, a provider name | the dataset page's table: distributions with any of these providers |
+| `health` | repeated: `reachable`, `unreachable`, `unknown` | the dataset page's table: the result of a distribution's latest probe |
+| `media` | one media type | the dataset page's table: distributions served in it |
 | `closed`, `geospatial` | `true` / `false`, absent when not chosen | the catalog's tri-state filters |
 | `from`, `to` | ISO 8601 date, reduced precision allowed (`2020`) | time range, and nothing else; a return target, if one is ever needed, is `next` |
-| `sort` | `relevance`, `modified`, `title`; a list may add its own values | sort order |
+| `sort` | `relevance`, `modified`, `title`; a list may add its own values (a dataset's distributions: `title` default, `provider`, `modified`) | sort order |
 | `page` | integer from 1, absent at 1 | page of results (the catalog's `pagenumber`) |
-| `pagesize` | integer (the backoffice offers 20, 50 or 100) | only where a person can change it |
+| `pagesize` | integer (the backoffice offers 20, 50 or 100; a dataset's distributions 10, 20 or 50) | only where a person can change it |
 | `cursor` | opaque text, absent on the first page | the page of a list the API pages by cursor, with `page` counting the pages walked; where a list has a total, `page` alone is used |
 
 The Databrowser and Analytics keep URL conventions of their own and are not part of this registry; the platform's
