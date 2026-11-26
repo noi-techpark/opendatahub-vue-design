@@ -31,8 +31,8 @@ export interface ParsedBands {
   total?: number
 }
 
-/** Longest `counts` text that is put into an image name; a longer one is not read (MAP-1300). */
-export const MAX_COUNTS = 2000
+/** Longest `counts` text that is put into an image name; geo-api bounds it at 15,101 characters (100 keys of 128), a longer one is not read (MAP-1300). */
+export const MAX_COUNTS = 16_000
 
 export const bandsJsonImageId = (setKey: string, total: number, counts: string) => `${bandsJsonPrefix}|${setKey}|${total}|${counts}`
 

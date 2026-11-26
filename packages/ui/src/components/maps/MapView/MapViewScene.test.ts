@@ -10,6 +10,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import type { MapFeatureInput, MapLayerSpec } from '../../../utils/maps/contract'
 import { clusterCell } from '../../../utils/maps/geo'
 import { groupByProperty } from '../../../utils/maps/grouping'
+import { MAX_COUNTS } from '../../../utils/maps/bandImage'
 import { fakes } from '../../../utils/maps/maplibre.fake'
 import type { FakeMap, RenderedFeature } from '../../../utils/maps/maplibre.fake'
 import MapView from './MapView.vue'
@@ -363,7 +364,7 @@ describe('MapView scene', () => {
       const { map } = await mountMap({ layers: [t] })
       const image = JSON.stringify((map.getLayer('mapview-tiles-t|stops|pins') as unknown as { layout: Record<string, unknown> }).layout['icon-image'])
       expect(image).toContain('"length"')
-      expect(image).toContain('2000')
+      expect(image).toContain(String(MAX_COUNTS))
     })
   })
 

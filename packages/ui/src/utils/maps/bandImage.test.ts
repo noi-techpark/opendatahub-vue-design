@@ -3,7 +3,7 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
 
 import { afterEach, describe, expect, it, vi } from 'vitest'
-import { bandsImageId, drawBands, drawRing, extraOf, parseBandsImageId } from './bandImage'
+import { MAX_COUNTS, bandsImageId, drawBands, drawRing, extraOf, parseBandsImageId } from './bandImage'
 import type { BandSet } from './bandImage'
 import type { BandEntry } from './bands'
 
@@ -53,7 +53,7 @@ describe('banded pin image ids', () => {
     expect(parsed.entries.map((e) => e.count)).toEqual([4, 0, 9])
     expect(parsed.total).toBe(14)
     expect(parseBandsImageId('bandsjson|t1|3|{broken', sets)).toBeUndefined()
-    expect(parseBandsImageId(`bandsjson|t1|3|{"a":1,"pad":"${'x'.repeat(3000)}"}`, sets)).toBeUndefined()
+    expect(parseBandsImageId(`bandsjson|t1|3|{"a":1,"pad":"${'x'.repeat(MAX_COUNTS)}"}`, sets)).toBeUndefined()
     expect(parseBandsImageId('bandsjson|t1|x|{"a":1}', sets)).toBeUndefined()
     expect(parseBandsImageId('bandsjson|t1|9|{"zzz":9}', sets)).toEqual({ entries: expect.any(Array), total: 9 })
     expect(parseBandsImageId('bands|nope|1,2,3', sets)).toBeUndefined()
