@@ -30,3 +30,16 @@ export const WithTabs: Story = {
     ],
   },
 }
+
+export const Highlighted: Story = {
+  args: {
+    code: undefined,
+    label: 'Code in several languages',
+    lineNumbers: false,
+    tabs: [
+      { value: 'curl', label: 'curl', language: 'bash', code: 'url=\'https://example.org/v1/items?pagenumber=1\'\nwhile [ -n "$url" ]; do\n  page=$(curl -sS "$url") || exit 1  # stop on error\n  url=$(jq -r \'.NextPage // empty\' <<<"$page")\ndone' },
+      { value: 'python', label: 'Python', language: 'python', code: 'import json\nimport urllib.request\n\n\ndef get(url):\n    with urllib.request.urlopen(url) as response:\n        return json.load(response)  # 200 only' },
+      { value: 'go', label: 'Go', language: 'go', code: 'func main() {\n\tres, err := http.Get("https://example.org")\n\tif err != nil {\n\t\tlog.Fatal(err)\n\t}\n\tdefer res.Body.Close()\n}' },
+    ],
+  },
+}

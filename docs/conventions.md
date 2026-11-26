@@ -68,8 +68,10 @@ responsive patterns.
 - A view's tab, page, search, filters, sort, map layers and view, selected record and addressable panel live in the URL, through `@odh/design-system/url-state` (ADR 0002, `docs/url-state.md`). Components never read or write the URL; the page does, and documents its schema next to its route.
 
 ## Dependencies
-- Only OSI-licensed open-source packages. Today: vue, reka-ui, @lucide/vue (icons). Adding one
-  needs a reason.
+- Only OSI-licensed open-source packages. Today: vue, reka-ui, @lucide/vue (icons),
+  @internationalized/date (dates of the date range picker) and highlight.js (BSD-3-Clause; colours the code of
+  `CodePanel`, loaded as `lib/core` with seven languages, pinned to an exact version and left external in the
+  build so consumers install it with its licence). Adding one needs a reason.
 - Heavy libraries are optional peers behind their own entry point (`@odh/design-system/map`:
   maplibre-gl BSD-3, terra-draw and its MapLibre adapter MIT) and are imported dynamically; the main
   entry never imports them.

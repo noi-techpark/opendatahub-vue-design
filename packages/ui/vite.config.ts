@@ -52,7 +52,7 @@ export default defineConfig({
     },
     cssCodeSplit: false,
     rollupOptions: {
-      external: ['vue', 'reka-ui', '@lucide/vue', '@internationalized/date', 'chart.js', /^chart\.js\//, 'chartjs-plugin-zoom', /^maplibre-gl(\/|$)/, /^terra-draw/],
+      external: ['vue', 'reka-ui', '@lucide/vue', '@internationalized/date', /^highlight\.js(\/|$)/, 'chart.js', /^chart\.js\//, 'chartjs-plugin-zoom', /^maplibre-gl(\/|$)/, /^terra-draw/],
       // One file per component keeps class strings findable by the consumer's Tailwind
       // content glob and lets bundlers drop unused components.
       output: { preserveModules: true, preserveModulesRoot: 'src', entryFileNames: '[name].js' },

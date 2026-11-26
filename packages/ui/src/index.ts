@@ -151,6 +151,8 @@ export type { QualityTone } from './domain/dataset/QualityScore/QualityScore.vue
 export type { StripBlock } from './domain/dataset/StatusStrip/StatusStrip.vue'
 export type { MetadataSection } from './domain/dataset/MetadataBlock/MetadataBlock.vue'
 export type { CodeTab } from './components/data-display/CodePanel/CodePanel.vue'
+export { highlightLanguages } from './components/data-display/CodePanel/highlight'
+export type { HighlightLanguage } from './components/data-display/CodePanel/highlight'
 export type { SiblingDistribution } from './domain/dataset/DistributionHeader/DistributionHeader.vue'
 export type { NotificationChoice } from './domain/dataset/NotificationChooser/NotificationChooser.vue'
 export type { DeliveryChoice } from './domain/dataset/NotificationChooser/NotificationChooser.vue'
