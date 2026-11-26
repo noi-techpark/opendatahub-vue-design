@@ -59,6 +59,17 @@ describe('MapAreaFilter', () => {
     expect(draw.mode).toBe('select')
   })
 
+  it('stops drawing when the tool that is drawing is pressed again, and offers it again', async () => {
+    const { wrapper, draw } = await mountFilter()
+    await buttonNamed(wrapper, 'Draw polygon').trigger('click')
+    expect(draw.mode).toBe('polygon')
+    await buttonNamed(wrapper, 'Cancel drawing').trigger('click')
+    expect(draw.mode).toBe('static')
+    expect(wrapper.findAll('button').map((b) => b.text())).not.toContain('Cancel drawing')
+    await buttonNamed(wrapper, 'Draw polygon').trigger('click')
+    expect(draw.mode).toBe('polygon')
+  })
+
   it('emits a drawn polygon with the bbox that encloses it', async () => {
     const { wrapper, draw } = await mountFilter()
     await buttonNamed(wrapper, 'Draw polygon').trigger('click')
@@ -192,9 +203,9 @@ describe('MapAreaFilter', () => {
     ])('refuses %j with a message tied to the field', async (wkt, message) => {
       const { wrapper } = await mountFilter()
       await apply(wrapper, wkt)
-      expect(wrapper.find('ul[role=alert]').text()).toBe(message)
+      expect(wrapper.find('[role=alert]').text()).toBe(message)
       expect(wktField(wrapper).attributes('aria-invalid')).toBe('true')
-      expect(wktField(wrapper).attributes('aria-describedby')).toBe(wrapper.find('ul[role=alert] li').attributes('id'))
+      expect(wktField(wrapper).attributes('aria-describedby')).toBe(wrapper.find('[role=alert] > ul > li').attributes('id'))
       expect(wrapper.emitted('update:modelValue')).toBeUndefined()
       expect(live(wrapper)).toBe(`Area is invalid: ${message}`)
     })
@@ -203,7 +214,7 @@ describe('MapAreaFilter', () => {
       const { wrapper } = await mountFilter()
       const polygon = (i: number) => `((${i} 40, ${i + 0.5} 40, ${i + 0.5} 41, ${i} 40))`
       await apply(wrapper, `MULTIPOLYGON (${Array.from({ length: 11 }, (_, i) => polygon(i)).join(', ')})`)
-      expect(wrapper.find('ul[role=alert]').text()).toBe('At most 10 polygons are accepted.')
+      expect(wrapper.find('[role=alert]').text()).toBe('At most 10 polygons are accepted.')
     })
 
     it('simplifies what has more than 250 vertices, says it did, and keeps the text within the API\'s limits', async () => {
@@ -242,10 +253,10 @@ describe('MapAreaFilter', () => {
       const inputs = wrapper.findAll('input')
       for (const [i, value] of ['a', '46', '200', '47'].entries()) await inputs[i]!.setValue(value)
       await wrapper.find('form').trigger('submit')
-      const items = wrapper.findAll('ul[role=alert] li').map((li) => li.text())
+      const items = wrapper.findAll('[role=alert] > ul > li').map((li) => li.text())
       expect(items).toEqual(['West: Enter a number.', 'East: Longitudes run from -180 to 180, latitudes from -90 to 90.'])
       expect(inputs[0]!.attributes('aria-invalid')).toBe('true')
-      expect(inputs[0]!.attributes('aria-describedby')).toBe(wrapper.find('ul[role=alert] li').attributes('id'))
+      expect(inputs[0]!.attributes('aria-describedby')).toBe(wrapper.find('[role=alert] > ul > li').attributes('id'))
       expect(inputs[1]!.attributes('aria-invalid')).toBeUndefined()
     })
 
@@ -285,7 +296,7 @@ describe('MapAreaFilter', () => {
     const speck = Array.from({ length: 300 }, (_, i) => [10 + i * 1e-7, 40 + (i % 2) * 1e-7])
     draw.finishDrawing({ type: 'Polygon', coordinates: [[...speck, speck[0]!]] })
     await flushPromises()
-    expect(wrapper.find('ul[role=alert]').text()).toBe('The area is too small to keep.')
+    expect(wrapper.find('[role=alert]').text()).toBe('The area is too small to keep.')
   })
 
   it('gives an empty area over open sea the same way as any other, and clears it', async () => {

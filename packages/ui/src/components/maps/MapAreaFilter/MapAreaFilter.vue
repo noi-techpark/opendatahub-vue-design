@@ -305,8 +305,10 @@ watch(model, (value) => {
 })
 
 function toggle(tool: DrawTool) {
-  if (activeTool.value) drawing?.cancel()
-  if (activeTool.value === tool) {
+  // `cancel` goes idle, which clears `activeTool`; the tool that was active is read first.
+  const active = activeTool.value
+  if (active) drawing?.cancel()
+  if (active === tool) {
     activeTool.value = undefined
     return
   }
@@ -518,19 +520,21 @@ onBeforeUnmount(() => {
           </Button>
         </div>
       </form>
-      <ul
+      <div
         v-if="errorMessages.length"
         role="alert"
-        class="mt-3 flex flex-col gap-1 text-body-sm text-danger"
+        class="mt-3"
       >
-        <li
-          v-for="message in errorMessages"
-          :id="message.id"
-          :key="message.id"
-        >
-          {{ message.text }}
-        </li>
-      </ul>
+        <ul class="flex flex-col gap-1 text-body-sm text-danger">
+          <li
+            v-for="message in errorMessages"
+            :id="message.id"
+            :key="message.id"
+          >
+            {{ message.text }}
+          </li>
+        </ul>
+      </div>
     </fieldset>
   </div>
 </template>
