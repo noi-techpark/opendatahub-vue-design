@@ -77,7 +77,7 @@ theme and language.
 | Credentials, tokens, one-time codes | never (section 6) | |
 
 A control that is **debatable** is local until someone shows the receiver needs it. Adding a parameter is
-cheap and compatible; taking one away is a rename (section 5).
+cheap; taking one away, or renaming it, changes the registry and every view that uses it (section 5).
 
 ### 3. Push versus replace
 
@@ -90,6 +90,8 @@ cheap and compatible; taking one away is a rename (section 5).
 - A pending replace is written **before** a push, so the older entry keeps the position the person left
   it in. A replace waiting for its debounce is dropped, never written into another route, when the person
   has already navigated away.
+- Before any push, **every instance's** waiting replace is written through the shared writer of the router
+  (or of the page), in order: a list's page push never leaves the map's pan out of the older entry.
 - Each field's schema entry declares its mode; a call may override it (typing replaces, the submit pushes).
 - A change shows in the view's state at once, before the URL has it. A write someone else makes to a
   parameter cancels the changes still waiting for that parameter, and for no other. All writes through one
@@ -134,8 +136,8 @@ cheap and compatible; taking one away is a rename (section 5).
     Latitude and longitude have the digits that resolve a pixel of a 512 px tile map (360 / (512 * 2^zoom)
     degrees) plus one, `ceil(log10(2^zoom * 512 / 360)) + 1`: 2 at zoom 0, 4 at zoom 9, 6 at zoom 14, 7 at
     zoom 17. The view that was written reopens within a tenth of a pixel. Zoom is 0 to 24, latitude within
-    90, longitude within 180. A map that frames itself on a bare URL (`fit`) writes nothing until a person
-    moves it: the first view it reports is the baseline.
+    90, longitude within 180. A map on a bare URL writes nothing until a person moves it: the view it
+    starts at (`ready`) is the baseline, and for a map that frames itself (`fit`) the first view it reports.
   - `sel=<layer>:<id>`: the layer ends at the first colon, the id may contain more. A **layer id holds no
     colon**; a selection with one throws in development and is not written in production. It is the map's
     own `selected` value (`<layerId>:<recordId>`).

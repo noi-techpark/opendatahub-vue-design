@@ -23,7 +23,7 @@ import { isQueryOnlyChange, urlQuery } from '@odh/design-system/url-state'
 createRouter({
   history,
   ...urlQuery,                                              // parseQuery and stringifyQuery
-  scrollBehavior: (to, from, saved) => saved ?? (isQueryOnlyChange(to, from) ? false : { top: 0 }),
+  scrollBehavior: (to, from, saved) => saved ?? (isQueryOnlyChange(to, from) ? false : to.hash ? { el: to.hash } : { top: 0 }),
 })
 ```
 
@@ -51,7 +51,8 @@ if the codec's own choice is wrong for it, its `history`. Codecs push by default
 **2. Use it in the view.**
 
 ```ts
-const url = useUrlState(searchUrl, { router })   // vue-router; without `router` it uses location and popstate
+const url = useUrlState(searchUrl, { router })   // with vue-router
+// const url = useUrlState(searchUrl)            // or, in a host without a router: location and popstate
 url.state.value.page                              // typed, defaults filled in, changes waiting for a write included
 url.set({ q: 'park' })                            // replace after 250 ms
 url.set({ q: 'park' }, { history: 'push' })       // the submit
@@ -67,17 +68,17 @@ link change `url.state` and the view follows. Other parameters and the `#fragmen
 ```vue
 <script setup lang="ts">
 const url = useUrlState(schema, { router })
-const binding = mapUrlState(url, { allLayers: () => layers.map((layer) => layer.id) })
+const binding = mapUrlState(url, { allLayers: () => layers.map((layer) => layer.id), fit: true })   // fit: the map frames its data
 const map = ref<MapFlyTarget | null>(null)
 binding.follow(map)                         // Back and pasted links move the map
 </script>
 
 <MapView ref="map" :layers="layers" :center="binding.initial.center" :zoom="binding.initial.zoom"
   :fit="!binding.initial.center" v-model:visible="binding.visible.value"
-  v-model:selected="binding.selected.value" @state="binding.onState" />
+  v-model:selected="binding.selected.value" @state="binding.onState" @ready="binding.onReady" />
 ```
 
-`center` and `zoom` are read by the map only at start, so they come from `binding.initial`. Selection goes
+On a URL with no `map` nothing is written until the person moves the map: `@ready` takes the view the map starts at as the baseline, and with `fit: true` (the map frames its data after it loads) the first view it reports is. `center` and `zoom` are read by the map only at start, so they come from `binding.initial`. Selection goes
 through `v-model:selected`, not the `state` event: a place of a tile layer exists only once it has been
 drawn, and a `state` event before that would erase `sel`. The `Components/Maps/MapView URL state` story is
 the working example.
@@ -116,7 +117,7 @@ see the same view; open the link signed out and, after signing in, land on it.
 | `text({ pattern?, maxLength?, default? })` | `string` (trimmed) | `q=park` | replace |
 | `int({ min?, max?, default? })` | `number`; out of range is invalid, not clamped | `page=3` | push |
 | `oneOf(values, { default? })` | one of the strings | `sort=title` | push |
-| `flag({ default? })` | `boolean` | `1` or `0` (`1` when on and the default is off) | push |
+| `flag({ default? })` | `boolean`; `1` is on, `0` is off, anything else is invalid | `1` or `0` (`1` when on and the default is off) | push |
 | `triState()` | `boolean \| undefined` | `true` / `false` | push |
 | `list(item, { style?, max?, optional?, default? })` | `item[]` without repeats, cut at `max` (100); invalid items dropped | `a,b` or `a=1&a=2` (`style: 'repeat'`); `optional` tells absent from empty. `repeat` cannot be `optional` or default to items: it could not be emptied, so `list` throws | push |
 | `bbox()` | `[west, south, east, north]` | `bbox=10.5,46.25,12,47.1` (5 decimals) | replace |

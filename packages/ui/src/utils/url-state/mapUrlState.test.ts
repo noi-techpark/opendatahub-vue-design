@@ -19,12 +19,12 @@ const ids = ['acc', 'park', 'bike']
 let scope: EffectScope | undefined
 const go = (url: string) => window.history.replaceState(null, '', url)
 
-function setup(url: string, allLayers: (() => readonly string[]) | undefined = () => ids) {
+function setup(url: string, allLayers: (() => readonly string[]) | undefined = () => ids, fit = false) {
   go(url)
   scope = effectScope()
   return scope.run(() => {
     const state = useUrlState(schema, { debounce: 50 })
-    return { state, map: mapUrlState(state, { allLayers }) }
+    return { state, map: mapUrlState(state, { allLayers, fit }) }
   })!
 }
 
@@ -81,6 +81,45 @@ describe('mapUrlState', () => {
     vi.advanceTimersByTime(50)
     expect(window.location.search).toBe('?map=14/46.4983/11.3548')
     replace.mockRestore()
+  })
+
+  describe('the baseline of a map on a bare URL', () => {
+    const instance = (lng: number, lat: number, zoom: number) => ({ getCenter: () => ({ lng, lat }), getZoom: () => zoom })
+
+    it('is the view the map starts at, so a first pan is written', () => {
+      const { map } = setup('/v')
+      map.onReady(instance(0, 0, 1))
+      map.onState(event({ center: [11.2, 46.4], zoom: 9 }))
+      vi.advanceTimersByTime(50)
+      expect(window.location.search).toBe('?map=9/46.4/11.2')
+    })
+
+    it('does not write the start view itself when it is reported again', () => {
+      const { map } = setup('/v')
+      map.onReady(instance(11.2, 46.4, 9))
+      map.onState(event({ center: [11.2, 46.4], zoom: 9 }))
+      vi.advanceTimersByTime(500)
+      expect(window.location.search).toBe('')
+    })
+
+    it('is the first reported view when the map frames itself, whatever it started at', () => {
+      const { map } = setup('/v', () => ids, true)
+      map.onReady(instance(0, 0, 1))
+      map.onState(event({ center: [11.2, 46.4], zoom: 9 }))
+      vi.advanceTimersByTime(500)
+      expect(window.location.search).toBe('')
+      map.onState(event({ center: [11.5, 46.6], zoom: 12 }))
+      vi.advanceTimersByTime(50)
+      expect(window.location.search).toBe('?map=12/46.6/11.5')
+    })
+
+    it('does not exist when the URL already has a view', () => {
+      const { map } = setup('/v?map=12/46.5/11.3')
+      map.onReady(instance(0, 0, 1))
+      map.onState(event({ center: [11.5, 46.6], zoom: 12 }))
+      vi.advanceTimersByTime(50)
+      expect(window.location.search).toBe('?map=12/46.6/11.5')
+    })
   })
 
   it('writes the same view once: a state event a pixel away changes nothing', () => {

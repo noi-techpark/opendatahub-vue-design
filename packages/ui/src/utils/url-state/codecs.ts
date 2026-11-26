@@ -93,16 +93,14 @@ export function oneOf<const V extends string>(allowed: readonly V[], options: Co
   }
 }
 
-/** A switch that is off unless the parameter says `1`, `true` or is present empty; written `1`, or `0` when the default is on. */
+/** A switch: `1` is on and `0` is off, anything else is invalid; written `1`, or `0` when the default is on. */
 export function flag(options: CodecOptions<boolean> = {}): Codec<boolean> {
   return {
     default: options.default ?? false,
     history: options.history ?? 'push',
     parse(values) {
-      const value = first(values).toLowerCase()
-      if (value === '' || value === '1' || value === 'true') return true
-      if (value === '0' || value === 'false') return false
-      return undefined
+      const value = first(values)
+      return value === '1' ? true : value === '0' ? false : undefined
     },
     format: (value) => [value ? '1' : '0'],
   }

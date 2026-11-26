@@ -75,6 +75,34 @@ describe('with the real vue-router', () => {
     expect(url.state.value).toMatchObject({ tab: 'data', page: 4 })
   })
 
+  it('keeps every one of several pushes of one field under a slow guard, and what is typed after them', async () => {
+    const { router } = await setup('/data', 25)
+    const url = scoped(() => useUrlState(schema, { router, debounce: 10 }))
+    for (const page of [2, 3, 4, 5]) url.set({ page })
+    expect(url.state.value.page).toBe(5)
+    await sleep(60)
+    url.set({ q: 'typed' })
+    await sleep(400)
+    expect(router.currentRoute.value.query).toEqual({ page: '5', q: 'typed' })
+    expect(url.state.value).toMatchObject({ page: 5, q: 'typed' })
+  })
+
+  it('keeps typing that goes on while pushes of the same field land', async () => {
+    const { router } = await setup('/data', 20)
+    const url = scoped(() => useUrlState(schema, { router, debounce: 5 }))
+    url.set({ page: 2 })
+    url.set({ q: 'a' })
+    url.set({ page: 3 })
+    await sleep(30)
+    url.set({ q: 'ab' })
+    url.set({ page: 4 })
+    await sleep(30)
+    url.set({ q: 'abc' })
+    await sleep(400)
+    expect(router.currentRoute.value.query).toEqual({ page: '4', q: 'abc' })
+    expect(url.state.value).toMatchObject({ page: 4, q: 'abc' })
+  })
+
   it('shows a typed value while a slower push of another field lands, then writes it', async () => {
     const { router } = await setup('/data', 30)
     const url = scoped(() => useUrlState(schema, { router, debounce: 10 }))
@@ -195,6 +223,20 @@ describe('with the real vue-router', () => {
       map.set({ layers: ['a'] })
       await sleep(200)
       expect(router.currentRoute.value.query).toEqual({ page: '2', sel: 'a:1', q: 'x', layers: 'a' })
+    })
+
+    it('a push by the list writes the map’s waiting pan into the older entry first', async () => {
+      const { router } = await setup('/data', 10)
+      const mapSchema = defineUrlSchema({ ...mapUrlFields() })
+      const listUrl = scoped(() => useUrlState(schema, { router, debounce: 10 }))
+      const mapUrl = scoped(() => useUrlState(mapSchema, { router, debounce: 1000 }))
+      mapUrl.set({ map: { zoom: 12, center: [11.35, 46.5] } })
+      listUrl.set({ page: 2 })
+      await sleep(150)
+      expect(router.currentRoute.value.query).toEqual({ map: '12/46.5/11.35', page: '2' })
+      router.back()
+      await sleep(60)
+      expect(router.currentRoute.value.query).toEqual({ map: '12/46.5/11.35' })
     })
 
     it('a view change by the list does not fly the map back', async () => {

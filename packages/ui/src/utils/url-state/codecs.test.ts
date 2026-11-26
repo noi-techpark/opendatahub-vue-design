@@ -65,14 +65,10 @@ describe('oneOf', () => {
 describe('flag', () => {
   const off = flag()
   it.each([
-    ['', true],
     ['1', true],
-    ['true', true],
-    ['TRUE', true],
     ['0', false],
-    ['false', false],
   ])('reads %j as %s', (raw, value) => expect(off.parse([raw])).toBe(value))
-  invalid(off, ['yes', '2'])
+  invalid(off, ['yes', '2', '', 'true', 'false', 'TRUE'])
   it('writes 1 for on and 0 for off', () => {
     expect(off.format(true)).toEqual(['1'])
     expect(flag({ default: true }).format(false)).toEqual(['0'])

@@ -52,10 +52,15 @@ export const urlStateEvent = 'odh-url-state'
 
 interface Queued<S> {
   patch: Partial<S>
+  /** The raw values this write set for the parameters it changed, so only it clears them. */
+  wrote: Map<string, string>
 }
 
 // One writer per router: two views of a page (a list and a map, say) must not each build a query from the route the other has not finished writing.
 const writers = new WeakMap<object, Promise<unknown>>()
+
+// The instances of one router (or of the page, without one), so a push can first write what every one of them holds.
+const peers = new WeakMap<object, Set<() => void>>()
 
 const rawOf = (params: URLSearchParams, name: string) => JSON.stringify(params.getAll(name))
 
@@ -89,7 +94,7 @@ export function useUrlState<F extends Fields>(schema: UrlSchema<F>, options: Use
   const seen = new Map<string, string>()
   const written = new Map<string, string>()
   const remember = (params: URLSearchParams) => keys.forEach((key) => seen.set(schema.nameOf(key), rawOf(params, schema.nameOf(key))))
-  if (typeof window !== 'undefined') remember(currentParams())
+  if (router || typeof window !== 'undefined') remember(currentParams())
 
   const fromUrl = computed(() => schema.read(router ? router.currentRoute.value.query : search.value))
   const state = computed<S>(() => {
@@ -125,7 +130,8 @@ export function useUrlState<F extends Fields>(schema: UrlSchema<F>, options: Use
     }
   }
 
-  function write(patch: Partial<S>, mode: HistoryMode): Promise<unknown> | undefined {
+  function write(entry: Queued<S>, mode: HistoryMode): Promise<unknown> | undefined {
+    const { patch } = entry
     const before = currentParams()
     const params = schema.write(patch, before)
     const query = serialize(params)
@@ -142,7 +148,9 @@ export function useUrlState<F extends Fields>(schema: UrlSchema<F>, options: Use
       for (const key of Object.keys(patch)) {
         const name = schema.nameOf(key as keyof F & string)
         const after = rawOf(params, name)
-        if (after !== seen.get(name)) written.set(name, after)
+        if (after === seen.get(name)) continue
+        written.set(name, after)
+        entry.wrote.set(name, after)
       }
       return Promise.resolve(router[mode]({ query: toQueryRecord(params), hash }))
     }
@@ -154,8 +162,8 @@ export function useUrlState<F extends Fields>(schema: UrlSchema<F>, options: Use
   }
 
   function enqueue(patch: Partial<S>, mode: HistoryMode, path: string | undefined) {
-    const entry: Queued<S> = { patch: { ...patch } }
-    const run = () => (path === currentPath() && Object.keys(entry.patch).length ? write(entry.patch, mode) : undefined)
+    const entry: Queued<S> = { patch: { ...patch }, wrote: new Map() }
+    const run = () => (path === currentPath() && Object.keys(entry.patch).length ? write(entry, mode) : undefined)
     if (!router) {
       run()
       return
@@ -167,7 +175,7 @@ export function useUrlState<F extends Fields>(schema: UrlSchema<F>, options: Use
       .catch(() => undefined)
       .finally(() => {
         queued.value = queued.value.filter((other) => other !== entry)
-        for (const key of Object.keys(patch)) written.delete(schema.nameOf(key as keyof F & string))
+        for (const [name, value] of entry.wrote) if (written.get(name) === value) written.delete(name)
       })
   }
 
@@ -197,7 +205,7 @@ export function useUrlState<F extends Fields>(schema: UrlSchema<F>, options: Use
     const rest = { ...pending.value }
     for (const key of changed) delete rest[key]
     pending.value = rest
-    flush()
+    for (const flushPeer of group) flushPeer()
     enqueue(changes, 'push', currentPath())
   }
 
@@ -211,6 +219,10 @@ export function useUrlState<F extends Fields>(schema: UrlSchema<F>, options: Use
   function reset(which?: Array<keyof F & string>) {
     set(Object.fromEntries((which ?? keys).map((key) => [key, undefined])) as Partial<S>)
   }
+
+  const group = peers.get(router ?? globalThis) ?? new Set<() => void>()
+  peers.set(router ?? globalThis, group)
+  group.add(flush)
 
   const reread = () => {
     search.value = window.location.search
@@ -228,7 +240,12 @@ export function useUrlState<F extends Fields>(schema: UrlSchema<F>, options: Use
       })
     }
   }
-  if (getCurrentScope()) onScopeDispose(flush)
+  if (getCurrentScope()) {
+    onScopeDispose(() => {
+      flush()
+      group.delete(flush)
+    })
+  }
 
   return { schema, state, set, model, reset, flush, overflow }
 }

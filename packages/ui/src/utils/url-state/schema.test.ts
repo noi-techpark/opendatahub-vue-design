@@ -195,6 +195,6 @@ describe('helpers', () => {
 
   it('is generic over flag and selection too', () => {
     const s = defineUrlSchema({ expanded: flag(), sel: selection() })
-    expect(s.read('expanded')).toEqual({ expanded: true, sel: undefined })
+    expect(s.read('expanded=1')).toEqual({ expanded: true, sel: undefined })
   })
 })

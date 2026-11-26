@@ -19,6 +19,8 @@ export interface MapUrlSource {
 export interface MapUrlOptions {
   /** Ids of every layer the map has. With it, ids the map does not know are ignored and switching all on is written as no `layers` at all. */
   allLayers?: () => readonly string[]
+  /** The map frames itself (`fit`) instead of starting at a view: its first reported view is not a choice and is not written. */
+  fit?: boolean
 }
 
 export interface MapFlyTarget {
@@ -32,8 +34,10 @@ export interface MapUrlBinding {
   visible: WritableComputedRef<string[] | undefined>
   /** `v-model:selected` of the map, `layer:id`. */
   selected: WritableComputedRef<string | undefined>
-  /** `@state` of the map; keeps the view in the URL. On a URL with no `map` the first view reported is the baseline and is not written. */
+  /** `@state` of the map; keeps the view in the URL. */
   onState(event: MapStateEvent): void
+  /** `@ready` of the map: on a URL with no `map` the view it starts at is the baseline, so a first pan is written. With `fit` the first reported view is the baseline instead. */
+  onReady(map: { getCenter(): { lng: number; lat: number }; getZoom(): number }): void
   /** Moves the map when the view in the URL changes by another way than the map's own (back, a pasted link). */
   follow(map: Ref<MapFlyTarget | null | undefined>): void
 }
@@ -44,8 +48,9 @@ const viewCodec = mapView()
 export function mapUrlState(url: MapUrlSource, options: MapUrlOptions = {}): MapUrlBinding {
   const start = url.state.value.map
   let reported = start ? fieldKey(viewCodec, start) : undefined
-  // A map opened on a bare URL frames itself (`fit`); that first view is the baseline, not something a person chose to share.
+  // A map opened on a bare URL is at its own view, or frames itself (`fit`) after its data arrives; neither is something a person chose to share.
   let baseline = !start
+  let startKey: string | undefined
 
   const visible = computed<string[] | undefined>({
     get() {
@@ -69,7 +74,14 @@ export function mapUrlState(url: MapUrlSource, options: MapUrlOptions = {}): Map
     const view = { center: event.center, zoom: event.zoom }
     reported = fieldKey(viewCodec, view)
     if (baseline) baseline = false
-    else url.set({ map: view })
+    else if (reported !== startKey || url.state.value.map) url.set({ map: view })
+  }
+
+  function onReady(instance: { getCenter(): { lng: number; lat: number }; getZoom(): number }) {
+    if (!baseline || options.fit) return
+    const { lng, lat } = instance.getCenter()
+    startKey = reported = fieldKey(viewCodec, { center: [lng, lat], zoom: instance.getZoom() })
+    baseline = false
   }
 
   function follow(map: Ref<MapFlyTarget | null | undefined>) {
@@ -83,5 +95,5 @@ export function mapUrlState(url: MapUrlSource, options: MapUrlOptions = {}): Map
     )
   }
 
-  return { initial: start ? { center: start.center, zoom: start.zoom } : {}, visible, selected, onState, follow }
+  return { initial: start ? { center: start.center, zoom: start.zoom } : {}, visible, selected, onState, onReady, follow }
 }

@@ -51,7 +51,7 @@ export const MirroredToTheUrl: Story = {
     components: { MapView },
     setup() {
       const url = useUrlState(schema)
-      const binding = mapUrlState(url, { allLayers: () => specs.map((layer) => layer.id) })
+      const binding = mapUrlState(url, { allLayers: () => specs.map((layer) => layer.id), fit: true })
       const map = ref<InstanceType<typeof MapView> | null>(null)
       binding.follow(map)
       const query = ref(window.location.search)
@@ -63,7 +63,7 @@ export const MirroredToTheUrl: Story = {
     template: `<div class="flex h-[560px] flex-col gap-2">
   <div class="min-h-0 flex-1">
     <MapView ref="map" :layers="layers" :fit="!binding.initial.center" :center="binding.initial.center" :zoom="binding.initial.zoom"
-      v-model:visible="binding.visible.value" v-model:selected="binding.selected.value" @state="binding.onState" />
+      v-model:visible="binding.visible.value" v-model:selected="binding.selected.value" @state="binding.onState" @ready="binding.onReady" />
   </div>
   <code class="block break-all rounded-inner bg-surface-sunken p-2 text-body-sm text-ink" data-testid="query">{{ query || '(no parameters: the defaults)' }}</code>
 </div>`,

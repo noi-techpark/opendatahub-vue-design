@@ -7,7 +7,6 @@
 import { parseShape, simplifyShape, validateShape } from '../maps/shape'
 import type { Shape } from '../maps/shape'
 import type { Bbox, Position } from '../maps/types'
-import { toWkt } from '../maps/wkt'
 import { decimal, toNumber } from './codecs'
 import type { Codec, HistoryMode } from './codecs'
 
@@ -97,7 +96,8 @@ export interface Selection {
   id: string
 }
 
-const development = typeof process !== 'undefined' && process.env.NODE_ENV !== 'production'
+// Both checks: a library build fixes `import.meta.env.DEV` for good, and `process` does not exist in a browser that no bundler fed.
+const development = (import.meta as { env?: { DEV?: boolean } }).env?.DEV === true || (typeof process !== 'undefined' && process.env.NODE_ENV !== 'production')
 
 export const selectionKey = ({ layer, id }: Selection): string => `${layer}:${id}`
 
