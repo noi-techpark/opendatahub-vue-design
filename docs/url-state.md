@@ -203,7 +203,8 @@ A name has one meaning everywhere. "App" lists where it is used today or is mean
 | `from`, `to` | ISO 8601 date, reduced precision allowed (`2020`) | time range, and nothing else; a return target, if one is ever needed, is `next` |
 | `sort` | `relevance`, `modified`, `title`; a list may add its own values | sort order |
 | `page` | integer from 1, absent at 1 | page of results (the catalog's `pagenumber`) |
-| `pagesize` | integer | only where a person can change it |
+| `pagesize` | integer (the backoffice offers 20, 50 or 100) | only where a person can change it |
+| `cursor` | opaque text, absent on the first page | the page of a list the API pages by cursor, with `page` counting the pages walked; where a list has a total, `page` alone is used |
 
 The Databrowser and Analytics keep URL conventions of their own and are not part of this registry; the platform's
 names were chosen independently, and a name that coincides with one of theirs (`layers`, `page`) does so by
@@ -214,14 +215,15 @@ meaning only.
 | View | Names |
 |---|---|
 | Flows `/catalog/pipelines/flows` | `q`, `paused`, `inactive` |
-| Distributions `/catalog/pipelines/distributions` | `q`, `standard`, `nature`, `flow`, `status` (last run: a run status or `none`), `paused`, `none`, `sort` (`id` default omitted, `next`) |
-| Bindings `/catalog/pipelines/bindings` | `q`, `flow` (repeated), `scope`, `paused` (`1` only; there is no "not paused" filter), `status` (repeated, last run) |
-| Runs `/catalog/pipelines/runs` | `status` (comma list; default `failed` omitted, `status=` every status, no valid item reads as the default), `dismissed` (`hide` default omitted, `all`), `flow`, `distribution`, `dataset`, `trigger`, `since` (`any` default omitted, `1h`, `24h`, `7d`) |
+| Distributions `/catalog/pipelines/distributions` | `q`, `standard`, `nature`, `flow`, `status` (last run: a run status or `none`), `paused`, `none`, `sort` (`id` default omitted, `next`), `page`, `pagesize` |
+| Bindings `/catalog/pipelines/bindings` | `q`, `flow` (repeated), `scope`, `paused` (`1` only; there is no "not paused" filter), `status` (repeated, last run), `page`, `pagesize` |
+| Runs `/catalog/pipelines/runs` | `status` (comma list; default `failed` omitted, `status=` every status, no valid item reads as the default), `dismissed` (`hide` default omitted, `all`), `flow`, `distribution`, `dataset`, `trigger`, `since` (`any` default omitted, `1h`, `24h`, `7d`), `page`, `pagesize`, `cursor` |
 | Run `/catalog/pipelines/runs/:runId` | `view`, `sel`, `panel`, `item` |
-| Flow and script page | `sel`, `panel`, `against` |
+| Flow and script page | `sel`, `panel`, `against`, `page` (of the revision history) |
 | Flow editor `.../flows/:flow/edit`, `.../flows/new` | `view`, `sel`, `panel`, `run`, `execution` |
 | Script editor | `view` |
-| Catalog datasets, distributions | `q`; `dataset` |
+| Catalog datasets, distributions | `q`, `page`, `pagesize`; `dataset`, `page`, `pagesize` |
+| Timeseries index `/catalog/timeseries` | `page`, `pagesize`, `cursor` (of the build history) |
 | New binding, new distribution | prefill, read once and never written: `flow`, `scope`, `dataset`, `distribution`, `standard`, `nature`; `dataset` |
 
 | Name | Value | Meaning |
