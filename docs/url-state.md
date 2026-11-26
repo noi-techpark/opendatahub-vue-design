@@ -189,7 +189,7 @@ A name has one meaning everywhere. "App" lists where it is used today or is mean
 | `sel` | `<layer>:<id>` | the selected record of a map or list | all maps |
 | `shape` | WKT POLYGON or MULTIPOLYGON | an area; the catalog's search parameter of the same name | discovery, map element |
 | `bbox` | `w,s,e,n` | the catalog's `bbox` | discovery, map element |
-| `view` | a view-specific enum | a switch inside one view that is not a route | any |
+| `view` | a view-specific enum | a switch inside one view that is not a route; on a distribution's API & download tab the language of the code: `curl` (default), `python`, `javascript`, `go`, `java` | any |
 | `panel` | a view-specific name | an open panel that shows content; with `sel` or the path saying what | any |
 
 **Search and lists** (discovery today; the backoffice's lists follow)
@@ -207,7 +207,6 @@ A name has one meaning everywhere. "App" lists where it is used today or is mean
 | `sort` | `relevance`, `modified`, `title`; a list may add its own values (a dataset's distributions: `title` default, `provider`, `modified`) | sort order |
 | `page` | integer from 1, absent at 1 | page of results (the catalog's `pagenumber`) |
 | `pagesize` | integer (the backoffice offers 20, 50 or 100; a dataset's distributions 10, 20 or 50) | only where a person can change it |
-| `cursor` | opaque text, absent on the first page | the page of a list the API pages by cursor, with `page` counting the pages walked; where a list has a total, `page` alone is used |
 
 The Databrowser and Analytics keep URL conventions of their own and are not part of this registry; the platform's
 names were chosen independently, and a name that coincides with one of theirs (`layers`, `page`) does so by
@@ -220,13 +219,13 @@ meaning only.
 | Flows `/catalog/pipelines/flows` | `q`, `paused`, `inactive` |
 | Distributions `/catalog/pipelines/distributions` | `q`, `standard`, `nature`, `flow`, `status` (last run: a run status or `none`), `paused`, `none`, `sort` (`id` default omitted, `next`), `page`, `pagesize` |
 | Bindings `/catalog/pipelines/bindings` | `q`, `flow` (repeated), `scope`, `paused` (`1` only; there is no "not paused" filter), `status` (repeated, last run), `page`, `pagesize` |
-| Runs `/catalog/pipelines/runs` | `status` (comma list; default `failed` omitted, `status=` every status, no valid item reads as the default), `dismissed` (`hide` default omitted, `all`), `flow`, `distribution`, `dataset`, `trigger`, `since` (`any` default omitted, `1h`, `24h`, `7d`), `page`, `pagesize`, `cursor` |
+| Runs `/catalog/pipelines/runs` | `status` (comma list; default `failed` omitted, `status=` every status, no valid item reads as the default), `dismissed` (`hide` default omitted, `all`), `flow`, `distribution`, `dataset`, `trigger`, `since` (`any` default omitted, `1h`, `24h`, `7d`), `page`, `pagesize` |
 | Run `/catalog/pipelines/runs/:runId` | `view`, `sel`, `panel`, `item` |
 | Flow and script page | `sel`, `panel`, `against`, `page` (of the revision history) |
 | Flow editor `.../flows/:flow/edit`, `.../flows/new` | `view`, `sel`, `panel`, `run`, `execution` |
 | Script editor | `view` |
 | Catalog datasets, distributions | `q`, `page`, `pagesize`; `dataset`, `page`, `pagesize` |
-| Timeseries index `/catalog/timeseries` | `page`, `pagesize`, `cursor` (of the build history) |
+| Timeseries index `/catalog/timeseries` | `page`, `pagesize` (of the build history) |
 | New binding, new distribution | prefill, read once and never written: `flow`, `scope`, `dataset`, `distribution`, `standard`, `nature`; `dataset` |
 
 | Name | Value | Meaning |
