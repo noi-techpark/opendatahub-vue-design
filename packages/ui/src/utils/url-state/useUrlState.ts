@@ -35,6 +35,8 @@ export interface UrlState<F extends Fields> {
   readonly schema: UrlSchema<F>
   /** The state of the URL with the changes still waiting for their write on top. */
   readonly state: Readonly<Ref<UrlStateOf<F>>>
+  /** The state of the URL itself, without the changes still waiting for their write: what a navigation or a refused write left. */
+  readonly committed: Readonly<Ref<UrlStateOf<F>>>
   /** Changes fields; a value of `undefined` resets the field to its default. */
   set(patch: Partial<UrlStateOf<F>>, options?: SetOptions): void
   /** A writable ref of one field, for `v-model`. */
@@ -43,7 +45,7 @@ export interface UrlState<F extends Fields> {
   reset(keys?: Array<keyof F & string>): void
   /** Writes what a debounce is still holding. */
   flush(): void
-  /** True after a change was refused because the URL would pass the budget. */
+  /** True after a change was refused because the URL would pass the budget, and while the URL is still over it. */
   readonly overflow: Readonly<Ref<boolean>>
 }
 
@@ -120,6 +122,7 @@ export function useUrlState<F extends Fields>(schema: UrlSchema<F>, options: Use
   }
 
   function urlChanged(params: URLSearchParams) {
+    if (overflow.value) overflow.value = currentPath().length + serialize(params).length + currentHash().length + 1 > budget
     for (const key of keys) {
       const name = schema.nameOf(key)
       const now = rawOf(params, name)
@@ -137,13 +140,15 @@ export function useUrlState<F extends Fields>(schema: UrlSchema<F>, options: Use
     const query = serialize(params)
     if (query === serialize(before)) return undefined
     const hash = currentHash()
-    const length = currentPath().length + query.length + hash.length + 1
-    if (length > budget) {
+    const base = currentPath().length + hash.length + 1
+    const length = base + query.length
+    // A write that does not lengthen an over-budget URL is how the person gets back under it.
+    if (length > budget && length > base + serialize(before).length) {
       overflow.value = true
       options.onOverflow?.(length)
       return undefined
     }
-    overflow.value = false
+    overflow.value = length > budget
     if (router) {
       for (const key of Object.keys(patch)) {
         const name = schema.nameOf(key as keyof F & string)
@@ -247,5 +252,5 @@ export function useUrlState<F extends Fields>(schema: UrlSchema<F>, options: Use
     })
   }
 
-  return { schema, state, set, model, reset, flush, overflow }
+  return { schema, state, committed: fromUrl, set, model, reset, flush, overflow }
 }

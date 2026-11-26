@@ -75,13 +75,35 @@ binding.follow(map)                         // Back and pasted links move the ma
 
 <MapView ref="map" :layers="layers" :center="binding.initial.center" :zoom="binding.initial.zoom"
   :fit="!binding.initial.center" v-model:visible="binding.visible.value"
-  v-model:selected="binding.selected.value" @state="binding.onState" @ready="binding.onReady" />
+  v-model:selected="binding.selected.value" @state="binding.onState" @ready="binding.onReady" @error="binding.onError" />
 ```
 
-On a URL with no `map` nothing is written until the person moves the map: `@ready` takes the view the map starts at as the baseline, and with `fit: true` (the map frames its data after it loads) the first view it reports is. `center` and `zoom` are read by the map only at start, so they come from `binding.initial`. Selection goes
+On a URL with no `map` nothing is written until the person moves the map: `@ready` takes the view the map starts at as the baseline, and with `fit: true` (the map frames its data after it loads) the first view it reports is. Every later `state` event for that view (the map emits one for a selection or a layer switch too) writes nothing. `center` and `zoom` are read by the map only at start, so they come from `binding.initial`. Selection goes
 through `v-model:selected`, not the `state` event: a place of a tile layer exists only once it has been
 drawn, and a `state` event before that would erase `sel`. The `Components/Maps/MapView URL state` story is
 the working example.
+
+`binding.follow(map)` flies the map to the `map` of the URL after Back, Forward or a pasted link. It follows the
+URL itself (`url.committed`), not a change still waiting for its write, so a pan whose write was refused over
+the budget is not flown back. The flight starts after the render, so it wins over the map's own ease to a
+selection that arrives with the link. While it flies (until the map reports the target, or 1.5 s) the views the
+map reports on the way are not written, so a navigation costs no write of its own; if the target is not
+reached, the last view the map reported in the meantime (the person took hold of it) is written when the
+window ends. When the URL loses its `map` on Back, or Back leaves a `sel` that the map did not set itself and
+the link has no `map`, the map flies back to the baseline view; if the page was opened with a `map` there is
+no baseline (the map's own start was never seen), so the map stays where it is and that view becomes the
+baseline, and a move still running (the ease to a selection made a moment before) is written when it ends.
+What the binding wrote itself is not taken for a navigation when it lands, also under a router guard that
+waits and after the map reported newer views.
+
+`mapUrlState` takes a `useUrlState` result. A source of your own (a test double) needs `state`, `set` and
+`committed`; `committed` is required since `follow` reads it.
+
+`sel` is cleared by the map itself when it cannot find the record (`error` with code `selection-not-found`, for a
+link that is stale). `binding.onError` makes that one clear a `replace`, written after the debounce: the
+stale `sel` is dropped from the entry that holds it. A push would add an entry without `sel` that Back leaves
+for the link with `sel`, which clears itself again. This is the one write the person did not make; ADR 0002's
+"not rewritten on load" holds for every other invalid value.
 
 **4. A webcomponent** emits its state as events and writes to the URL only when the host sets a prefix, for a
 host **without a router**:
@@ -149,7 +171,10 @@ Also exported: `serialize(params)` (leaves `, / :` readable and encodes parenthe
   secrets. A dialog that shows a record may be `panel=`; a dialog that asks never is.
 - A name is chosen once and listed below; a change of name or form changes the registry and every view
   that uses it, in one change. Nothing is kept for old links.
-- Over 8 KB nothing is written: show `url.overflow` as a message with the remedy.
+- Over 8 KB nothing is written, unless the write does not lengthen the URL (it is how a person gets back
+  under the budget): show `url.overflow` as a message with the remedy. `overflow` stays true while the URL is
+  over the budget, also after a shortening write or a navigation that leaves it over, and goes false when
+  the link fits.
 
 ## Registry of names
 
@@ -173,6 +198,7 @@ A name has one meaning everywhere. "App" lists where it is used today or is mean
 |---|---|---|
 | `q` | text | search text |
 | `category`, `standard`, `nature`, `lifecycle`, `license` | repeated, catalog enumerations | facets of the catalog search; the values are the catalog's enums |
+| `nature` (dataset page) | one catalog `nature` value | the data-type chip of the distributions table on a dataset's page; the same meaning as one value of the repeated search facet, so one name |
 | `closed`, `geospatial` | `true` / `false`, absent when not chosen | the catalog's tri-state filters |
 | `from`, `to` | ISO 8601 date, reduced precision allowed (`2020`) | time range, and nothing else; a return target, if one is ever needed, is `next` |
 | `sort` | `relevance`, `modified`, `title`; a list may add its own values | sort order |

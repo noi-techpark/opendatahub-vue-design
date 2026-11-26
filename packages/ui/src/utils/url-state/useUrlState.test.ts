@@ -172,6 +172,34 @@ describe('on the page’s own URL', () => {
     expect(window.location.search).toContain('q=short')
   })
 
+  it('writes a change that does not lengthen a URL that is already over the budget, and refuses one that does', () => {
+    go(`/data?q=${'x'.repeat(100)}&page=3`)
+    const url = use({ budget: 40 })
+    url.set({ q: 'x'.repeat(120) }, { history: 'push' })
+    expect(url.overflow.value).toBe(true)
+    expect(window.location.search).toBe(`?q=${'x'.repeat(100)}&page=3`)
+    url.set({ q: 'x'.repeat(60) }, { history: 'push' })
+    expect(url.overflow.value).toBe(true)
+    expect(window.location.search).toBe(`?q=${'x'.repeat(60)}&page=3`)
+    url.set({ q: 'x'.repeat(60), page: 4 }, { history: 'push' })
+    expect(window.location.search).toBe(`?q=${'x'.repeat(60)}&page=4`)
+    url.set({ q: 'x'.repeat(61) }, { history: 'push' })
+    expect(url.overflow.value).toBe(true)
+    expect(window.location.search).toBe(`?q=${'x'.repeat(60)}&page=4`)
+    url.set({ q: 'short' }, { history: 'push' })
+    expect(url.overflow.value).toBe(false)
+  })
+
+  it('keeps saying overflow until the link fits, also when it fits by navigation', () => {
+    go(`/data?q=${'x'.repeat(100)}`)
+    const url = use({ budget: 40 })
+    url.set({ q: 'x'.repeat(120) }, { history: 'push' })
+    expect(url.overflow.value).toBe(true)
+    go('/data?q=short')
+    window.dispatchEvent(new PopStateEvent('popstate'))
+    expect(url.overflow.value).toBe(false)
+  })
+
   describe('with a prefix', () => {
     it('shares the host’s URL: its own parameters only, the host’s untouched', () => {
       go('/host?page=7&m1.page=2')

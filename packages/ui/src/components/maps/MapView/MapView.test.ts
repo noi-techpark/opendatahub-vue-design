@@ -451,6 +451,15 @@ describe('MapView', () => {
       expect(wrapper.find('aside').exists()).toBe(false)
     })
 
+    it('selects a restored tile place once the legacy tiles prop arrives', async () => {
+      const { wrapper, map } = await mountMap({ points: [], selected: 'x1' })
+      await wrapper.setProps({ tiles: { url: 'https://tiles.test/{z}/{x}/{y}.pbf', layers: ['pois'] } })
+      await flushPromises()
+      await paint(map, [{ source: 'mapview-tiles-0', layer: 'mapview-tiles-0|pois|pins', sourceLayer: 'pois', properties: { id: 'x1', data: 'Museum' }, geometry: { type: 'Point', coordinates: [11.2, 46.6] } }])
+      expect(wrapper.emitted('error')).toBeUndefined()
+      expect(wrapper.emitted('select')![0]![0]).toMatchObject({ feature: { id: 'x1' } })
+    })
+
     it('lists the members a tile cluster carries and says when they are only some', async () => {
       const { wrapper, map } = await mountMap({ points: [], tiles: { url: 'https://tiles.test/{z}/{x}/{y}.pbf', layers: ['pois'] } })
       await paint(map, [

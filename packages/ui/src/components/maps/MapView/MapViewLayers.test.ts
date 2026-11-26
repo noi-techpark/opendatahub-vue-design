@@ -734,6 +734,53 @@ describe('MapView with layers', () => {
       expect(wrapper.find('aside h3').text()).toBe('Castle')
     })
 
+    it('selects a restored tile feature once its layer is added later', async () => {
+      const { wrapper, map } = await mountMap({ layers: [layer('a')], selected: 't:x1' })
+      await wrapper.setProps({ layers: [layer('a'), tileLayer('t')] })
+      await flushPromises()
+      await paint(map, [tilePin('x1', { data: JSON.stringify({ title: 'Castle' }) })])
+      expect(wrapper.emitted('error')).toBeUndefined()
+      expect(wrapper.emitted('select')![0]![0]).toMatchObject({ feature: { id: 'x1', title: 'Castle' }, layer: { id: 't' } })
+      expect(wrapper.find('aside h3').text()).toBe('Castle')
+    })
+
+    it('selects a restored tile feature once its layer is switched on later', async () => {
+      const { wrapper, map } = await mountMap({ layers: [layer('a'), tileLayer('t')], visible: ['a'], selected: 't:x1' })
+      await wrapper.setProps({ visible: ['a', 't'] })
+      await flushPromises()
+      await paint(map, [tilePin('x1', { data: JSON.stringify({ title: 'Castle' }) })])
+      expect(wrapper.emitted('error')).toBeUndefined()
+      expect(wrapper.emitted('select')![0]![0]).toMatchObject({ feature: { id: 'x1', title: 'Castle' }, layer: { id: 't' } })
+      expect(wrapper.find('aside h3').text()).toBe('Castle')
+    })
+
+    it('does not take an idle that came before the tile layer for the map being done drawing it', async () => {
+      const { wrapper, map } = await mountMap({ layers: [layer('a')], selected: 't:x1' })
+      map.fire('idle')
+      await wrapper.setProps({ layers: [layer('a'), tileLayer('t')] })
+      await new Promise((resolve) => requestAnimationFrame(() => resolve(undefined)))
+      await flushPromises()
+      expect(wrapper.emitted('error')).toBeUndefined()
+      await paint(map, [tilePin('x1', { data: JSON.stringify({ title: 'Castle' }) })])
+      expect(wrapper.emitted('error')).toBeUndefined()
+      expect(wrapper.emitted('select')![0]![0]).toMatchObject({ feature: { id: 'x1' }, layer: { id: 't' } })
+    })
+
+    it('keeps waiting for a layer that was switched on and off again before it drew', async () => {
+      const { wrapper, map } = await mountMap({ layers: [layer('a'), tileLayer('t')], visible: ['a'], selected: 't:x1' })
+      await wrapper.setProps({ visible: ['a', 't'] })
+      await wrapper.setProps({ visible: ['a'] })
+      await flushPromises()
+      await paint(map, [])
+      expect(wrapper.emitted('error')).toBeUndefined()
+      expect(wrapper.emitted('update:selected')).toBeUndefined()
+      await wrapper.setProps({ visible: ['a', 't'] })
+      await flushPromises()
+      await paint(map, [tilePin('x1', { data: JSON.stringify({ title: 'Castle' }) })])
+      expect(wrapper.emitted('error')).toBeUndefined()
+      expect(wrapper.emitted('select')![0]![0]).toMatchObject({ feature: { id: 'x1' }, layer: { id: 't' } })
+    })
+
     it('moves the view without animation under reduced motion, and by at most a second otherwise', async () => {
       const { wrapper, map } = await mountMap({ layers: [layer('a')] })
       api(wrapper).fitTo([10, 45, 12, 47])

@@ -137,9 +137,9 @@ const unescapeItem = (item: string) => item.replace(/%2C/gi, ',').replace(/%25/g
  * how "every layer" differs from "no layer". The repeat style cannot write an empty list, so it takes
  * neither `optional` nor a default with items: a person could never empty it.
  */
-export function list<I>(item: Codec<I>, options: ListOptions<I> & { optional: true }): Codec<I[] | undefined>
-export function list<I>(item: Codec<I>, options?: ListOptions<I>): Codec<I[]>
-export function list<I>(item: Codec<I>, options: ListOptions<I> & { optional?: boolean } = {}): Codec<I[] | undefined> {
+export function list<I>(item: Codec<I | undefined>, options: ListOptions<I> & { optional: true }): Codec<I[] | undefined>
+export function list<I>(item: Codec<I | undefined>, options?: ListOptions<I>): Codec<I[]>
+export function list<I>(item: Codec<I | undefined>, options: ListOptions<I> & { optional?: boolean } = {}): Codec<I[] | undefined> {
   const { style = 'comma', max = 100 } = options
   if (style === 'repeat' && (options.optional || options.default?.length)) throw new Error("list: the repeat style cannot be optional or have a default with items, an empty list is not writable")
   const parseItems = (raws: string[]): I[] => {

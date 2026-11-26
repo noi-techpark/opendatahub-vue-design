@@ -239,6 +239,44 @@ describe('with the real vue-router', () => {
       expect(router.currentRoute.value.query).toEqual({ map: '12/46.5/11.35' })
     })
 
+    describe('under a guard that waits', () => {
+      const bound = (fit = false) =>
+        scoped(() => {
+          const url = useUrlState(defineUrlSchema({ ...mapUrlFields() }), { router: routerRef!, debounce: 10 })
+          const flyTo = vi.fn()
+          const binding = mapUrlState(url, { allLayers: () => ['a'], fit })
+          binding.follow({ value: { flyTo } as MapFlyTarget } as never)
+          return { binding, flyTo }
+        })
+      let routerRef: Router | undefined
+      const view = (zoom: number, center: [number, number]) => ({ center, zoom, bounds: [0, 0, 1, 1] as [number, number, number, number], selected: undefined, layers: ['a'] })
+
+      it('does not fly the map back when its own earlier write lands after a newer view was reported', async () => {
+        const { router } = await setup('/data?map=12/46.5/11.3', 60)
+        routerRef = router
+        const { binding, flyTo } = bound()
+        binding.onState(view(12, [11.4, 46.6]))
+        await sleep(55)
+        binding.onState(view(12, [11.5, 46.7]))
+        await sleep(300)
+        expect(router.currentRoute.value.query.map).toBe('12/46.7/11.5')
+        expect(flyTo).not.toHaveBeenCalled()
+      })
+
+      it('does not fly to the baseline when a selection and its clear land one after the other', async () => {
+        const { router } = await setup('/data', 60)
+        routerRef = router
+        const { binding, flyTo } = bound(true)
+        binding.onState(view(9, [11.2, 46.4]))
+        binding.selected.value = 'a:a1'
+        await sleep(10)
+        binding.selected.value = undefined
+        await sleep(300)
+        expect(router.currentRoute.value.query.sel).toBeUndefined()
+        expect(flyTo).not.toHaveBeenCalled()
+      })
+    })
+
     it('a view change by the list does not fly the map back', async () => {
       const { router } = await setup('/data?map=12/46.4983/11.3548')
       const mapSchema = defineUrlSchema({ ...mapUrlFields() })

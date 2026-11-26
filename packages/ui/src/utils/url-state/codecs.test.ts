@@ -2,7 +2,7 @@
 //
 // SPDX-License-Identifier: AGPL-3.0-or-later
 
-import { describe, expect, it } from 'vitest'
+import { describe, expect, expectTypeOf, it } from 'vitest'
 import { fieldKey, flag, int, isDefault, list, oneOf, text, triState } from './codecs'
 import type { Codec } from './codecs'
 import { bbox, coordinateDigits, mapView, parseSelectionKey, selection, selectionKey, shape } from './geo'
@@ -108,6 +108,13 @@ describe('list', () => {
     expect(written).toEqual(['a%2Cb,50%25'])
     expect(free.parse(written)).toEqual(['a,b', '50%'])
   })
+  it('is typed by what it keeps: invalid items are dropped, so none is undefined', () => {
+    const sorts = list(oneOf(['a', 'b'] as const))
+    expectTypeOf(sorts.parse(['a,x'])).toEqualTypeOf<Array<'a' | 'b'> | undefined>()
+    expectTypeOf(sorts.default).toEqualTypeOf<Array<'a' | 'b'>>()
+    expect(sorts.parse(['a,x,b'])).toEqual(['a', 'b'])
+  })
+
   describe('in the repeat style', () => {
     it('cannot be optional or default to items, because it could not be emptied', () => {
       expect(() => list(text(), { style: 'repeat', optional: true })).toThrow(/empty list/)

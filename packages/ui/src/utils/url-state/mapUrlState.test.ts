@@ -5,7 +5,7 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { effectScope, nextTick, ref } from 'vue'
 import type { EffectScope } from 'vue'
-import type { MapStateEvent } from '../maps/contract'
+import type { MapErrorEvent, MapStateEvent } from '../maps/contract'
 import { oneOf } from './codecs'
 import { mapUrlFields } from './mapFields'
 import { mapUrlState } from './mapUrlState'
@@ -19,11 +19,11 @@ const ids = ['acc', 'park', 'bike']
 let scope: EffectScope | undefined
 const go = (url: string) => window.history.replaceState(null, '', url)
 
-function setup(url: string, allLayers: (() => readonly string[]) | undefined = () => ids, fit = false) {
+function setup(url: string, allLayers: (() => readonly string[]) | undefined = () => ids, fit = false, budget?: number) {
   go(url)
   scope = effectScope()
   return scope.run(() => {
-    const state = useUrlState(schema, { debounce: 50 })
+    const state = useUrlState(schema, { debounce: 50, budget })
     return { state, map: mapUrlState(state, { allLayers, fit }) }
   })!
 }
@@ -113,6 +113,18 @@ describe('mapUrlState', () => {
       expect(window.location.search).toBe('?map=12/46.6/11.5')
     })
 
+    it('with fit, keeps the first reported view as the baseline: later events for it, a selection among them, write nothing', () => {
+      const { map } = setup('/v', () => ids, true)
+      map.onReady(instance(0, 0, 1))
+      map.onState(event({ center: [11.2, 46.4], zoom: 9 }))
+      map.selected.value = 'park:p-1'
+      map.onState(event({ center: [11.2, 46.4], zoom: 9, selected: 'park:p-1' }))
+      map.visible.value = ['park']
+      map.onState(event({ center: [11.2, 46.4], zoom: 9, layers: ['park'] }))
+      vi.advanceTimersByTime(500)
+      expect(window.location.search).toBe('?layers=park&sel=park:p-1')
+    })
+
     it('does not exist when the URL already has a view', () => {
       const { map } = setup('/v?map=12/46.5/11.3')
       map.onReady(instance(0, 0, 1))
@@ -140,6 +152,46 @@ describe('mapUrlState', () => {
     map.selected.value = undefined
     expect(window.location.search).toBe('')
     push.mockRestore()
+  })
+
+  describe('a selection the map did not find', () => {
+    const notFound = (message: string): MapErrorEvent => ({ code: 'selection-not-found', message })
+
+    it('is dropped by replacing the entry, not by pushing one Back would land on again', () => {
+      const push = vi.spyOn(window.history, 'pushState')
+      const replace = vi.spyOn(window.history, 'replaceState')
+      const { map } = setup('/v?sel=park:ghost')
+      replace.mockClear()
+      map.onError(notFound('park:ghost'))
+      map.selected.value = undefined
+      expect(window.location.search).toBe('?sel=park:ghost')
+      vi.advanceTimersByTime(50)
+      expect(window.location.search).toBe('')
+      expect(push).not.toHaveBeenCalled()
+      expect(replace).toHaveBeenCalledOnce()
+      push.mockRestore()
+      replace.mockRestore()
+    })
+
+    it('does not turn a later clear by the person into a replace', () => {
+      const push = vi.spyOn(window.history, 'pushState')
+      const { map } = setup('/v?sel=park:ghost')
+      map.onError(notFound('park:ghost'))
+      map.selected.value = 'park:p-1'
+      map.selected.value = undefined
+      expect(push).toHaveBeenCalledTimes(2)
+      push.mockRestore()
+    })
+
+    it('ignores errors of another kind or about another selection', () => {
+      const push = vi.spyOn(window.history, 'pushState')
+      const { map } = setup('/v?sel=park:p-1')
+      map.onError({ code: 'layer-failed', message: 'park:p-1' })
+      map.onError(notFound('park:other'))
+      map.selected.value = undefined
+      expect(push).toHaveBeenCalledOnce()
+      push.mockRestore()
+    })
   })
 
   it('writes the layers that are on, and nothing when every layer is on', () => {
@@ -172,7 +224,7 @@ describe('mapUrlState', () => {
       const { map, state } = setup('/v?map=12/46.4983/11.3548')
       const { flyTo, ref: handle } = target()
       map.follow(handle)
-      state.set({ map: { zoom: 9, center: [11.1, 46.6] } })
+      state.set({ map: { zoom: 9, center: [11.1, 46.6] } }, { history: 'push' })
       await nextTick()
       expect(flyTo).toHaveBeenCalledWith({ center: [11.1, 46.6], zoom: 9 })
     })
@@ -186,6 +238,178 @@ describe('mapUrlState', () => {
       vi.advanceTimersByTime(100)
       await nextTick()
       expect(flyTo).not.toHaveBeenCalled()
+    })
+
+    it('does not write the view the map reports while it flies to the one of the link', async () => {
+      const { map, state } = setup('/v?map=12/46.4983/11.3548')
+      const { flyTo, ref: handle } = target()
+      map.follow(handle)
+      map.onState(event())
+      go('/v?map=7/46.7/11.9')
+      window.dispatchEvent(new PopStateEvent('popstate'))
+      await nextTick()
+      expect(flyTo).toHaveBeenCalledOnce()
+      const replace = vi.spyOn(window.history, 'replaceState')
+      map.onState(event())
+      vi.advanceTimersByTime(500)
+      expect(replace).not.toHaveBeenCalled()
+      map.onState(event({ center: [11.9, 46.7], zoom: 7 }))
+      vi.advanceTimersByTime(500)
+      expect(replace).not.toHaveBeenCalled()
+      expect(window.location.search).toBe('?map=7/46.7/11.9')
+      expect(state.state.value.map?.zoom).toBe(7)
+      replace.mockRestore()
+    })
+
+    it('writes the map\'s views again once the flight window passed without reaching the target', async () => {
+      const { map } = setup('/v?map=12/46.4983/11.3548')
+      const { ref: handle } = target()
+      map.follow(handle)
+      go('/v?map=7/46.7/11.9')
+      window.dispatchEvent(new PopStateEvent('popstate'))
+      await nextTick()
+      vi.advanceTimersByTime(1500)
+      map.onState(event({ center: [11.5, 46.6], zoom: 8 }))
+      vi.advanceTimersByTime(50)
+      expect(window.location.search).toBe('?map=8/46.6/11.5')
+    })
+
+    it('writes the view the person made during a flight that never reached its target, once the window ends', async () => {
+      const { map } = setup('/v?map=12/46.4983/11.3548')
+      const { ref: handle } = target()
+      map.follow(handle)
+      go('/v?map=7/46.7/11.9')
+      window.dispatchEvent(new PopStateEvent('popstate'))
+      await nextTick()
+      vi.advanceTimersByTime(300)
+      map.onState(event({ center: [11.6, 46.65], zoom: 9 }))
+      vi.advanceTimersByTime(300)
+      expect(window.location.search).toBe('?map=7/46.7/11.9')
+      vi.advanceTimersByTime(1500)
+      expect(window.location.search).toBe('?map=9/46.65/11.6')
+    })
+
+    it('writes nothing of a view dropped during a flight that reached its target', async () => {
+      const { map } = setup('/v?map=12/46.4983/11.3548')
+      const { ref: handle } = target()
+      map.follow(handle)
+      go('/v?map=7/46.7/11.9')
+      window.dispatchEvent(new PopStateEvent('popstate'))
+      await nextTick()
+      map.onState(event())
+      map.onState(event({ center: [11.9, 46.7], zoom: 7 }))
+      vi.advanceTimersByTime(3000)
+      expect(window.location.search).toBe('?map=7/46.7/11.9')
+    })
+
+    describe('a pan whose write is refused over the budget', () => {
+      it('does not fly the map back to the baseline of a bare URL', async () => {
+        const { map, state } = setup(`/v?other=${'x'.repeat(40)}`, () => ids, true, 60)
+        const { flyTo, ref: handle } = target()
+        map.follow(handle)
+        map.onState(event({ center: [11.2, 46.4], zoom: 9 }))
+        map.onState(event({ center: [11.5, 46.6], zoom: 12 }))
+        vi.advanceTimersByTime(500)
+        await nextTick()
+        expect(state.overflow.value).toBe(true)
+        expect(window.location.search).toBe(`?other=${'x'.repeat(40)}`)
+        expect(flyTo).not.toHaveBeenCalled()
+      })
+
+      it('does not fly the map back to the view the URL has', async () => {
+        const { map, state } = setup('/v?map=9/46.4/11.2', () => ids, false, 24)
+        const { flyTo, ref: handle } = target()
+        map.follow(handle)
+        map.onState(event({ center: [11.2, 46.4], zoom: 9 }))
+        map.onState(event({ center: [11.123456, 46.123456], zoom: 14 }))
+        vi.advanceTimersByTime(500)
+        await nextTick()
+        expect(state.overflow.value).toBe(true)
+        expect(window.location.search).toBe('?map=9/46.4/11.2')
+        expect(flyTo).not.toHaveBeenCalled()
+      })
+    })
+
+    it('remembers only its last 16 writes as its own', async () => {
+      const filler = `?other=${'x'.repeat(40)}`
+      const { map } = setup(`/v${filler}`, () => ids, true, 55)
+      const { flyTo, ref: handle } = target()
+      map.follow(handle)
+      map.onState(event({ center: [11, 46.4], zoom: 9 }))
+      for (let i = 1; i <= 20; i++) map.onState(event({ center: [11 + i / 10, 46.4], zoom: 9 }))
+      vi.advanceTimersByTime(500)
+      expect(window.location.search).toBe(filler)
+      go(`/v${filler}&map=9/46.4/11.1`)
+      window.dispatchEvent(new PopStateEvent('popstate'))
+      await nextTick()
+      expect(flyTo).toHaveBeenCalledWith({ center: [11.1, 46.4], zoom: 9 })
+    })
+
+    it('flies back to the baseline when Back leaves a selection made a moment before, whose ease is still running', async () => {
+      const { map } = setup('/v', () => ids, true)
+      const { flyTo, ref: handle } = target()
+      map.follow(handle)
+      map.onState(event({ center: [11.2, 46.4], zoom: 9 }))
+      map.selected.value = 'park:p-1'
+      await nextTick()
+      expect(flyTo).not.toHaveBeenCalled()
+      go('/v')
+      window.dispatchEvent(new PopStateEvent('popstate'))
+      await nextTick()
+      expect(flyTo).toHaveBeenCalledWith({ center: [11.2, 46.4], zoom: 9 })
+      map.onState(event({ center: [11.4, 46.5], zoom: 9 }))
+      map.onState(event({ center: [11.2, 46.4], zoom: 9 }))
+      vi.advanceTimersByTime(3000)
+      expect(window.location.search).toBe('')
+    })
+
+    it('does not take a selection it made itself for a navigation, also when it comes back by Forward', async () => {
+      const { map } = setup('/v', () => ids, true)
+      const { flyTo, ref: handle } = target()
+      map.follow(handle)
+      map.onState(event({ center: [11.2, 46.4], zoom: 9 }))
+      map.selected.value = 'park:p-1'
+      await nextTick()
+      go('/v')
+      window.dispatchEvent(new PopStateEvent('popstate'))
+      await nextTick()
+      flyTo.mockClear()
+      go('/v?sel=park:p-1')
+      window.dispatchEvent(new PopStateEvent('popstate'))
+      await nextTick()
+      expect(flyTo).not.toHaveBeenCalled()
+    })
+
+    it('flies back to the baseline view when the link loses its map, and writes nothing for it', async () => {
+      const { map } = setup('/v', () => ids, true)
+      const { flyTo, ref: handle } = target()
+      map.follow(handle)
+      map.onState(event({ center: [11.2, 46.4], zoom: 9 }))
+      map.onState(event({ center: [11.5, 46.6], zoom: 12 }))
+      vi.advanceTimersByTime(50)
+      expect(window.location.search).toBe('?map=12/46.6/11.5')
+      await nextTick()
+      go('/v')
+      window.dispatchEvent(new PopStateEvent('popstate'))
+      await nextTick()
+      expect(flyTo).toHaveBeenCalledWith({ center: [11.2, 46.4], zoom: 9 })
+      map.onState(event({ center: [11.2, 46.4], zoom: 9 }))
+      vi.advanceTimersByTime(500)
+      expect(window.location.search).toBe('')
+    })
+
+    it('leaves the map where it is, and unwritten, when the link loses a map it was opened with', async () => {
+      const { map } = setup('/v?map=12/46.4983/11.3548')
+      const { flyTo, ref: handle } = target()
+      map.follow(handle)
+      map.onState(event())
+      go('/v')
+      window.dispatchEvent(new PopStateEvent('popstate'))
+      await nextTick()
+      expect(flyTo).not.toHaveBeenCalled()
+      map.onState(event())
+      vi.advanceTimersByTime(500)
+      expect(window.location.search).toBe('')
     })
 
     it('follows back and forward', async () => {

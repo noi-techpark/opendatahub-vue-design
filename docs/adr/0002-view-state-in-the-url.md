@@ -108,7 +108,9 @@ cheap; taking one away, or renaming it, changes the registry and every view that
 - **Invalid values are dropped silently**, parameter by parameter, and the view falls back to the field's
   default. A bad `page=abc` does not blank the page or show an error. Out-of-range values are invalid, not
   clamped (`page=0`, zoom 25), so a link never shows something other than what it says. The URL is not
-  rewritten on load; the next write that changes the view rewrites its parameters.
+  rewritten on load; the next write that changes the view rewrites its parameters. The one exception is a
+  `sel` the map cannot find: the map's own clear of it is written as a `replace`, so the stale value leaves
+  the entry that holds it and Back is not sent to a link that would clear it again.
 - **Unknown parameters are kept untouched**, where they stand: links from other tools (`utm_*`, a host
   page's parameters, Storybook's `id`) survive every write.
 - Writing is **deterministic and moves nothing it does not own**: the view's own parameters are rewritten in
@@ -177,7 +179,8 @@ cheap; taking one away, or renaming it, changes the registry and every view that
   rest: written without the spaces that only make WKT readable, a shape takes at most about 5 KB.
   `serialize()` keeps `, / :` unescaped, which RFC 3986 allows in a query, and encodes parentheses, so an
   auto-linker in running text cannot cut a link at its last `)`.
-- **Above the budget the write is refused**: the current URL stays, the module reports `overflow`
+- **Above the budget the write is refused**, unless it does not make the URL longer than it is (removing a
+  filter must work, or the remedy below could not be followed): the current URL stays, the module reports `overflow`
   (and calls `onOverflow`), and the view tells the person in words ("This view is too detailed to share as
   a link") with the remedy it has. A shape is simplified first, as the shape module does (rounded to five
   decimals, then Douglas-Peucker); a shape that cannot be made to fit is not written and the editor has

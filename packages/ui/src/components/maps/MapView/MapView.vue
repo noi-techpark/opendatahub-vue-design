@@ -874,6 +874,15 @@ function emitSelect() {
 const tileLayerIds = computed(() => new Set(tileSpecs.value.flatMap((tile) => [tile.layerId, ...(tile.keys ?? []).map((key) => key.id)])))
 const layerIdOfKey = (key: string) => [...compiled.value.specs.keys()].filter((id) => key.startsWith(`${id}:`)).sort((a, b) => b.length - a.length)[0]
 let waitingKey: string | undefined
+const isTileKey = (key: string) => tileLayerIds.value.has(layerIdOfKey(key) ?? '') || (!layered.value && tileSpecs.value.length > 0)
+
+function armAwaiting(id: string) {
+  awaiting = id
+  waitingKey = undefined
+  // An `idle` from before the tiles of this selection were there must not count as the map being done drawing them.
+  pendingIdle = false
+  schedule()
+}
 
 /** What follows a selection once its feature is known: the event, the announcement and the move. */
 function selectionFound(id: string, initial: boolean) {
@@ -924,11 +933,8 @@ watch(selected, (id, previous) => {
   const initial = !scene && previous === undefined
   if (!byId.value.has(id) && pickedKey.value !== id) {
     // A tile feature is looked for in what is drawn and given up on when the map is idle; one of a `features` or `live` layer is waited for until the page passes it.
-    const layerId = layerIdOfKey(id)
-    if (tileLayerIds.value.has(layerId ?? '') || (!layered.value && tileSpecs.value.length)) {
-      awaiting = id
-      schedule()
-    } else waitingKey = id
+    if (isTileKey(id)) armAwaiting(id)
+    else waitingKey = id
     return
   }
   selectionFound(id, initial)
@@ -940,6 +946,18 @@ watch(byId, () => {
   const id = waitingKey
   waitingKey = undefined
   selectionFound(id, false)
+})
+
+// A tile layer added or switched on after the selection was restored is searched for it; one removed or switched off again before it drew is waited for as before.
+watch(tileLayerIds, () => {
+  const key = waitingKey ?? awaiting
+  if (key === undefined || selected.value !== key) return
+  if (isTileKey(key)) {
+    if (waitingKey !== undefined) armAwaiting(key)
+  } else if (awaiting !== undefined) {
+    waitingKey = awaiting
+    awaiting = undefined
+  }
 })
 
 watch(visible, () => emitState())
