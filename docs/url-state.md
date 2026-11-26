@@ -34,7 +34,7 @@ other; a change by anyone else to a parameter cancels only what waits for that p
 the resource and the tab; the schema holds the rest.
 
 ```ts
-// datasets/search.url.ts: URL schema of /datasets
+// datasets/search.url.ts: URL schema of the search at /
 export const searchUrl = defineUrlSchema({
   q: text(),                                                    // search text, replaces while typing
   category: list(oneOf(categories), { style: 'repeat' }),      // category=a&category=b
@@ -129,7 +129,7 @@ it('drops what is invalid and omits defaults', () => {
 })
 ```
 
-End to end: open `/datasets?q=park&page=2` and see the state; change a filter and see the URL; reload and
+End to end: open `/?q=park&page=2` and see the state; change a filter and see the URL; reload and
 see the same view; open the link signed out and, after signing in, land on it.
 
 ## Codecs
@@ -253,6 +253,6 @@ no-access in place, at its own URL; there is no `/no-access` route and no parame
 |---|---|
 | Console dashboard `/`, per map widget | `<widget id>.layers`, `.map`, `.sel`, `.q` (the rail's search) |
 | `odh-map-view` with `url-prefix` | `<prefix>layers`, `map`, `sel`, `q` |
-| search element with `url-prefix` | `<prefix>q`, `category` |
+| search element with `url-prefix` | `<prefix>q` |
 
 The console's other pages hold no state beyond the path; tokens and their forms are never in the URL.
