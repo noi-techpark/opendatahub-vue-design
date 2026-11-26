@@ -293,7 +293,7 @@ const emit = defineEmits<{
   error: [event: MapErrorEvent]
 }>()
 
-/** `id` of the selected place, or undefined; with `layers` it is `<layerId>:<recordId>`. Choosing a pin, a shape or a list entry sets it; choosing the same one again, Escape and the close button clear it. Places of tile layers can be selected from outside only once they have been in view; if they never come, `error` is raised. */
+/** `id` of the selected place, or undefined; with `layers` it is `<layerId>:<recordId>`. Choosing a pin, a shape or a list entry sets it; choosing the same one again, Escape and the close button clear it. Places of tile layers can be selected from outside only once they have been in view; if they never come, `error` is raised. A place of a `features` or `live` layer is waited for until the layer holds features; if they come without it, `error` is raised and the selection cleared. */
 const selected = defineModel<string | undefined>('selected')
 
 /** Ids of the layers that are on, with `layers`; left undefined, every layer is on. The ids of children count: a tile layer's children are the keys it draws. */
@@ -876,6 +876,18 @@ const layerIdOfKey = (key: string) => [...compiled.value.specs.keys()].filter((i
 let waitingKey: string | undefined
 const isTileKey = (key: string) => tileLayerIds.value.has(layerIdOfKey(key) ?? '') || (!layered.value && tileSpecs.value.length > 0)
 
+/** A `features` or `live` layer that already holds features but not this place: the page has passed its data, so the place is not there. */
+const absentFromLoadedLayer = (key: string) => {
+  const layerId = layered.value && !isTileKey(key) ? layerIdOfKey(key) : undefined
+  return layerId !== undefined && [...byId.value.values()].some((feature) => feature.layerId === layerId)
+}
+
+function selectionNotFound(id: string) {
+  waitingKey = undefined
+  emit('error', { code: 'selection-not-found', message: id })
+  selected.value = undefined
+}
+
 function armAwaiting(id: string) {
   awaiting = id
   waitingKey = undefined
@@ -934,18 +946,21 @@ watch(selected, (id, previous) => {
   if (!byId.value.has(id) && pickedKey.value !== id) {
     // A tile feature is looked for in what is drawn and given up on when the map is idle; one of a `features` or `live` layer is waited for until the page passes it.
     if (isTileKey(id)) armAwaiting(id)
+    else if (absentFromLoadedLayer(id)) selectionNotFound(id)
     else waitingKey = id
     return
   }
   selectionFound(id, initial)
 }, { immediate: true })
 
-// A selection made before its feature arrived is completed when the layer's features are replaced.
+// A selection made before its feature arrived is completed when the layer's features are replaced, or given up on when they arrive without it.
 watch(byId, () => {
-  if (waitingKey === undefined || selected.value !== waitingKey || !byId.value.has(waitingKey)) return
+  if (waitingKey === undefined || selected.value !== waitingKey) return
   const id = waitingKey
-  waitingKey = undefined
-  selectionFound(id, false)
+  if (byId.value.has(id)) {
+    waitingKey = undefined
+    selectionFound(id, false)
+  } else if (absentFromLoadedLayer(id)) selectionNotFound(id)
 })
 
 // A tile layer added or switched on after the selection was restored is searched for it; one removed or switched off again before it drew is waited for as before.

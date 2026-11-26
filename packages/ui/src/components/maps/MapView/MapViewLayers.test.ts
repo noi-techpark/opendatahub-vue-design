@@ -128,6 +128,23 @@ describe('MapView with layers', () => {
       expect(wrapper.emitted('clear')![0]![0]).toMatchObject({ previous: { id: 'b1' } })
     })
 
+    it('waits for a place selected before its layer has features, and gives it up when they arrive without it', async () => {
+      const live = (ids: string[]): MapLayerSpec => ({ id: 'v', title: 'V', source: { type: 'live', features: ids.map((id, i) => place(id, 11 + i * 0.01, 46.5)) } })
+      const { wrapper } = await mountMap({ layers: [live([])], selected: 'v:bus-9' })
+      expect(wrapper.emitted('error')).toBeUndefined()
+      await wrapper.setProps({ layers: [live(['bus-1', 'bus-2'])] })
+      expect(wrapper.emitted('error')![0]![0]).toEqual({ code: 'selection-not-found', message: 'v:bus-9' })
+      expect(wrapper.emitted('update:selected')!.at(-1)).toEqual([undefined])
+      expect(wrapper.emitted('select')).toBeUndefined()
+    })
+
+    it('gives up at once a place selected from outside that a loaded layer does not hold', async () => {
+      const { wrapper } = await mountMap({ layers: [layer('a')] })
+      await wrapper.setProps({ selected: 'a:gone' })
+      expect(wrapper.emitted('error')![0]![0]).toEqual({ code: 'selection-not-found', message: 'a:gone' })
+      expect(wrapper.emitted('update:selected')!.at(-1)).toEqual([undefined])
+    })
+
     it('says "api" when the selection is set from outside', async () => {
       const { wrapper } = await mountMap({ layers: [layer('a')] })
       await wrapper.setProps({ selected: 'a:a0' })
