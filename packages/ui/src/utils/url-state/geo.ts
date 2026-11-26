@@ -2,18 +2,18 @@
 //
 // SPDX-License-Identifier: AGPL-3.0-or-later
 
-// Codecs for places: an area, a bounding box, a map view and a selected record (docs/adr/0002).
+// Codecs for places: an area, a bounding box, a map view, its layer list and a selected record (docs/adr/0002).
 
 import { parseShape, simplifyShape, validateShape } from '../maps/shape'
 import type { Shape } from '../maps/shape'
 import type { Bbox, Position } from '../maps/types'
-import { decimal, toNumber } from './codecs'
+import { decimal, list, text, toNumber } from './codecs'
 import type { Codec, HistoryMode } from './codecs'
 
 const lngOk = (value: number) => value >= -180 && value <= 180
 const latOk = (value: number) => value >= -90 && value <= 90
 
-/** West, south, east and north, `w,s,e,n`, as the catalog's `bbox` parameter takes them. */
+/** West, south, east and north, `w,s,e,n`. */
 export function bbox(options: { history?: HistoryMode } = {}): Codec<Bbox | undefined> {
   return {
     default: undefined,
@@ -36,8 +36,7 @@ export interface ShapeOptions {
 }
 
 /**
- * An area as WKT, the form and the name of the catalog's `shape` search parameter, held to the limits of
- * catalog ADR 0033. A shape over the limits is invalid on read; on write it is rounded and simplified,
+ * An area as a WKT POLYGON or MULTIPOLYGON, held to the shape module's limits. A shape over the limits is invalid on read; on write it is rounded and simplified,
  * and one that cannot be made to fit is not written (the editor has refused it already).
  */
 export function shape(options: ShapeOptions = {}): Codec<Shape | undefined> {
@@ -53,6 +52,14 @@ export function shape(options: ShapeOptions = {}): Codec<Shape | undefined> {
       return wkt ? [compact(wkt)] : []
     },
   }
+}
+
+/**
+ * The ids of the layers switched on, a comma-separated list; absent means all are on. An id holds no
+ * whitespace or comma.
+ */
+export function layerIds(options: { history?: HistoryMode } = {}): Codec<string[] | undefined> {
+  return list(text({ pattern: /^[^\s,]+$/, maxLength: 120 }), { optional: true, history: options.history ?? 'replace' })
 }
 
 export interface MapViewport {
@@ -115,7 +122,7 @@ export function selection(options: { history?: HistoryMode } = {}): Codec<Select
     format(value) {
       if (!value?.id) return []
       if (value.layer.includes(':')) {
-        if (development) throw new Error(`selection: the layer id "${value.layer}" holds a colon, which ends a layer in sel=<layer>:<id>`)
+        if (development) throw new Error(`selection: the layer id "${value.layer}" holds a colon, which ends the layer in <layer>:<id>`)
         return []
       }
       return [selectionKey(value)]

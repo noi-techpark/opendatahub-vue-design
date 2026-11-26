@@ -6,10 +6,9 @@
 // (docs/adr/0002), with no Vue and no maplibre-gl import. `@odh/design-system/url-state/vue` holds the
 // composable and the map binding.
 
-export { bbox, coordinateDigits, mapView, parseSelectionKey, selection, selectionKey, shape } from './utils/url-state/geo'
+export { bbox, coordinateDigits, layerIds, mapView, parseSelectionKey, selection, selectionKey, shape } from './utils/url-state/geo'
 export type { MapViewport, Selection, ShapeOptions } from './utils/url-state/geo'
 export { fieldKey, flag, int, isDefault, list, oneOf, text, triState } from './utils/url-state/codecs'
 export type { Codec, CodecOptions, HistoryMode, IntOptions, ListOptions, TextOptions } from './utils/url-state/codecs'
 export { defineUrlSchema, isQueryOnlyChange, serialize, toParams, toQueryRecord, urlBudget, urlQuery } from './utils/url-state/schema'
 export type { Fields, ParamsInput, QueryRecord, UrlDiff, UrlSchema, UrlStateOf } from './utils/url-state/schema'
-export { mapUrlFields } from './utils/url-state/mapFields'

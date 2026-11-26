@@ -9,16 +9,16 @@ import { defineComponent, h, ref } from 'vue'
 import type { MapFeatureInput, MapLayerSpec } from '../../../utils/maps/contract'
 import { fakes } from '../../../utils/maps/maplibre.fake'
 import type { FakeMap } from '../../../utils/maps/maplibre.fake'
-import { mapUrlFields } from '../../../utils/url-state/mapFields'
 import { mapUrlState } from '../../../utils/url-state/mapUrlState'
 import type { MapFlyTarget } from '../../../utils/url-state/mapUrlState'
+import { mapFields, mapNames } from '../../../utils/url-state/mapUrlState.fixture'
 import { defineUrlSchema } from '../../../utils/url-state/schema'
 import { useUrlState } from '../../../utils/url-state/useUrlState'
 import MapView from './MapView.vue'
 
 vi.mock('maplibre-gl', async () => await import('../../../utils/maps/maplibre.fake'))
 
-const schema = defineUrlSchema({ ...mapUrlFields() })
+const schema = defineUrlSchema({ ...mapFields })
 const go = (url: string) => window.history.replaceState(null, '', url)
 
 const points: MapFeatureInput[] = [0, 1].map((i) => ({ id: `a${i}`, title: `Place a${i}`, geometry: { type: 'Point', coordinates: [11 + i * 0.01, 46.5] }, properties: { id: `a${i}` } }))
@@ -35,7 +35,7 @@ describe('MapView bound to the URL', () => {
     const Host = defineComponent({
       setup() {
         const url = useUrlState(schema, { debounce: 50 })
-        const binding = mapUrlState(url, { allLayers: () => ['a'] })
+        const binding = mapUrlState(url, { fields: mapNames, allLayers: () => ['a'] })
         const map = ref<MapFlyTarget | null>(null)
         binding.follow(map)
         return () =>

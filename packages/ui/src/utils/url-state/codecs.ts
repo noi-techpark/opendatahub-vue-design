@@ -133,7 +133,7 @@ const unescapeItem = (item: string) => item.replace(/%2C/gi, ',').replace(/%25/g
 
 /**
  * Several values of one codec, without repeats. Invalid items are dropped and the rest kept. In the
- * comma style `optional` tells "not set" (parameter absent) from an empty list (`layers=`), which is
+ * comma style `optional` tells "not set" (parameter absent) from an empty list (`name=`), which is
  * how "every layer" differs from "no layer". The repeat style cannot write an empty list, so it takes
  * neither `optional` nor a default with items: a person could never empty it.
  */

@@ -5,7 +5,7 @@
 import { describe, expect, it } from 'vitest'
 import { flag, int, list, oneOf, text, triState } from './codecs'
 import { mapView, selection, shape } from './geo'
-import { mapUrlFields } from './mapFields'
+import { mapFields } from './mapUrlState.fixture'
 import { defineUrlSchema, isQueryOnlyChange, serialize, toParams, toQueryRecord, urlBudget, urlQuery } from './schema'
 
 const search = defineUrlSchema({
@@ -137,7 +137,7 @@ describe('prefix', () => {
 })
 
 describe('map fields', () => {
-  const view = defineUrlSchema({ ...mapUrlFields(), tab: oneOf(['a', 'b'], { default: 'a' }) })
+  const view = defineUrlSchema({ ...mapFields, tab: oneOf(['a', 'b'], { default: 'a' }) })
 
   it('read layers, map and sel from one link', () => {
     const state = view.read('layers=acc,park&map=12/46.5/11.35&sel=acc:acc-7&tab=b')

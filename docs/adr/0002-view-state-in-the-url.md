@@ -1,6 +1,6 @@
 # 0002. View state lives in the URL: path, query and fragment, one module, one registry
 
-- Status: accepted
+- Status: accepted, amended by 0004
 - Date: 2026-11-25
 - Builds on: [0001](0001-map-component.md) (the map never reads or writes the URL, MAP-706)
 - Implementation: `@odh/design-system/url-state` and `@odh/design-system/url-state/vue`; how-to and the registry of parameter names in [`docs/url-state.md`](../url-state.md)

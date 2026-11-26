@@ -1,10 +1,12 @@
 # URL state
 
 How a view keeps its state in the URL so a link opens the same view. The decision and its reasons are
-[ADR 0002](adr/0002-view-state-in-the-url.md); this page is the how-to and the registry of names.
+[ADR 0002](adr/0002-view-state-in-the-url.md); this page is the how-to and the registry of names. The library holds codecs and the binding, never a parameter
+name: the names below are documentation, and each app defines them once in its own code
+([ADR 0004](adr/0004-parameter-names-belong-to-the-apps.md)).
 
 ```ts
-import { defineUrlSchema, int, list, mapUrlFields, oneOf, serialize, text } from '@odh/design-system/url-state'
+import { defineUrlSchema, int, layerIds, list, mapView, oneOf, selection, serialize, text } from '@odh/design-system/url-state'
 import { mapUrlState, useUrlState } from '@odh/design-system/url-state/vue'
 ```
 
@@ -40,7 +42,9 @@ export const searchUrl = defineUrlSchema({
   category: list(oneOf(categories), { style: 'repeat' }),      // category=a&category=b
   sort: oneOf(['relevance', 'modified', 'title'], { default: 'relevance' }),
   page: int({ min: 1, default: 1 }),                            // pushes
-  ...mapUrlFields(),                                            // layers, map, sel
+  layers: layerIds(),                                           // the names are the app's; the registry below lists these
+  map: mapView(),
+  sel: selection(),
 })
 ```
 
@@ -63,12 +67,15 @@ const page = url.model('page')                    // a ref for v-model
 The view renders from `url.state`, never from a copy; a change goes through `set`. Back, Forward and a pasted
 link change `url.state` and the view follows. Other parameters and the `#fragment` are kept.
 
-**3. A map.** `mapUrlFields()` is `layers`, `map` and `sel`; `mapUrlState` binds a `MapView` to them.
+**3. A map.** `layerIds()`, `mapView()` and `selection()` are the codecs of a map's three fields; `mapUrlState` binds a
+`MapView` to the fields of the schema that you name in `fields`, which is required (`layers`, `view`, `selection`: the
+keys of the layer list, the view and the selection in your schema). The library has no default names. Keep the three
+keys in one shared definition so every app of a platform writes the same URLs.
 
 ```vue
 <script setup lang="ts">
 const url = useUrlState(schema, { router })
-const binding = mapUrlState(url, { allLayers: () => layers.map((layer) => layer.id), fit: true })   // fit: the map frames its data
+const binding = mapUrlState(url, { fields: { layers: 'layers', view: 'map', selection: 'sel' }, allLayers: () => layers.map((layer) => layer.id), fit: true })   // fit: the map frames its data
 const map = ref<MapFlyTarget | null>(null)
 binding.follow(map)                         // Back and pasted links move the map
 </script>
@@ -78,31 +85,31 @@ binding.follow(map)                         // Back and pasted links move the ma
   v-model:selected="binding.selected.value" @state="binding.onState" @ready="binding.onReady" @error="binding.onError" />
 ```
 
-On a URL with no `map` nothing is written until the person moves the map: `@ready` takes the view the map starts at as the baseline, and with `fit: true` (the map frames its data after it loads) the first view it reports is. Every later `state` event for that view (the map emits one for a selection or a layer switch too) writes nothing. `center` and `zoom` are read by the map only at start, so they come from `binding.initial`. Selection goes
+On a URL with no view nothing is written until the person moves the map: `@ready` takes the view the map starts at as the baseline, and with `fit: true` (the map frames its data after it loads) the first view it reports is. Every later `state` event for that view (the map emits one for a selection or a layer switch too) writes nothing. `center` and `zoom` are read by the map only at start, so they come from `binding.initial`. Selection goes
 through `v-model:selected`, not the `state` event: a place of a tile layer exists only once it has been
-drawn, and a `state` event before that would erase `sel`. The `Components/Maps/MapView URL state` story is
+drawn, and a `state` event before that would erase the selection. The `Components/Maps/MapView URL state` story is
 the working example.
 
-`binding.follow(map)` flies the map to the `map` of the URL after Back, Forward or a pasted link. It follows the
+`binding.follow(map)` flies the map to the view of the URL after Back, Forward or a pasted link. It follows the
 URL itself (`url.committed`), not a change still waiting for its write, so a pan whose write was refused over
 the budget is not flown back. The flight starts after the render, so it wins over the map's own ease to a
 selection that arrives with the link. While it flies (until the map reports the target, or 1.5 s) the views the
 map reports on the way are not written, so a navigation costs no write of its own; if the target is not
 reached, the last view the map reported in the meantime (the person took hold of it) is written when the
-window ends. When the URL loses its `map` on Back, or Back leaves a `sel` that the map did not set itself and
-the link has no `map`, the map flies back to the baseline view; if the page was opened with a `map` there is
+window ends. When the URL loses its view on Back, or Back leaves a selection that the map did not set itself and
+the link has no view, the map flies back to the baseline view; if the page was opened with a view there is
 no baseline (the map's own start was never seen), so the map stays where it is and that view becomes the
 baseline, and a move still running (the ease to a selection made a moment before) is written when it ends.
 What the binding wrote itself is not taken for a navigation when it lands, also under a router guard that
 waits and after the map reported newer views.
 
-`mapUrlState` takes a `useUrlState` result. A source of your own (a test double) needs `state`, `set` and
-`committed`; `committed` is required since `follow` reads it.
+`mapUrlState` takes a `useUrlState` result whose state holds the three keys of `fields`. A source of your own (a test
+double) is typed as `MapUrlSource<L, V, S>` with its three field keys and needs `state`, `set` and `committed`; `committed` is required since `follow` reads it.
 
-`sel` is cleared by the map itself when it cannot find the record (`error` with code `selection-not-found`, for a
+The selection is cleared by the map itself when it cannot find the record (`error` with code `selection-not-found`, for a
 link that is stale). `binding.onError` makes that one clear a `replace`, written after the debounce: the
-stale `sel` is dropped from the entry that holds it. A push would add an entry without `sel` that Back leaves
-for the link with `sel`, which clears itself again. This is the one write the person did not make; ADR 0002's
+stale selection is dropped from the entry that holds it. A push would add an entry without the selection that Back leaves
+for the link with the selection, which clears itself again. This is the one write the person did not make; ADR 0002's
 "not rewritten on load" holds for every other invalid value.
 
 **4. A webcomponent** emits its state as events and writes to the URL only when the host sets a prefix, for a
@@ -136,16 +143,17 @@ see the same view; open the link signed out and, after signing in, land on it.
 
 | Codec | Value | Written as | Default history |
 |---|---|---|---|
-| `text({ pattern?, maxLength?, default? })` | `string` (trimmed) | `q=park` | replace |
-| `int({ min?, max?, default? })` | `number`; out of range is invalid, not clamped | `page=3` | push |
-| `oneOf(values, { default? })` | one of the strings | `sort=title` | push |
+| `text({ pattern?, maxLength?, default? })` | `string` (trimmed) | `park` | replace |
+| `int({ min?, max?, default? })` | `number`; out of range is invalid, not clamped | `3` | push |
+| `oneOf(values, { default? })` | one of the strings | `title` | push |
 | `flag({ default? })` | `boolean`; `1` is on, `0` is off, anything else is invalid | `1` or `0` (`1` when on and the default is off) | push |
 | `triState()` | `boolean \| undefined` | `true` / `false` | push |
 | `list(item, { style?, max?, optional?, default? })` | `item[]` without repeats, cut at `max` (100); invalid items dropped | `a,b` or `a=1&a=2` (`style: 'repeat'`); `optional` tells absent from empty. `repeat` cannot be `optional` or default to items: it could not be emptied, so `list` throws | push |
-| `bbox()` | `[west, south, east, north]` | `bbox=10.5,46.25,12,47.1` (5 decimals) | replace |
-| `shape()` | `Polygon \| MultiPolygon`, within the limits of catalog ADR 0033 | `shape=POLYGON%28%2811+46,...%29%29`, simplified if over the limits | push |
-| `mapView()` | `{ center: [lng, lat], zoom }` | `map=14/46.498312/11.354812`: decimals resolve a pixel, plus one (`coordinateDigits`) | replace |
-| `selection()` | `{ layer, id }`; a layer id holds no colon (throws in development) | `sel=layer:id` | push |
+| `bbox()` | `[west, south, east, north]` | `10.5,46.25,12,47.1` (5 decimals) | replace |
+| `layerIds()` | ids of the layers switched on, a `list` of `text` without whitespace or comma; absent is all, empty none | `a,b` | replace |
+| `shape()` | `Polygon \| MultiPolygon`, within the limits of catalog ADR 0033 | `POLYGON%28%2811+46,...%29%29`, simplified if over the limits | push |
+| `mapView()` | `{ center: [lng, lat], zoom }` | `14/46.498312/11.354812`: decimals resolve a pixel, plus one (`coordinateDigits`) | replace |
+| `selection()` | `{ layer, id }`; a layer id holds no colon (throws in development) | `layer:id` | push |
 
 A codec is `{ default, history, parse(values) → value | undefined, format(value) → string[] }`, so a form
 the module does not have (a JSON value, say) is a local object of that shape;
@@ -180,7 +188,7 @@ Also exported: `serialize(params)` (leaves `, / :` readable and encodes parenthe
 
 A name has one meaning everywhere. "App" lists where it is used today or is meant to be.
 
-**Shared, defined by the design system**
+**Shared across the apps** (the library defines none; each app imports one definition of the map names)
 
 | Name | Value | Meaning | Apps |
 |---|---|---|---|

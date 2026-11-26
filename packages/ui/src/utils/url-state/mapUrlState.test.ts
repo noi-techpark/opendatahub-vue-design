@@ -7,13 +7,14 @@ import { effectScope, nextTick, ref } from 'vue'
 import type { EffectScope } from 'vue'
 import type { MapErrorEvent, MapStateEvent } from '../maps/contract'
 import { oneOf } from './codecs'
-import { mapUrlFields } from './mapFields'
+import { layerIds, mapView, selection } from './geo'
 import { mapUrlState } from './mapUrlState'
-import type { MapFlyTarget } from './mapUrlState'
+import type { MapFlyTarget, MapUrlOptions } from './mapUrlState'
+import { mapFields, mapNames } from './mapUrlState.fixture'
 import { defineUrlSchema } from './schema'
 import { useUrlState } from './useUrlState'
 
-const schema = defineUrlSchema({ ...mapUrlFields(), tab: oneOf(['map', 'list'], { default: 'map' }) })
+const schema = defineUrlSchema({ ...mapFields, tab: oneOf(['map', 'list'], { default: 'map' }) })
 const ids = ['acc', 'park', 'bike']
 
 let scope: EffectScope | undefined
@@ -24,7 +25,7 @@ function setup(url: string, allLayers: (() => readonly string[]) | undefined = (
   scope = effectScope()
   return scope.run(() => {
     const state = useUrlState(schema, { debounce: 50, budget })
-    return { state, map: mapUrlState(state, { allLayers, fit }) }
+    return { state, map: mapUrlState(state, { fields: mapNames, allLayers, fit }) }
   })!
 }
 
@@ -423,4 +424,61 @@ describe('mapUrlState', () => {
       expect(state.state.value.map?.zoom).toBe(7)
     })
   })
+
+  it('rejects duplicate field names in development', () => {
+    const state = useUrlState(schema)
+    expect(() => mapUrlState(state as never, { fields: { ...mapNames, view: mapNames.layers } })).toThrow('Map URL fields must have distinct names')
+  })
+
+  describe('names are the caller\'s', () => {
+    const named = defineUrlSchema({ lyr: layerIds(), v: mapView(), pick: selection() })
+
+    function setupNamed(url: string) {
+      go(url)
+      scope = effectScope()
+      return scope.run(() => {
+        const state = useUrlState(named, { debounce: 50 })
+        return { state, map: mapUrlState(state, { fields: { layers: 'lyr', view: 'v', selection: 'pick' }, allLayers: () => ids }) }
+      })!
+    }
+
+    it('reads the layers, the view and the selection from the fields it is given', () => {
+      const { map } = setupNamed('/v?lyr=acc,park&v=14/46.4983/11.3548&pick=acc:acc-7&layers=bike&map=5/1/1&sel=bike:x')
+      expect(map.initial).toEqual({ center: [11.3548, 46.4983], zoom: 14 })
+      expect(map.visible.value).toEqual(['acc', 'park'])
+      expect(map.selected.value).toBe('acc:acc-7')
+    })
+
+    it('writes only the fields it is given', () => {
+      const { map } = setupNamed('/v?layers=keep&map=keep&sel=keep')
+      map.visible.value = ['acc']
+      map.selected.value = 'park:p1'
+      map.onState(event())
+      map.onState(event({ zoom: 14 }))
+      vi.advanceTimersByTime(500)
+      const params = new URLSearchParams(window.location.search)
+      expect([...params.keys()].sort()).toEqual(['layers', 'lyr', 'map', 'pick', 'sel', 'v'])
+      expect(params.get('lyr')).toBe('acc')
+      expect(params.get('pick')).toBe('park:p1')
+      expect(params.get('v')).toMatch(/^14\//)
+      expect(params.get('layers')).toBe('keep')
+      expect(params.get('map')).toBe('keep')
+      expect(params.get('sel')).toBe('keep')
+    })
+  })
 })
+
+// These calls must remain invalid for typed consumers.
+function typedState() { return useUrlState(schema) }
+function typeChecks(state: ReturnType<typeof typedState>) {
+  // @ts-expect-error fields are required
+  const options: MapUrlOptions<'layers', 'map', 'sel'> = {}
+  void options
+  // @ts-expect-error the key is not in the schema
+  mapUrlState(state, { fields: { ...mapNames, layers: 'unknown' } })
+  // @ts-expect-error tab has a different codec
+  mapUrlState(state, { fields: { ...mapNames, layers: 'tab' } })
+  // @ts-expect-error one key cannot hold both layers and view
+  mapUrlState(state, { fields: { ...mapNames, view: mapNames.layers } })
+}
+void typeChecks

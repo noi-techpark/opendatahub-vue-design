@@ -11,17 +11,31 @@ import { mapView, parseSelectionKey, selectionKey } from './geo'
 import type { MapViewport, Selection } from './geo'
 import type { SetOptions } from './useUrlState'
 
-type MapUrlValues = { layers: string[] | undefined; map: MapViewport | undefined; sel: Selection | undefined }
-
-export interface MapUrlSource {
-  state: Readonly<Ref<MapUrlValues>>
-  /** The URL without changes waiting for their write: the map follows it, not a write that is refused. */
-  committed: Readonly<Ref<MapUrlValues>>
-  set(patch: { layers?: string[] | undefined; map?: MapViewport | undefined; sel?: Selection | undefined }, options?: SetOptions): void
+/** The fields of the URL state a map is bound to, by the key each has in the app's schema; the names are the app's. */
+export interface MapUrlFields<L extends string, V extends string, S extends string> {
+  /** Ids of the layers switched on (`layerIds` codec). */
+  layers: L
+  /** The map's view (`mapView` codec). */
+  view: V
+  /** The selected record (`selection` codec). */
+  selection: S
 }
 
-export interface MapUrlOptions {
-  /** Ids of every layer the map has. With it, ids the map does not know are ignored and switching all on is written as no `layers` at all. */
+export type MapUrlValues<L extends string, V extends string, S extends string> = {
+  [K in L]: string[] | undefined
+} & { [K in V]: MapViewport | undefined } & { [K in S]: Selection | undefined }
+
+export interface MapUrlSource<L extends string, V extends string, S extends string> {
+  state: Readonly<Ref<MapUrlValues<L, V, S>>>
+  /** The URL without changes waiting for their write: the map follows it, not a write that is refused. */
+  committed: Readonly<Ref<MapUrlValues<L, V, S>>>
+  set(patch: Partial<MapUrlValues<L, V, S>>, options?: SetOptions): void
+}
+
+export interface MapUrlOptions<L extends string, V extends string, S extends string> {
+  /** The keys of the layers, the view and the selection in the source's state. */
+  fields: MapUrlFields<L, V, S>
+  /** Ids of every layer the map has. With it, ids the map does not know are ignored and switching all on is written as no layer list at all. */
   allLayers?: () => readonly string[]
   /** The map frames itself (`fit`) instead of starting at a view: its first reported view is not a choice and is not written. */
   fit?: boolean
@@ -40,11 +54,11 @@ export interface MapUrlBinding {
   selected: WritableComputedRef<string | undefined>
   /** `@state` of the map; keeps the view in the URL. */
   onState(event: MapStateEvent): void
-  /** `@ready` of the map: on a URL with no `map` the view it starts at is the baseline, so a first pan is written. With `fit` the first reported view is the baseline instead. */
+  /** `@ready` of the map: on a URL with no view the view it starts at is the baseline, so a first pan is written. With `fit` the first reported view is the baseline instead. */
   onReady(map: { getCenter(): { lng: number; lat: number }; getZoom(): number }): void
-  /** `@error` of the map: a `sel` the map did not find is dropped from the URL by replacing the entry, so Back is not sent to the link that pushes it again. */
+  /** `@error` of the map: a selection the map did not find is dropped from the URL by replacing the entry, so Back is not sent to the link that pushes it again. */
   onError(event: MapErrorEvent): void
-  /** Moves the map when the view in the URL changes by another way than the map's own (back, a pasted link); when the URL loses its `map`, back to the baseline view. */
+  /** Moves the map when the view in the URL changes by another way than the map's own (back, a pasted link); when the URL loses its view, back to the baseline view. */
   follow(map: Ref<MapFlyTarget | null | undefined>): void
 }
 
@@ -57,9 +71,23 @@ const flightWindow = 1500
 const ownLimit = 16
 const remember = <T>(own: T[], value: T) => [...own, value].slice(-ownLimit)
 
-/** Binds a `MapView` to the `layers`, `map` and `sel` of a `useUrlState` that holds `mapUrlFields()`. */
-export function mapUrlState(url: MapUrlSource, options: MapUrlOptions = {}): MapUrlBinding {
-  const start = url.state.value.map
+/**
+ * Binds a `MapView` to three fields of a `useUrlState` (`options.fields`): the layer list, the view and
+ * the selection. The library holds no parameter names; the schema's codecs are `layerIds`, `mapView` and `selection`.
+ */
+export function mapUrlState<L extends string, V extends string, S extends string>(
+  url: MapUrlSource<L, V, S>,
+  options: MapUrlOptions<L, V, S>,
+): MapUrlBinding {
+  const { layers: layersKey, view: viewKey, selection: selKey } = options.fields
+  const development = (import.meta as { env?: { DEV?: boolean } }).env?.DEV === true || (typeof process !== 'undefined' && process.env.NODE_ENV !== 'production')
+  if (development && new Set([layersKey, viewKey, selKey]).size !== 3) throw new Error('Map URL fields must have distinct names')
+  // The keys are generic, so TypeScript cannot index the intersection by them; each read goes through one of these.
+  const layersOf = (values: MapUrlValues<L, V, S>) => values[layersKey] as string[] | undefined
+  const viewOf = (values: MapUrlValues<L, V, S>) => values[viewKey] as MapViewport | undefined
+  const selOf = (values: MapUrlValues<L, V, S>) => values[selKey] as Selection | undefined
+  const only = (key: string, value: unknown) => ({ [key]: value }) as Partial<MapUrlValues<L, V, S>>
+  const start = viewOf(url.state.value)
   let reported = start ? fieldKey(viewCodec, start) : undefined
   // A map opened on a bare URL is at its own view, or frames itself (`fit`) after its data arrives; neither is something a person chose to share.
   let baseline = !start
@@ -73,29 +101,33 @@ export function mapUrlState(url: MapUrlSource, options: MapUrlOptions = {}): Map
 
   const visible = computed<string[] | undefined>({
     get() {
-      const ids = url.state.value.layers
+      const ids = layersOf(url.state.value)
       const known = options.allLayers?.()
       return ids && known ? ids.filter((id) => known.includes(id)) : ids
     },
     set(ids) {
       const known = options.allLayers?.()
       const all = ids && known && known.length === ids.length && known.every((id) => ids.includes(id))
-      url.set({ layers: all ? undefined : ids })
+      url.set(only(layersKey, all ? undefined : ids))
     },
   })
 
   const selected = computed<string | undefined>({
-    get: () => (url.state.value.sel ? selectionKey(url.state.value.sel) : undefined),
+    get: () => {
+      const sel = selOf(url.state.value)
+      return sel ? selectionKey(sel) : undefined
+    },
     set(key) {
       const stale = key === undefined && notFound !== undefined
       notFound = undefined
-      if (key !== (url.state.value.sel ? selectionKey(url.state.value.sel) : undefined)) ownSels = remember(ownSels, key)
-      url.set({ sel: key ? parseSelectionKey(key) : undefined }, stale ? { history: 'replace' } : undefined)
+      const current = selOf(url.state.value)
+      if (key !== (current ? selectionKey(current) : undefined)) ownSels = remember(ownSels, key)
+      url.set(only(selKey, key ? parseSelectionKey(key) : undefined), stale ? { history: 'replace' } : undefined)
     },
   })
 
   function onError(event: MapErrorEvent) {
-    const sel = url.state.value.sel
+    const sel = selOf(url.state.value)
     if (event.code === 'selection-not-found' && sel && selectionKey(sel) === event.message) notFound = event.message
   }
 
@@ -118,9 +150,9 @@ export function mapUrlState(url: MapUrlSource, options: MapUrlOptions = {}): Map
       baseline = false
       startKey = key
       startView = view
-    } else if (key !== startKey || url.state.value.map) {
-      if (key !== fieldKey(viewCodec, url.state.value.map)) ownViews = remember(ownViews, key)
-      url.set({ map: view })
+    } else if (key !== startKey || viewOf(url.state.value)) {
+      if (key !== fieldKey(viewCodec, viewOf(url.state.value))) ownViews = remember(ownViews, key)
+      url.set(only(viewKey, view))
     }
   }
 
@@ -149,9 +181,12 @@ export function mapUrlState(url: MapUrlSource, options: MapUrlOptions = {}): Map
   }
 
   function follow(map: Ref<MapFlyTarget | null | undefined>) {
-    const selKey = () => (url.committed.value.sel ? selectionKey(url.committed.value.sel) : undefined)
+    const committedSel = () => {
+      const sel = selOf(url.committed.value)
+      return sel ? selectionKey(sel) : undefined
+    }
     watch(
-      () => [url.committed.value.map, selKey()] as const,
+      () => [viewOf(url.committed.value), committedSel()] as const,
       ([changed, sel], [before, selBefore]) => {
         const selMoved = sel !== selBefore
         const mapMoved = changed ? fieldKey(viewCodec, changed) !== fieldKey(viewCodec, before) : before !== undefined

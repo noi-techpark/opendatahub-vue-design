@@ -6,7 +6,7 @@ import type { Meta, StoryObj } from '@storybook/vue3-vite'
 import { onBeforeUnmount, ref } from 'vue'
 import type { MapFeatureInput, MapLayerSpec } from '../../../utils/maps/contract'
 import { defineUrlSchema } from '../../../utils/url-state/schema'
-import { mapUrlFields } from '../../../utils/url-state/mapFields'
+import { layerIds, mapView, selection } from '../../../utils/url-state/geo'
 import { mapUrlState } from '../../../utils/url-state/mapUrlState'
 import { urlStateEvent, useUrlState } from '../../../utils/url-state/useUrlState'
 import { labFeatures, labLayers } from '../MapLab/lab-data'
@@ -37,7 +37,7 @@ const specs: MapLayerSpec[] = (() => {
   }))
 })()
 
-const schema = defineUrlSchema({ ...mapUrlFields() })
+const schema = defineUrlSchema({ layers: layerIds(), map: mapView(), sel: selection() })
 
 /**
  * A map whose view is the URL's: switch layers, pan, zoom and choose a pin, and the query below follows
@@ -51,7 +51,7 @@ export const MirroredToTheUrl: Story = {
     components: { MapView },
     setup() {
       const url = useUrlState(schema)
-      const binding = mapUrlState(url, { allLayers: () => specs.map((layer) => layer.id), fit: true })
+      const binding = mapUrlState(url, { fields: { layers: 'layers', view: 'map', selection: 'sel' }, allLayers: () => specs.map((layer) => layer.id), fit: true })
       const map = ref<InstanceType<typeof MapView> | null>(null)
       binding.follow(map)
       const query = ref(window.location.search)

@@ -9,8 +9,8 @@ import { createMemoryHistory, createRouter } from 'vue-router'
 import type { Router } from 'vue-router'
 import { int, list, oneOf, text } from './codecs'
 import { shape } from './geo'
-import { mapUrlFields } from './mapFields'
 import { mapUrlState } from './mapUrlState'
+import { mapFields, mapNames } from './mapUrlState.fixture'
 import type { MapFlyTarget } from './mapUrlState'
 import { defineUrlSchema, isQueryOnlyChange, urlQuery } from './schema'
 import { useUrlState } from './useUrlState'
@@ -214,7 +214,7 @@ describe('with the real vue-router', () => {
     it('both reach the URL: a list’s page and a map’s view', async () => {
       const { router } = await setup('/data', 20)
       const list = scoped(() => useUrlState(schema, { router, debounce: 10 }))
-      const map = scoped(() => useUrlState(defineUrlSchema({ ...mapUrlFields() }), { router, debounce: 10 }))
+      const map = scoped(() => useUrlState(defineUrlSchema({ ...mapFields }), { router, debounce: 10 }))
       list.set({ page: 2 })
       map.set({ sel: { layer: 'a', id: '1' } })
       await sleep(200)
@@ -227,7 +227,7 @@ describe('with the real vue-router', () => {
 
     it('a push by the list writes the map’s waiting pan into the older entry first', async () => {
       const { router } = await setup('/data', 10)
-      const mapSchema = defineUrlSchema({ ...mapUrlFields() })
+      const mapSchema = defineUrlSchema({ ...mapFields })
       const listUrl = scoped(() => useUrlState(schema, { router, debounce: 10 }))
       const mapUrl = scoped(() => useUrlState(mapSchema, { router, debounce: 1000 }))
       mapUrl.set({ map: { zoom: 12, center: [11.35, 46.5] } })
@@ -242,9 +242,9 @@ describe('with the real vue-router', () => {
     describe('under a guard that waits', () => {
       const bound = (fit = false) =>
         scoped(() => {
-          const url = useUrlState(defineUrlSchema({ ...mapUrlFields() }), { router: routerRef!, debounce: 10 })
+          const url = useUrlState(defineUrlSchema({ ...mapFields }), { router: routerRef!, debounce: 10 })
           const flyTo = vi.fn()
-          const binding = mapUrlState(url, { allLayers: () => ['a'], fit })
+          const binding = mapUrlState(url, { fields: mapNames, allLayers: () => ['a'], fit })
           binding.follow({ value: { flyTo } as MapFlyTarget } as never)
           return { binding, flyTo }
         })
@@ -279,12 +279,12 @@ describe('with the real vue-router', () => {
 
     it('a view change by the list does not fly the map back', async () => {
       const { router } = await setup('/data?map=12/46.4983/11.3548')
-      const mapSchema = defineUrlSchema({ ...mapUrlFields() })
+      const mapSchema = defineUrlSchema({ ...mapFields })
       const listUrl = scoped(() => useUrlState(schema, { router, debounce: 10 }))
       const flyTo = vi.fn()
       const binding = scoped(() => {
         const url = useUrlState(mapSchema, { router, debounce: 40 })
-        const binding = mapUrlState(url, { allLayers: () => ['a'] })
+        const binding = mapUrlState(url, { fields: mapNames, allLayers: () => ['a'] })
         binding.follow({ value: { flyTo } as MapFlyTarget } as never)
         return binding
       })
