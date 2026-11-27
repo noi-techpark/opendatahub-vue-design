@@ -59,25 +59,29 @@ export function recordOf(properties: Record<string, unknown>): Record<string, un
 /** Whether a tile's `data` is past the size the component reads (MAP-1300): it is ignored, not shown as a name. */
 export const isOversized = (data: unknown) => typeof data === 'string' && data.length > MAX_JSON
 
-const text = (value: unknown) => (typeof value === 'string' ? value.trim() || undefined : typeof value === 'number' ? String(value) : undefined)
+/** A string or number as text: trimmed, undefined when empty. */
+export const trimmedText = (value: unknown) => (typeof value === 'string' ? value.trim() || undefined : typeof value === 'number' ? String(value) : undefined)
 
 /** Name of a record: its `labelProperty`, else `title`, `name` or `Shortname`, else its id. */
 export function labelOf(record: Record<string, unknown>, labelProperty?: string, idProperty = 'id'): string {
   const candidates = [labelProperty && record[labelProperty], record.title, record.name, record.Shortname, record[idProperty]]
   for (const candidate of candidates) {
-    const found = text(candidate)
+    const found = trimmedText(candidate)
     if (found) return found
   }
   return ''
 }
+
+/** A record's own id, from a property of its record; undefined when absent or empty. */
+export const recordIdOf = (record: Record<string, unknown>, recordIdProperty: string): string | undefined => trimmedText(record[recordIdProperty])
 
 export interface TileMember {
   id: string
   label: string
 }
 
-/** The records a cluster feature lists, when the server sent them (it does for small clusters only). */
-export function membersOf(properties: Record<string, unknown>, labelProperty?: string, idProperty = 'id', names: MapTileProperties = defaultTileProperties): TileMember[] {
+/** The records a cluster feature lists, when the server sent them (it does for small clusters only), by record id when `recordIdProperty` is given. */
+export function membersOf(properties: Record<string, unknown>, labelProperty?: string, idProperty = 'id', names: MapTileProperties = defaultTileProperties, recordIdProperty?: string): TileMember[] {
   let list: unknown = properties[names.members]
   if (typeof list === 'string') {
     if (list.length > MAX_JSON) return []
@@ -91,7 +95,8 @@ export function membersOf(properties: Record<string, unknown>, labelProperty?: s
   return list.flatMap((member: unknown) => {
     if (!member || typeof member !== 'object') return []
     const record = recordOf(member as Record<string, unknown>)
-    const id = text((member as Record<string, unknown>)[idProperty])
+    const tileId = trimmedText((member as Record<string, unknown>)[idProperty])
+    const id = (recordIdProperty ? recordIdOf(record, recordIdProperty) : undefined) ?? tileId
     return id ? [{ id, label: labelOf(record, labelProperty, idProperty) || id }] : []
   })
 }

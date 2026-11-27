@@ -67,8 +67,16 @@ export interface MapTilesSource {
   maxzoom?: number
   /** West, south, east, north the tiles cover, for fitting the view. */
   bounds?: Bbox
-  /** Property holding a record's id. Default `id`. */
+  /** Property holding a tile feature's id, which is the record's id unless `recordIdProperty` names another. Default `id`. */
   idProperty?: string
+  /**
+   * Property of the record (its `data` merged over the tile's attributes) that holds the record's own id, when the tile
+   * feature's id differs from it. Set, a feature is known by `<layerId>:<that value>`: in `selected`, `select`,
+   * `featuresInView()` and cluster members, so a page selects it by the id it holds. A feature without the property, or
+   * with an empty value, keeps its tile id, so it shares the key of a record whose id equals that tile id. Features
+   * sharing one record id, such as a record's geometry parts, are one item and select and highlight together.
+   */
+  recordIdProperty?: string
   /** Property holding a record's title, tried before `title`, `name` and `Shortname`. */
   titleProperty?: string
   /** Property holding the title's language. */
@@ -179,10 +187,10 @@ export interface MapHoverEvent {
 
 /** One thing in view, as `featuresInView()` reports it: a record, or a cluster of records with a count. */
 export interface MapInView {
-  /** The selection key, `<layerId>:<recordId>` with layers. Absent for a cluster. */
+  /** The selection key, `<layerId>:<id>` with layers. Absent for a cluster. */
   key?: string
   layerId?: string
-  /** The source's record id. Absent for a cluster. */
+  /** The source's record id; on a tile layer the tile feature's id unless `recordIdProperty` names another. Absent for a cluster. */
   id?: string
   title: string
   type: 'point' | 'cluster' | 'line' | 'polygon' | 'group'

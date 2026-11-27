@@ -50,4 +50,10 @@ describe('layers', () => {
     expect(JSON.stringify(layers[2]!.paint)).toContain('"selected"')
     expect(JSON.stringify(layers[2]!.paint)).toContain('"focused"')
   })
+
+  it('draws as selected the pin with one id, or every pin of a list of ids, and none for an empty list', () => {
+    expect(activeFilter(tile, 'a')).toEqual(['all', expect.anything(), ['has', 'key'], ['==', ['to-string', ['get', 'key']], 'a']])
+    expect(activeFilter(tile, ['a/0', 'a/1'])).toEqual(['all', expect.anything(), ['has', 'key'], ['in', ['to-string', ['get', 'key']], ['literal', ['a/0', 'a/1']]]])
+    expect(activeFilter(tile, [])).toEqual(['==', ['geometry-type'], 'None'])
+  })
 })

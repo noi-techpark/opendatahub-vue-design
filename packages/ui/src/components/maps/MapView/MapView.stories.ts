@@ -3,13 +3,17 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
 
 import type { Meta, StoryObj } from '@storybook/vue3-vite'
+import * as maplibre from 'maplibre-gl'
 import { onBeforeUnmount, ref } from 'vue'
-import type { MapFeatureInput, MapLayerSpec } from '../../../utils/maps/contract'
+import type { MapErrorEvent, MapFeatureInput, MapLayerSpec } from '../../../utils/maps/contract'
 import { groupByProperty } from '../../../utils/maps/grouping'
 import { parkingPoints, sampleKinds, sampleShapes, scatteredPoints } from '../../../utils/maps/samplePoints.fake'
+import { registerStubTiles } from '../../../utils/maps/stubTiles.fake'
 import { labFeatures, labLayers } from '../MapLab/lab-data'
 import { kindColor } from '../../../utils/maps/pin'
 import MapView from './MapView.vue'
+
+registerStubTiles(maplibre)
 
 const meta = {
   title: 'Components/Maps/MapView',
@@ -476,4 +480,34 @@ export const ManyGroupedStations: Story = {
     grouping: (features) => groupByProperty(features, 'parent'),
   },
   render: withDetails,
+}
+
+/** A tile layer whose features are known by the record id in their `data`, not by their tile id: `recordIdProperty: 'record'`. The stub tiles give two neighbouring features one record, as the parts of one record are: they are one entry in the list, choosing either selects and draws both, and `selected` holds `places:<record id>`. The buttons select from outside by record id, as a shared link does: a record the tiles hold is selected once drawn, one they do not ends in `selection-not-found`. The tiles are a local stand-in, so no network is needed. */
+export const TilesByRecordId: Story = {
+  args: { points: [] },
+  render: (args) => ({
+    components: { MapView },
+    setup: () => {
+      const layers: MapLayerSpec[] = [
+        { id: 'places', title: 'Places', initial: 'P', color: 'map-kind-2', source: { type: 'tiles', url: 'stub://tiles/layer/places/{z}/{x}/{y}.pbf?records', layers: ['points'], minzoom: 10, maxzoom: 10, recordIdProperty: 'record' } },
+      ]
+      const selected = ref<string | undefined>()
+      const error = ref<string>()
+      const onError = (event: MapErrorEvent) => (error.value = `${event.code}: ${event.message}`)
+      const choose = (key: string) => {
+        error.value = undefined
+        selected.value = key
+      }
+      return { args, layers, selected, error, onError, choose }
+    },
+    template: `<div class="flex h-full flex-col gap-2">
+  <div class="flex flex-wrap items-center gap-2 text-body-sm">
+    <button type="button" class="rounded-control border border-line px-2 py-1" @click="choose('places:R10-544-362-2')">Select R10-544-362-2</button>
+    <button type="button" class="rounded-control border border-line px-2 py-1" @click="choose('places:R10-544-362-9')">Select R10-544-362-9</button>
+    <span>selected: <code>{{ selected ?? 'none' }}</code></span>
+    <span v-if="error" role="status">{{ error }}</span>
+  </div>
+  <div class="min-h-0 flex-1"><MapView v-bind="args" v-model:selected="selected" :layers="layers" :center="[11.42, 46.44]" :zoom="10.5" @error="onError" /></div>
+</div>`,
+  }),
 }

@@ -82,6 +82,7 @@ function tileSpecOf(spec: MapLayerSpec, source: MapTilesSource, keys: MapLayerSp
     bounds: source.bounds,
     kind,
     idProperty: source.idProperty ?? 'id',
+    ...(source.recordIdProperty ? { recordIdProperty: source.recordIdProperty } : {}),
     labelProperty: source.titleProperty,
     titleLangProperty: source.titleLangProperty,
     clustering: source.serverClustering ? {} : false,

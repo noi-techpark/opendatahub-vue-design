@@ -27,6 +27,8 @@ export const fakes = {
   /** Sources whose tiles are still loading; `isSourceLoaded` is false for them. */
   loading: new Set<string>(),
   rendered: [] as RenderedFeature[],
+  /** What `querySourceFeatures` finds in the loaded tiles, drawn in view or not; `rendered` when unset. */
+  loaded: undefined as RenderedFeature[] | undefined,
   /** Leaves `getClusterLeaves` hands out, by cluster id. */
   leaves: {} as Record<number, string[]>,
   /** Where a leaf is, by its id; leaves without a position come without geometry. */
@@ -35,6 +37,7 @@ export const fakes = {
     this.maps = []
     this.markers = []
     this.rendered = []
+    this.loaded = undefined
     this.leaves = {}
     this.positions = {}
     this.fail = false
@@ -150,7 +153,10 @@ export class FakeMap {
   unproject([x, y]: [number, number]) {
     return { lng: 11 + (x - 100) / 10000, lat: 46.5 - (y - 100) / 10000 }
   }
-  setPaintProperty() {}
+  paints: Array<[string, string, unknown]> = []
+  setPaintProperty(id: string, name: string, value: unknown) {
+    this.paints.push([id, name, value])
+  }
   setFilter(id: string, filter: unknown) {
     this.filters.set(id, filter)
   }
@@ -160,6 +166,9 @@ export class FakeMap {
   queryRenderedFeatures(first?: unknown, second?: { layers?: string[] }) {
     const layers = (Array.isArray(first) ? second : (first as { layers?: string[] } | undefined))?.layers
     return fakes.rendered.filter((feature) => !layers || !feature.layer || layers.includes(feature.layer))
+  }
+  querySourceFeatures(source: string, options?: { sourceLayer?: string }) {
+    return (fakes.loaded ?? fakes.rendered).filter((feature) => feature.source === source && (!options?.sourceLayer || feature.sourceLayer === options.sourceLayer))
   }
   project() {
     return { x: 100, y: 100 }

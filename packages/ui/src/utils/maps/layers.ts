@@ -70,6 +70,8 @@ export interface LayerContext {
   scaled?: boolean
   /** Hide the marker that collides with one drawn before it, instead of letting them overlap. */
   hideOverlap?: boolean
+  /** Features drawn as selected besides those with the `selected` feature state: a record matched by an attribute. */
+  selectedWhere?: Expression
 }
 
 const pointTypes = ['Point', 'MultiPoint']
@@ -209,12 +211,17 @@ export function pinLayer(context: LayerContext): LayerSpecification {
   return symbol(layerIds(context).pins, context, geometryIs(pointTypes), iconImage(context, 'normal'))
 }
 
-export function activeFilter(context: LayerContext, id: string | undefined): Expression {
-  if (id === undefined) return ['==', ['geometry-type'], 'None']
-  return ['all', geometryIs(pointTypes), ['has', context.idProperty], ['==', ['to-string', ['get', context.idProperty]], id]]
+/** The pins that match an expression, drawn as selected. */
+export const activeWhere = (where: Expression): Expression => ['all', geometryIs(pointTypes), where]
+
+/** The pins drawn as selected: the one with this id, or every one of these ids (the parts of one record). */
+export function activeFilter(context: LayerContext, id: string | readonly string[] | undefined): Expression {
+  if (id === undefined || (Array.isArray(id) && !id.length)) return ['==', ['geometry-type'], 'None']
+  const own: Expression = ['to-string', ['get', context.idProperty]]
+  return ['all', geometryIs(pointTypes), ['has', context.idProperty], typeof id === 'string' ? ['==', own, id] : ['in', own, ['literal', [...id]]]]
 }
 
-export function activePinLayer(context: LayerContext, id: string | undefined): LayerSpecification {
+export function activePinLayer(context: LayerContext, id: string | readonly string[] | undefined): LayerSpecification {
   return symbol(layerIds(context).active, context, activeFilter(context, id), iconImage(context, 'active'))
 }
 
@@ -224,8 +231,19 @@ export function shapeColor(context: LayerContext): Expression {
   return ['case', featureState('focused'), palette.focus, isDimmed(context), palette.dimmed, own]
 }
 
-function lineWidth(base: number, focused: number, selected: number): Expression {
-  return ['case', featureState('selected'), selected, featureState('focused'), focused, base]
+const isSelected = (context: LayerContext): Expression => (context.selectedWhere === undefined ? featureState('selected') : ['any', featureState('selected'), context.selectedWhere])
+
+function lineWidth(context: LayerContext, base: number, focused: number, selected: number): Expression {
+  return ['case', isSelected(context), selected, featureState('focused'), focused, base]
+}
+
+/** The paint that marks shapes as selected, set again when `selectedWhere` changes. */
+export function shapeSelection(context: LayerContext) {
+  return {
+    fillOpacity: ['case', isSelected(context), 0.5, 0.1] as Expression,
+    outlineWidth: lineWidth(context, 2, 4, 5),
+    lineWidth: ['interpolate', ['linear'], ['zoom'], 10, lineWidth(context, 3, 5, 6), 16, lineWidth(context, 5, 8, 10)] as Expression,
+  }
 }
 
 /**
@@ -236,13 +254,14 @@ export function shapeLayers(context: LayerContext): LayerSpecification[] {
   const ids = layerIds(context)
   const base = { source: context.source, ...(context.sourceLayer ? { 'source-layer': context.sourceLayer } : {}) }
   const color = shapeColor(context)
+  const selection = shapeSelection(context)
   return [
     {
       id: ids.fill,
       type: 'fill',
       ...base,
       filter: keyFilter(context, geometryIs(polygonTypes)),
-      paint: { 'fill-color': color, 'fill-opacity': ['case', featureState('selected'), 0.5, 0.1] },
+      paint: { 'fill-color': color, 'fill-opacity': selection.fillOpacity },
     },
     {
       id: ids.outline,
@@ -250,7 +269,7 @@ export function shapeLayers(context: LayerContext): LayerSpecification[] {
       ...base,
       filter: keyFilter(context, geometryIs(polygonTypes)),
       layout: { 'line-join': 'round' },
-      paint: { 'line-color': color, 'line-width': lineWidth(2, 4, 5) },
+      paint: { 'line-color': color, 'line-width': selection.outlineWidth },
     },
     {
       id: ids.line,
@@ -258,10 +277,7 @@ export function shapeLayers(context: LayerContext): LayerSpecification[] {
       ...base,
       filter: keyFilter(context, geometryIs(lineTypes)),
       layout: { 'line-cap': 'round', 'line-join': 'round' },
-      paint: {
-        'line-color': color,
-        'line-width': ['interpolate', ['linear'], ['zoom'], 10, lineWidth(3, 5, 6), 16, lineWidth(5, 8, 10)],
-      },
+      paint: { 'line-color': color, 'line-width': selection.lineWidth },
     },
   ] as unknown as LayerSpecification[]
 }

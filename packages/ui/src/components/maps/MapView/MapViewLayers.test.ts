@@ -9,6 +9,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import type { MapFeatureInput, MapLayerSpec } from '../../../utils/maps/contract'
 import { groupByCoordinate, groupByProperty } from '../../../utils/maps/grouping'
 import { fakes } from '../../../utils/maps/maplibre.fake'
+import { RECORD_INDEX_CAP } from '../../../utils/maps/scene'
 import type { FakeMap, RenderedFeature } from '../../../utils/maps/maplibre.fake'
 import MapView from './MapView.vue'
 
@@ -360,6 +361,276 @@ describe('MapView with layers', () => {
       const setTiles = vi.spyOn(map.getSource('mapview-tiles-parking')!, 'setTiles')
       await wrapper.setProps({ layers: [filtered({ origin: ['a', 'b'] })] })
       expect(setTiles).not.toHaveBeenCalled()
+    })
+  })
+
+  describe('tile features known by their record id', () => {
+    const recordLayer = (id = 't', extra: Record<string, unknown> = {}, spec: Partial<MapLayerSpec> = {}) =>
+      tileLayer(id, { source: { type: 'tiles', url: 'https://tiles.test/{z}/{x}/{y}.pbf', layers: ['points', 'shapes'], recordIdProperty: 'rid', ...extra }, ...spec })
+    const inView = (wrapper: ReturnType<typeof mount>) => (wrapper.vm as unknown as { featuresInView: () => Array<{ key?: string; id?: string; type: string }> }).featuresInView()
+    const pin = (tileId: string, rid: string | undefined, lng = 11.2, source = 'mapview-tiles-t', extra: Record<string, unknown> = {}) =>
+      tilePin(tileId, { data: JSON.stringify({ ...(rid === undefined ? {} : { rid }), title: `Place ${rid ?? tileId}` }), ...extra }, [lng, 46.6], source)
+    const area = (tileId: string, rid: string, west: number, source = 'mapview-tiles-t'): RenderedFeature => ({
+      source,
+      layer: `${source}|shapes|fill`,
+      sourceLayer: 'shapes',
+      properties: { id: tileId, data: JSON.stringify({ rid, title: 'Lake' }) },
+      geometry: { type: 'Polygon', coordinates: [[[west, 46], [west + 0.1, 46], [west + 0.1, 46.1], [west, 46]]] },
+    })
+    const stateIds = (map: FakeMap, which: 'selected' | 'focused', source = 'mapview-tiles-t') => {
+      const on = new Map<string, boolean>()
+      for (const { target, state } of map.states as Array<{ target: { source: string; id: string }; state: Record<string, boolean> }>) if (which in state && target.source === source) on.set(target.id, state[which]!)
+      return [...on].filter(([, value]) => value).map(([id]) => id).sort()
+    }
+    const active = (map: FakeMap, source = 'mapview-tiles-t') => JSON.stringify(map.filters.get(`${source}|points|pins-active`))
+    const loadMore = (map: FakeMap, source = 'mapview-tiles-t') => {
+      map.fire('sourcedata', { sourceId: source })
+      map.fire('idle')
+    }
+
+    it('keys a feature by the record id in its data, and by its tile id when the data has none or an empty one', async () => {
+      const { wrapper, map } = await mountMap({ layers: [recordLayer()] })
+      await paint(map, [pin('item/103', '103'), tilePin('item/104', { data: JSON.stringify({ rid: 104 }) }, [11.3, 46.6]), pin('x9', undefined, 11.4), pin('x10', '', 11.5)])
+      expect(inView(wrapper).map((item) => [item.key, item.id])).toEqual([
+        ['t:103', '103'],
+        ['t:104', '104'],
+        ['t:x9', 'x9'],
+        ['t:x10', 'x10'],
+      ])
+    })
+
+    it('selects a feature set from outside by its record id once it is drawn (TS-19)', async () => {
+      const { wrapper, map } = await mountMap({ layers: [recordLayer()], selected: 't:103' })
+      await paint(map, [pin('item/103', '103')])
+      expect(wrapper.emitted('error')).toBeUndefined()
+      expect(wrapper.emitted('select')![0]![0]).toMatchObject({ feature: { layerId: 't', id: '103', title: 'Place 103' }, layer: { id: 't' }, source: 'api' })
+      expect(wrapper.emitted('update:selected')).toBeUndefined()
+      expect(active(map)).toContain('"item/103"')
+    })
+
+    it('reports a record id that never comes into view, and no longer finds a feature by its tile id (TS-19)', async () => {
+      for (const missing of ['t:999', 't:item/103']) {
+        const { wrapper, map } = await mountMap({ layers: [recordLayer()] })
+        await wrapper.setProps({ selected: missing })
+        await paint(map, [pin('item/103', '103')])
+        expect(wrapper.emitted('error')![0]![0]).toMatchObject({ code: 'selection-not-found', message: missing })
+        expect(wrapper.emitted('update:selected')!.at(-1)).toEqual([undefined])
+        expect(wrapper.emitted('select')).toBeUndefined()
+        wrapper.unmount()
+      }
+    })
+
+    it('does not look through the tiles while a selection waits for its feature', async () => {
+      const { wrapper, map } = await mountMap({ layers: [recordLayer()], selected: 't:103' })
+      const scans = vi.spyOn(map, 'querySourceFeatures')
+      fakes.loaded = [pin('item/103', '103')]
+      loadMore(map)
+      expect(scans).not.toHaveBeenCalled()
+      expect(wrapper.emitted('select')).toBeUndefined()
+    })
+
+    it('emits the record key when a feature is clicked', async () => {
+      const { wrapper, map } = await mountMap({ layers: [recordLayer()] })
+      await paint(map, [pin('item/103', '103')])
+      map.fire('click', { point: { x: 100, y: 100 }, originalEvent: { target: map.canvas } })
+      await flushPromises()
+      expect(wrapper.emitted('update:selected')!.at(-1)).toEqual(['t:103'])
+    })
+
+    it('lists the members of a server cluster by their record ids', async () => {
+      const { wrapper, map } = await mountMap({ layers: [recordLayer()] })
+      const members = [{ id: 'item/1', data: JSON.stringify({ rid: '1', title: 'Garage' }) }, { id: 'x2', data: 'Kiosk' }]
+      await paint(map, [tilePin('', { cluster: true, count: 2, members: JSON.stringify(members) })])
+      await key('Enter', { shiftKey: true })
+      await flushPromises()
+      const event = wrapper.emitted('selectcluster')![0]![0] as { members: Array<{ id: string }> }
+      expect(event.members.map((member) => member.id)).toEqual(['1', 'x2'])
+    })
+
+    it('lists a record of several pins and shapes once', async () => {
+      const { wrapper, map } = await mountMap({ layers: [recordLayer()] })
+      await paint(map, [pin('lake/0', 'lake', 11.2), pin('lake/1', 'lake', 11.4), area('lake/2', 'lake', 11), pin('pond/0', 'pond', 11.6)])
+      expect(inView(wrapper).map((item) => item.key)).toEqual(['t:lake', 't:pond'])
+    })
+
+    it('selects every part of a record, adds parts the tiles load later, and keeps them when tiles unload', async () => {
+      const { wrapper, map } = await mountMap({ layers: [recordLayer()] })
+      fakes.loaded = [area('lake/0', 'lake', 11), area('lake/1', 'lake', 11.5), pin('lake/2', 'lake'), area('pond/0', 'pond', 12)]
+      await paint(map, [area('lake/0', 'lake', 11), area('lake/1', 'lake', 11.5), area('pond/0', 'pond', 12)])
+      await wrapper.setProps({ selected: 't:lake' })
+      await paint(map, fakes.rendered)
+      expect(wrapper.emitted('select')![0]![0]).toMatchObject({ feature: { id: 'lake' } })
+      expect(stateIds(map, 'selected')).toEqual(['lake/0', 'lake/1'])
+      map.fire('idle')
+      expect(stateIds(map, 'selected')).toEqual(['lake/0', 'lake/1', 'lake/2'])
+      expect(active(map)).toContain('["lake/2"]')
+
+      fakes.loaded = [...fakes.loaded, area('lake/3', 'lake', 13), pin('lake/4', 'lake', 13)]
+      map.fire('idle')
+      expect(stateIds(map, 'selected')).toEqual(['lake/0', 'lake/1', 'lake/2'])
+      loadMore(map)
+      expect(stateIds(map, 'selected')).toEqual(['lake/0', 'lake/1', 'lake/2', 'lake/3', 'lake/4'])
+      expect(active(map)).toContain('["lake/2","lake/4"]')
+
+      const setFilter = vi.spyOn(map, 'setFilter')
+      const marks = map.states.length
+      fakes.loaded = []
+      fakes.rendered = []
+      loadMore(map)
+      expect(map.states.length).toBe(marks)
+      expect(setFilter).not.toHaveBeenCalled()
+      expect(active(map)).toContain('["lake/2","lake/4"]')
+
+      await wrapper.setProps({ selected: undefined })
+      await flushPromises()
+      expect(stateIds(map, 'selected')).toEqual([])
+      expect(map.filters.get('mapview-tiles-t|points|pins-active')).toEqual(['==', ['geometry-type'], 'None'])
+    })
+
+    it('parses each feature once however often it looks through the tiles', async () => {
+      const { wrapper, map } = await mountMap({ layers: [recordLayer()] })
+      await paint(map, [pin('lake/0', 'lake')])
+      await wrapper.setProps({ selected: 't:lake' })
+      await paint(map, fakes.rendered)
+      fakes.rendered = []
+      fakes.loaded = Array.from({ length: 5 }, (_, i) => pin(`lake/${i + 1}`, i % 2 ? 'lake' : 'pond'))
+      const parse = vi.spyOn(JSON, 'parse')
+      loadMore(map)
+      expect(parse).toHaveBeenCalledTimes(5)
+      loadMore(map)
+      expect(parse).toHaveBeenCalledTimes(5)
+      expect(stateIds(map, 'selected')).toEqual(['lake/0', 'lake/2', 'lake/4'])
+      parse.mockRestore()
+    })
+
+    it('neither looks through the tiles nor sets the selection again on a live update or a focus move', async () => {
+      const bus = (lng: number) => ({ id: 'bus', title: 'Bus', geometry: { type: 'Point' as const, coordinates: [lng, 46.5] as [number, number] } })
+      const live = (lng: number): MapLayerSpec => ({ id: 'v', title: 'V', source: { type: 'live', features: [bus(lng)] } })
+      const { wrapper, map } = await mountMap({ layers: [recordLayer(), live(11)] })
+      await paint(map, [pin('lake/0', 'lake'), area('lake/1', 'lake', 11)])
+      await wrapper.setProps({ selected: 't:lake' })
+      await paint(map, fakes.rendered)
+      const scans = vi.spyOn(map, 'querySourceFeatures')
+      const setFilter = vi.spyOn(map, 'setFilter')
+      await wrapper.setProps({ layers: [recordLayer(), live(11.1)] })
+      await flushPromises()
+      proxy().dispatchEvent(new FocusEvent('focus'))
+      await key('ArrowRight')
+      expect(scans).not.toHaveBeenCalled()
+      expect(setFilter.mock.calls.filter(([id]) => id === 'mapview-tiles-t|points|pins-active')).toEqual([])
+    })
+
+    it('focuses every known part of a record from a pin', async () => {
+      const { map } = await mountMap({ layers: [recordLayer()] })
+      await paint(map, [pin('lake/0', 'lake'), area('lake/1', 'lake', 11)])
+      proxy().dispatchEvent(new FocusEvent('focus'))
+      await flushPromises()
+      expect(stateIds(map, 'focused')).toEqual(['lake/0', 'lake/1'])
+    })
+
+    it('selects a record on its own layer only, when another tile layer has the same record id', async () => {
+      const { wrapper, map } = await mountMap({ layers: [recordLayer('parking'), recordLayer('charging')] })
+      fakes.loaded = [pin('p/103', '103', 11.2, 'mapview-tiles-parking'), pin('c/103', '103', 11.3, 'mapview-tiles-charging')]
+      await paint(map, fakes.loaded)
+      await wrapper.setProps({ selected: 'parking:103' })
+      await paint(map, fakes.rendered)
+      loadMore(map, 'mapview-tiles-parking')
+      loadMore(map, 'mapview-tiles-charging')
+      expect(active(map, 'mapview-tiles-parking')).toContain('"p/103"')
+      expect(active(map, 'mapview-tiles-charging')).toBe(JSON.stringify(['==', ['geometry-type'], 'None']))
+      expect(stateIds(map, 'selected', 'mapview-tiles-charging')).toEqual([])
+    })
+
+    it('selects a record of one key only in a multi-key source', async () => {
+      const multi = recordLayer('m', {}, { children: [{ id: 'a', title: 'A' }, { id: 'b', title: 'B' }] })
+      const { wrapper, map } = await mountMap({ layers: [multi] })
+      fakes.loaded = [pin('a/103', '103', 11.2, 'mapview-tiles-m', { key: 'a' }), pin('b/103', '103', 11.3, 'mapview-tiles-m', { key: 'b' })]
+      await paint(map, fakes.loaded)
+      expect(inView(wrapper).map((item) => item.key)).toEqual(['a:103', 'b:103'])
+      await wrapper.setProps({ selected: 'a:103' })
+      await paint(map, fakes.rendered)
+      loadMore(map, 'mapview-tiles-m')
+      expect(stateIds(map, 'selected', 'mapview-tiles-m')).toEqual(['a/103'])
+      expect(active(map, 'mapview-tiles-m')).toContain('"a/103"')
+      expect(active(map, 'mapview-tiles-m')).not.toContain('b/103')
+    })
+
+    it('matches a record id that is a tile attribute by expression, without looking through the tiles', async () => {
+      const multi = recordLayer('m', {}, { children: [{ id: 'a', title: 'A' }, { id: 'b', title: 'B' }] })
+      const { wrapper, map } = await mountMap({ layers: [multi] })
+      await paint(map, [tilePin('a/103', { rid: '103', key: 'a' }, [11.2, 46.6], 'mapview-tiles-m')])
+      const scans = vi.spyOn(map, 'querySourceFeatures')
+      await wrapper.setProps({ selected: 'a:103' })
+      await paint(map, fakes.rendered)
+      loadMore(map, 'mapview-tiles-m')
+      expect(scans).not.toHaveBeenCalled()
+      const where = ['all', ['==', ['to-string', ['get', 'rid']], '103'], ['==', ['to-string', ['coalesce', ['get', 'key'], '']], 'a']]
+      expect(map.filters.get('mapview-tiles-m|points|pins-active')).toEqual(['all', expect.anything(), where])
+      const fill = (map.getLayer('mapview-tiles-m|shapes|fill') as unknown as { id: string }).id
+      expect(JSON.stringify(map.paints.filter(([id, name]) => id === fill && name === 'fill-opacity').at(-1))).toContain(JSON.stringify(where))
+    })
+
+    it('draws the selected record again after the style reloads', async () => {
+      const { wrapper, map } = await mountMap({ layers: [recordLayer()] })
+      fakes.loaded = [area('lake/0', 'lake', 11), pin('lake/1', 'lake')]
+      await paint(map, [area('lake/0', 'lake', 11)])
+      await wrapper.setProps({ selected: 't:lake' })
+      await paint(map, fakes.rendered)
+      map.fire('idle')
+      map.states = []
+      map.setStyle('https://other.test/style.json')
+      await flushPromises()
+      expect(stateIds(map, 'selected')).toEqual(['lake/0', 'lake/1'])
+      expect(active(map)).toContain('["lake/1"]')
+    })
+
+    it('matches a feature with no key or several keys by the layer its keys give it', async () => {
+      const multi = recordLayer('m', {}, { children: [{ id: 'a', title: 'A' }, { id: 'b', title: 'B' }] })
+      const keyOf = ['to-string', ['coalesce', ['get', 'key'], '']]
+      for (const [keys, clause] of [[undefined, ['==', keyOf, '']], ['a,b', ['in', ',', keyOf]]] as const) {
+        const { wrapper, map } = await mountMap({ layers: [multi] })
+        await paint(map, [tilePin('x/103', { rid: '103', ...(keys ? { key: keys } : {}) }, [11.2, 46.6], 'mapview-tiles-m')])
+        map.fire('click', { point: { x: 100, y: 100 }, originalEvent: { target: map.canvas } })
+        await flushPromises()
+        expect(map.filters.get('mapview-tiles-m|points|pins-active')).toEqual(['all', expect.anything(), ['all', ['==', ['to-string', ['get', 'rid']], '103'], clause]])
+        wrapper.unmount()
+      }
+    })
+
+    it('finds a padded attribute by tile id, since the expression would not match it', async () => {
+      const { wrapper, map } = await mountMap({ layers: [recordLayer()] })
+      await paint(map, [tilePin('x/103', { rid: ' 103 ' })])
+      const scans = vi.spyOn(map, 'querySourceFeatures')
+      await wrapper.setProps({ selected: 't:103' })
+      await paint(map, fakes.rendered)
+      expect(active(map)).toContain('["x/103"]')
+      map.fire('idle')
+      expect(scans).toHaveBeenCalled()
+    })
+
+    it('keeps a pin with neither a tile id nor a record id its own item', async () => {
+      const { wrapper, map } = await mountMap({ layers: [recordLayer()] })
+      await paint(map, [pin('', undefined, 11.2), pin('', undefined, 11.4)])
+      expect(inView(wrapper)).toHaveLength(2)
+    })
+
+    it('starts a source\'s index again past its cap and keeps the selection\'s parts', async () => {
+      const { wrapper, map } = await mountMap({ layers: [recordLayer()] })
+      await paint(map, [pin('lake/0', 'lake')])
+      await wrapper.setProps({ selected: 't:lake' })
+      await paint(map, fakes.rendered)
+      fakes.rendered = []
+      const filler = Array.from({ length: RECORD_INDEX_CAP }, (_, i) => tilePin(`f/${i}`, { data: `{"rid":"f${i}"}` }))
+      fakes.loaded = [pin('lake/1', 'lake'), ...filler]
+      loadMore(map)
+      expect(stateIds(map, 'selected')).toEqual(['lake/0', 'lake/1'])
+      fakes.loaded = [...fakes.loaded, pin('lake/2', 'lake')]
+      const parse = vi.spyOn(JSON, 'parse')
+      loadMore(map)
+      expect(parse.mock.calls.length).toBeGreaterThan(1)
+      parse.mockRestore()
+      expect(stateIds(map, 'selected')).toEqual(['lake/0', 'lake/1', 'lake/2'])
+      expect(active(map)).toContain('["lake/0","lake/1","lake/2"]')
     })
   })
 

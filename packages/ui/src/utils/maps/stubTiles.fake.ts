@@ -82,12 +82,19 @@ function encodeTile(points: Array<{ id: number; x: number; y: number; properties
   return new Uint8Array(tile)
 }
 
-/** The nine stations of a tile that pass the filter of its URL. */
+/**
+ * The nine stations of a tile that pass the filter of its URL. With `records` in the URL, `data` is JSON whose `record`
+ * is a record id two neighbouring features share, as the parts of one record do: `R<z>-<x>-<y>-<i / 2>`.
+ */
 export function stubTile(url: string): Uint8Array {
   const [, z, x, y] = /(\d+)\/(\d+)\/(\d+)\.pbf/.exec(url)!.map(Number) as [number, number, number, number]
-  const filter = decodeLayerFilter(new URL(url.replace(/^stub:/, 'http:')).searchParams.get('filter') ?? '') ?? {}
+  const params = new URL(url.replace(/^stub:/, 'http:')).searchParams
+  const filter = decodeLayerFilter(params.get('filter') ?? '') ?? {}
+  const records = params.has('records')
   const points = Array.from({ length: 9 }, (_, i) => {
-    const properties = { id: `${z}-${x}-${y}-${i}`, data: `Station ${z}/${x}/${y} ${i}`, active: i % 3 !== 0, origin: origins[i % 3]! }
+    const record = `R${z}-${x}-${y}-${Math.floor(i / 2)}`
+    const data = records ? JSON.stringify({ title: `Place ${record}`, record }) : `Station ${z}/${x}/${y} ${i}`
+    const properties = { id: `${z}-${x}-${y}-${i}`, data, active: i % 3 !== 0, origin: origins[i % 3]! }
     return { id: ((x * 31 + y) * 9 + i) % 2 ** 31, x: 512 + (i % 3) * 1536, y: 512 + Math.floor(i / 3) * 1536, properties }
   }).filter(({ properties }) => Object.entries(filter).every(([name, accepted]) => accepted.includes(String(properties[name as keyof typeof properties]))))
   return encodeTile(points)

@@ -3,7 +3,7 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
 
 import { describe, expect, it } from 'vitest'
-import { countOf, countsOf, isClusterFeature, isOversized, keysOf, labelOf, membersOf, recordOf, withClustering } from './tiles'
+import { countOf, countsOf, isClusterFeature, isOversized, keysOf, labelOf, membersOf, recordIdOf, recordOf, withClustering } from './tiles'
 
 describe('withClustering', () => {
   const url = 'https://t.test/{z}/{x}/{y}.pbf'
@@ -33,6 +33,12 @@ describe('records', () => {
   it('survives data that is not JSON', () => {
     expect(recordOf({ data: '{broken' })).toEqual({ name: '{broken' })
   })
+  it('reads a record\'s own id from its data, a number as text, nothing for an absent or empty one', () => {
+    expect(recordIdOf(recordOf({ id: 'ParkingStation/103', data: '{"rid":"103"}' }), 'rid')).toBe('103')
+    expect(recordIdOf(recordOf({ id: 'p/1', data: '{"rid":7}' }), 'rid')).toBe('7')
+    expect(recordIdOf(recordOf({ id: 'p/1', data: '{"rid":""}' }), 'rid')).toBeUndefined()
+    expect(recordIdOf(recordOf({ id: 'p/1', data: 'Name' }), 'rid')).toBeUndefined()
+  })
 })
 
 describe('clusters', () => {
@@ -42,6 +48,11 @@ describe('clusters', () => {
     expect(membersOf({ members: list })).toHaveLength(2)
     expect(membersOf({ members: 'oops' })).toEqual([])
     expect(membersOf({})).toEqual([])
+  })
+  it('knows members by their record id when one is named, by their tile id where they have none', () => {
+    const list = [{ id: 'ParkingStation/1', data: '{"rid":"1","title":"Garage"}' }, { id: 'x2', data: 'Kiosk' }]
+    expect(membersOf({ members: list }, undefined, 'id', undefined, 'rid')).toEqual([{ id: '1', label: 'Garage' }, { id: 'x2', label: 'Kiosk' }])
+    expect(membersOf({ members: list })[0]!.id).toBe('ParkingStation/1')
   })
   it('tells clusters and counts', () => {
     expect(isClusterFeature({ cluster: true })).toBe(true)

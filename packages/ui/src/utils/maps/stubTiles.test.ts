@@ -22,6 +22,11 @@ describe('stub tiles', () => {
     expect(features[4]!.loadGeometry()[0]![0]).toMatchObject({ x: 2048, y: 2048 })
   })
 
+  it('gives two neighbouring features one record id in their data when asked for records', () => {
+    const records = read('stub://tiles/layer/parking/8/136/90.pbf?records').map((feature) => JSON.parse(String(feature.properties.data)) as { record: string })
+    expect(records.map((record) => record.record)).toEqual(['R8-136-90-0', 'R8-136-90-0', 'R8-136-90-1', 'R8-136-90-1', 'R8-136-90-2', 'R8-136-90-2', 'R8-136-90-3', 'R8-136-90-3', 'R8-136-90-4'])
+  })
+
   it('keeps what the filter parameter lets through, as geo-api does', () => {
     const features = read('stub://tiles/layer/parking/8/136/90.pbf?filter=active%3Atrue%3Borigin%3AFAMAS')
     expect(features.map((feature) => feature.properties)).toEqual([expect.objectContaining({ active: true, origin: 'FAMAS' }), expect.objectContaining({ active: true, origin: 'FAMAS' }), expect.objectContaining({ active: true, origin: 'FAMAS' })])

@@ -29,6 +29,7 @@ import type { LayerFilter } from './layerFilters'
 import type { LayerInfo, LiveSet } from './layerModel'
 import {
   activeFilter,
+  activeWhere,
   activePinLayer,
   anchorSpecs,
   anchors,
@@ -56,12 +57,13 @@ import {
   ringLayer,
   shapeColor,
   shapeLayers,
+  shapeSelection,
   weightProperty,
 } from './layers'
 import type { LayerContext, LayerPalette } from './layers'
 import { drawArrow, drawDot, drawDotRing, drawPin, parseArrowImageId, parseDotImageId, parseDotRingImageId, parsePinImageId, pinTheme } from './pinImage'
 import type { PinTheme } from './pinImage'
-import { countOf, countsOf, isClusterFeature, isOversized, keysOf, labelOf, membersOf, recordOf, withClustering } from './tiles'
+import { countOf, countsOf, isClusterFeature, isOversized, keysOf, labelOf, membersOf, recordIdOf, recordOf, trimmedText, withClustering } from './tiles'
 import type { TileClustering, TileMember } from './tiles'
 import type { Bbox, MapShapeGeometry, Position } from './types'
 
@@ -98,6 +100,8 @@ export interface TileSpec {
   kind?: string
   initial?: string
   idProperty: string
+  /** Property of the record holding its own id, by which items are known instead of by `idProperty`. */
+  recordIdProperty?: string
   labelProperty?: string
   titleLangProperty?: string
   clustering?: TileClustering | false
@@ -165,6 +169,10 @@ export interface SceneItem {
   layerId?: string
   /** Absent for clusters, which have no identity of their own. */
   id?: string
+  /** The tile feature's own id, set when its source knows items by a record id property; feature state is keyed by it. */
+  tileId?: string
+  /** Whether the record id is a tile attribute, which an expression can match without looking through the tiles. */
+  byAttribute?: boolean
   label: string
   lng: number
   lat: number
@@ -222,6 +230,12 @@ interface Part {
   sources: string[]
 }
 
+type RecordItem = SceneItem & { id: string; tileId: string }
+const isRecordItem = (item: SceneItem | undefined): item is RecordItem => item?.id !== undefined && item.tileId !== undefined
+
+/** Tile ids a source keyed by record ids remembers before its index starts again. */
+export const RECORD_INDEX_CAP = 50_000
+
 const text = (value: unknown) => (typeof value === 'string' && value ? value : typeof value === 'number' ? String(value) : undefined)
 
 const NOT_SET = Symbol('not set')
@@ -254,7 +268,17 @@ export function createScene(map: MapLibreMap, options: () => SceneOptions, callb
   let expanded = false
   let linkKey: string | undefined
   let lastRing = ''
-  const marked: Record<FeatureState, StateTarget | undefined> = { selected: undefined, focused: undefined }
+  const marked: Record<FeatureState, StateTarget[]> = { selected: [], focused: [] }
+  /**
+   * The record selected on a source keyed by record ids. Its parts only grow, so a pin is selected again as soon as its
+   * tile loads again; `dirty` asks the next idle to look through the loaded tiles for more. With `where` the record is
+   * matched by an attribute and never looked for.
+   */
+  let recordSelection: { source: string; key: string; parts: StateTarget[]; where?: unknown; dirty: boolean } | undefined
+  /** Per source keyed by record ids: the record of each tile feature seen, and the parts of each record, so a feature's `data` is parsed once. */
+  const recordIndex = new Map<string, { byTile: Map<string, string>; parts: Map<string, StateTarget[]> }>()
+  /** The filter or paint last set per layer and property of a source keyed by record ids, so an unchanged one is not set again. */
+  const applied = new Map<string, string>()
   let theme: PinTheme = pinTheme(root)
   let hoverFrame = 0
 
@@ -511,6 +535,94 @@ export function createScene(map: MapLibreMap, options: () => SceneOptions, callb
 
   const activeIdOf = (context: LayerContext, current: SceneOptions) => (context.look ? (current.activeTileId ?? current.activeId) : current.activeId)
 
+  const recordKeyOf = (layerId: string | undefined, id: string) => `${layerId ?? ''}\u0000${id}`
+  const targetKey = (target: StateTarget) => `${target.sourceLayer ?? ''}\u0000${target.id}`
+
+  function indexOf(source: string) {
+    let index = recordIndex.get(source)
+    if (!index) recordIndex.set(source, (index = { byTile: new Map(), parts: new Map() }))
+    return index
+  }
+
+  /** Past `RECORD_INDEX_CAP` tile ids a source's index starts again; the selection keeps its parts in `recordSelection`. */
+  function remember(source: string, sourceLayer: string | undefined, tileId: string, recordKey: string) {
+    const tileKey = `${sourceLayer ?? ''}\u0000${tileId}`
+    if (recordIndex.get(source)?.byTile.has(tileKey)) return
+    if ((recordIndex.get(source)?.byTile.size ?? 0) >= RECORD_INDEX_CAP) recordIndex.delete(source)
+    const index = indexOf(source)
+    index.byTile.set(tileKey, recordKey)
+    const parts = index.parts.get(recordKey)
+    if (parts) parts.push({ source, sourceLayer, id: tileId })
+    else index.parts.set(recordKey, [{ source, sourceLayer, id: tileId }])
+  }
+
+  /** Reads the record of every loaded feature of a source not seen before, and returns the new parts of one record: the index may start again on the way. */
+  function scan(tile: TileSpec, recordKey: string): StateTarget[] {
+    const found: StateTarget[] = []
+    const names = { ...defaultTileProperties, ...tile.tileProps }
+    for (const sourceLayer of tile.layers) {
+      for (const feature of map.querySourceFeatures(tile.id, { sourceLayer })) {
+        const properties = (feature.properties ?? {}) as Record<string, unknown>
+        const tileId = text(properties[tile.idProperty])
+        if (tileId === undefined || recordIndex.get(tile.id)?.byTile.has(`${sourceLayer}\u0000${tileId}`)) continue
+        if (feature.geometry?.type.includes('Point') && isClusterFeature(properties, names)) continue
+        const keys = keysOf(properties, names)
+        const layerId = keys.length === 1 ? keys[0] : keys.length ? undefined : tile.layerId
+        const key = recordKeyOf(layerId, recordIdOf(recordOf(properties), tile.recordIdProperty!) ?? trimmedText(tileId) ?? '')
+        remember(tile.id, sourceLayer, tileId, key)
+        if (key === recordKey) found.push({ source: tile.id, sourceLayer, id: tileId })
+      }
+    }
+    return found
+  }
+
+  /** The parts of the record behind an item known so far, the item's own feature first. */
+  function knownParts(item: RecordItem): StateTarget[] {
+    const own: StateTarget = { source: item.sourceId, sourceLayer: item.sourceLayer, id: item.tileId }
+    const others = (recordIndex.get(item.sourceId)?.parts.get(recordKeyOf(item.layerId, item.id)) ?? []).filter((part) => targetKey(part) !== targetKey(own))
+    return [own, ...others]
+  }
+
+  /**
+   * The attribute match of a record: its id, and on a multi-key source the layer a feature's keys give it, as `tileItem`
+   * reads them (one key: that key; several: none; none: the source's layer), so a record of another key stays unselected.
+   */
+  function attributeWhere(tile: TileSpec, item: RecordItem): unknown {
+    const where: unknown[] = ['all', ['==', ['to-string', ['get', tile.recordIdProperty!]], item.id]]
+    if (!tile.keys?.length) return where
+    const key = ['to-string', ['coalesce', ['get', tile.tileProps?.key ?? defaultTileProperties.key], '']]
+    if (item.layerId === undefined) where.push(['in', ',', key])
+    else if (item.layerId === tile.layerId) where.push(['==', key, ''])
+    else where.push(['==', key, item.layerId])
+    return where
+  }
+
+  function setOnce(layer: string, property: string, value: unknown, set: () => void) {
+    const json = JSON.stringify(value)
+    if (applied.get(`${layer}|${property}`) === json) return
+    applied.set(`${layer}|${property}`, json)
+    set()
+  }
+
+  /** Draws the selected record on one context of a source keyed by record ids, from what is known of it: no tile is read here. */
+  function recordLook(entry: Entry) {
+    const { context } = entry
+    const selection = recordSelection?.source === entry.tile!.id ? recordSelection : undefined
+    const ids = layerIds(context)
+    if (map.getLayer(ids.active)) {
+      const filter = selection?.where !== undefined ? activeWhere(selection.where as never) : activeFilter(context, (selection?.parts ?? []).filter((part) => part.sourceLayer === context.sourceLayer).map((part) => part.id))
+      setOnce(ids.active, 'filter', filter, () => map.setFilter(ids.active, filter as never))
+    }
+    context.selectedWhere = selection?.where as never
+    if (!map.getLayer(ids.fill)) return
+    const paint = shapeSelection(context)
+    setOnce(ids.fill, 'fill-opacity', paint.fillOpacity, () => map.setPaintProperty(ids.fill, 'fill-opacity', paint.fillOpacity as never))
+    setOnce(ids.outline, 'line-width', paint.outlineWidth, () => map.setPaintProperty(ids.outline, 'line-width', paint.outlineWidth as never))
+    setOnce(ids.line, 'line-width', paint.lineWidth, () => map.setPaintProperty(ids.line, 'line-width', paint.lineWidth as never))
+  }
+
+  const recordLooks = () => contexts.filter((entry) => entry.kind === 'tiles' && entry.tile?.recordIdProperty).forEach(recordLook)
+
   /** The parts the scene should have, each with a key that changes when its sources or layers must be built again. */
   function wantedParts(current: SceneOptions, looks: KindLook) {
     const { clusterSettings: settings } = current
@@ -645,8 +757,17 @@ export function createScene(map: MapLibreMap, options: () => SceneOptions, callb
           for (const entry of contexts.filter((candidate) => candidate.tile?.id === tile.id)) {
             for (const layer of shapeLayers(entry.context)) addBefore(layer, anchors.pins)
             addBefore(pinLayer(entry.context), anchors.actives)
-            addBefore(activePinLayer(entry.context, activeIdOf(entry.context, current)), anchors.live)
+            addBefore(activePinLayer(entry.context, tile.recordIdProperty ? undefined : activeIdOf(entry.context, current)), anchors.live)
             layers.push(...layerList(entry.context, 'tiles'))
+            if (!tile.recordIdProperty) continue
+            const ids = layerIds(entry.context)
+            for (const key of [`${ids.active}|filter`, `${ids.fill}|fill-opacity`, `${ids.outline}|line-width`, `${ids.line}|line-width`]) applied.delete(key)
+            recordLook(entry)
+          }
+          recordIndex.delete(tile.id)
+          if (recordSelection?.source === tile.id) {
+            recordSelection.dirty = recordSelection.where === undefined
+            if (installed) mark('selected', marked.selected)
           }
           return { key, sources: [tile.id], layers }
         },
@@ -668,6 +789,7 @@ export function createScene(map: MapLibreMap, options: () => SceneOptions, callb
         if (map.isSourceLoaded(part.tile.source)) {
           ;(map.getSource(part.tile.source) as VectorTileSource | undefined)?.setTiles([part.tile.url])
           tileUrls.set(part.tile.source, part.tile.url)
+          recordIndex.delete(part.tile.source)
           continue
         }
       }
@@ -718,6 +840,8 @@ export function createScene(map: MapLibreMap, options: () => SceneOptions, callb
   function install() {
     parts.clear()
     tileUrls.clear()
+    applied.clear()
+    recordIndex.clear()
     liveUploaded.clear()
     addedImages = []
     uploaded = undefined
@@ -735,9 +859,9 @@ export function createScene(map: MapLibreMap, options: () => SceneOptions, callb
     reconcile(current, looks)
     upload(current, looks)
     for (const which of ['selected', 'focused'] as const) {
-      const ref = marked[which]
-      marked[which] = undefined
-      mark(which, ref)
+      const refs = marked[which]
+      marked[which] = []
+      mark(which, refs)
     }
   }
 
@@ -756,13 +880,15 @@ export function createScene(map: MapLibreMap, options: () => SceneOptions, callb
   function look() {
     if (!installed) return
     const current = options()
-    for (const { context, kind } of contexts) {
+    for (const entry of contexts) {
+      const { context, kind } = entry
       if (kind === 'live') continue
       context.activeKind = current.activeKind
       const ids = layerIds(context)
       if (kind !== 'shapes' && map.getLayer(ids.pins)) {
         map.setLayoutProperty(ids.pins, 'icon-image', iconImage(context, 'normal') as never)
-        map.setFilter(ids.active, activeFilter(context, activeIdOf(context, current)) as never)
+        if (entry.tile?.recordIdProperty) recordLook(entry)
+        else map.setFilter(ids.active, activeFilter(context, activeIdOf(context, current)) as never)
         if (kind === 'tiles') map.setFilter(ids.pins, pinFilter(context) as never)
       }
       if (kind === 'tiles' && map.getLayer(ids.fill)) {
@@ -856,17 +982,16 @@ export function createScene(map: MapLibreMap, options: () => SceneOptions, callb
     source.setData({ type: 'FeatureCollection', features })
   }
 
-  function mark(which: FeatureState, ref: StateTarget | undefined) {
-    const previous = marked[which]
-    if (previous && installed) {
+  function mark(which: FeatureState, refs: StateTarget[]) {
+    for (const previous of installed ? marked[which] : []) {
       try {
         map.setFeatureState(previous, { [which]: false })
       } catch {
         // The source is gone with a style reload.
       }
     }
-    marked[which] = ref
-    if (ref && installed) {
+    marked[which] = refs
+    for (const ref of installed ? refs : []) {
       try {
         map.setFeatureState(ref, { [which]: true })
       } catch {
@@ -877,16 +1002,54 @@ export function createScene(map: MapLibreMap, options: () => SceneOptions, callb
 
   const isShapeType = (type: ItemType) => type === 'line' || type === 'polygon'
 
-  /** Draws the shape with this id (or a tile shape, given its item) as selected; anything else clears it. */
+  /** Draws the shape with this id (or a tile shape, given its item, or every part of a tile record) as selected; anything else clears it. */
   function markSelected(id: string | undefined, item?: SceneItem) {
     const own = id === undefined ? undefined : byId.get(id)
-    if (own?.isShape) return mark('selected', { source: SHAPES, id: own.id })
-    mark('selected', id !== undefined && item?.id === id && isShapeType(item.type) ? { source: item.sourceId, sourceLayer: item.sourceLayer, id } : undefined)
+    if (!own?.isShape && id !== undefined && item?.id === id && isRecordItem(item)) return selectRecord(item)
+    if (recordSelection) {
+      recordSelection = undefined
+      recordLooks()
+    }
+    if (own?.isShape) return mark('selected', [{ source: SHAPES, id: own.id }])
+    mark('selected', id !== undefined && item?.id === id && isShapeType(item.type) ? [{ source: item.sourceId, sourceLayer: item.sourceLayer, id }] : [])
   }
 
-  /** Draws a shape as focused; pins are focused through `ring`. */
+  function selectRecord(item: RecordItem) {
+    const tile = entryOf(item.sourceId)?.tile
+    const key = recordKeyOf(item.layerId, item.id)
+    const where = item.byAttribute && tile ? attributeWhere(tile, item) : undefined
+    const same = recordSelection?.source === item.sourceId && recordSelection.key === key ? recordSelection : undefined
+    const known = new Set<string>()
+    const parts = where !== undefined ? [] : [...knownParts(item), ...(same?.parts ?? [])].filter((part) => !known.has(targetKey(part)) && !!known.add(targetKey(part)))
+    recordSelection = { source: item.sourceId, key, parts, where, dirty: where === undefined }
+    mark('selected', parts)
+    recordLooks()
+  }
+
+  /** Draws a shape, or every known part of the tile record a pin or shape belongs to, as focused; pins are focused through `ring`. */
   function markFocused(item: SceneItem | undefined) {
-    mark('focused', item?.id !== undefined && isShapeType(item.type) ? { source: item.sourceId, sourceLayer: item.sourceLayer, id: item.id } : undefined)
+    if (isRecordItem(item)) return mark('focused', knownParts(item))
+    mark('focused', item?.id !== undefined && isShapeType(item.type) ? [{ source: item.sourceId, sourceLayer: item.sourceLayer, id: item.id }] : [])
+  }
+
+  const onSourceData = (event: { sourceId?: string }) => {
+    if (recordSelection && recordSelection.where === undefined && event.sourceId === recordSelection.source) recordSelection.dirty = true
+  }
+
+  /** Looks through the tiles loaded since for more parts of the selected record. */
+  function onIdle() {
+    const selection = recordSelection
+    if (!selection?.dirty || !installed) return
+    selection.dirty = false
+    const tile = entryOf(selection.source)?.tile
+    if (!tile) return
+    const found = scan(tile, selection.key)
+    const known = new Set(selection.parts.map(targetKey))
+    const added = [...(recordIndex.get(tile.id)?.parts.get(selection.key) ?? []), ...found].filter((part) => !known.has(targetKey(part)) && !!known.add(targetKey(part)))
+    if (!added.length) return
+    selection.parts = [...selection.parts, ...added]
+    mark('selected', selection.parts)
+    recordLooks()
   }
 
   /** Lays the focus ring over these positions, in the shape of the marker; nothing is set when nothing changed, so a map at rest stays at rest. */
@@ -936,7 +1099,9 @@ export function createScene(map: MapLibreMap, options: () => SceneOptions, callb
       callbacks.warn?.(tile.layerId, 'A feature carries a data attribute past the size limit; it was ignored.')
     }
     const record = recordOf(properties)
-    const id = text(properties[tile.idProperty]) ?? ''
+    const tileId = text(properties[tile.idProperty]) ?? ''
+    const recordId = tile.recordIdProperty ? recordIdOf(record, tile.recordIdProperty) : undefined
+    const id = tile.recordIdProperty ? (recordId ?? trimmedText(tileId) ?? '') : tileId
     const geometry = feature.geometry
     const positions = flattenPositions((geometry as { coordinates: unknown }).coordinates)
     const bbox = bboxOfPositions(positions)
@@ -945,6 +1110,12 @@ export function createScene(map: MapLibreMap, options: () => SceneOptions, callb
     const keys = keysOf(properties, names)
     const layerId = keys.length === 1 ? keys[0] : keys.length ? undefined : tile.layerId
     const base = { sourceId: tile.id, sourceLayer: feature.sourceLayer, lng, lat, tiles: true, layerId }
+    const byRecord = !!tile.recordIdProperty
+    // The expression compares the attribute untrimmed, so a padded value is found by tile id instead.
+    const attribute = byRecord ? properties[tile.recordIdProperty!] : undefined
+    const byAttribute = recordId !== undefined && (typeof attribute === 'number' ? String(attribute) : attribute) === recordId
+    const known = byRecord ? { id, tileId, ...(byAttribute ? { byAttribute: true } : {}) } : { id }
+    const recordKey = byRecord && id ? `r:${tile.id}:${recordKeyOf(layerId, id)}` : undefined
     if (geometry.type === 'Point' || geometry.type === 'MultiPoint') {
       // Only points can be clusters: a `count` or `cluster` flag on a line or an area is not read at all.
       if (isClusterFeature(properties, names)) {
@@ -956,18 +1127,20 @@ export function createScene(map: MapLibreMap, options: () => SceneOptions, callb
           label: '',
           count: countOf(properties, names),
           zoom: map.getZoom(),
-          members: membersOf(properties, tile.labelProperty, tile.idProperty, names),
+          members: membersOf(properties, tile.labelProperty, tile.idProperty, names, tile.recordIdProperty),
           layerCounts: counts,
           extra: extraFor(counts, context.tileBandsKey),
         }
       }
       const label = labelOf(record, tile.labelProperty, tile.idProperty) || id
       const point: MapPoint = { id, lng, lat, label, kind: tile.kind, initial: tile.initial, properties: record }
-      return { ...base, key: `p:${tile.id}:${id}:${lng.toFixed(5)},${lat.toFixed(5)}`, type: 'point', id, label, count: 1, feature: point }
+      if (byRecord && tileId) remember(tile.id, feature.sourceLayer, tileId, recordKeyOf(layerId, id))
+      return { ...base, key: recordKey ?? `p:${tile.id}:${id}:${lng.toFixed(5)},${lat.toFixed(5)}`, type: 'point', ...known, label, count: 1, feature: point }
     }
     const label = labelOf(record, tile.labelProperty, tile.idProperty) || id
     const shape: MapShape = { id, label, kind: tile.kind, geometry: geometry as unknown as MapShapeGeometry, properties: record }
-    return { ...base, key: `s:${tile.id}:${id}`, type: geometry.type.includes('Line') ? 'line' : 'polygon', id, label, count: 1, feature: shape }
+    if (byRecord && tileId) remember(tile.id, feature.sourceLayer, tileId, recordKeyOf(layerId, id))
+    return { ...base, key: recordKey ?? `s:${tile.id}:${id}`, type: geometry.type.includes('Line') ? 'line' : 'polygon', ...known, label, count: 1, feature: shape }
   }
 
   function itemOf(feature: MapGeoJSONFeature): SceneItem | undefined {
@@ -1096,6 +1269,8 @@ export function createScene(map: MapLibreMap, options: () => SceneOptions, callb
   map.on('mousemove', onMove)
   map.on('mouseout', () => callbacks.hover(undefined))
   map.on('zoomend', onZoomEnd)
+  map.on('idle', onIdle)
+  map.on('sourcedata', onSourceData as never)
   map.on('boxzoomcancel', onBoxCancel as never)
 
   async function clusterLeaves(sourceId: string, clusterId: number, limit: number, offset: number): Promise<Array<{ id: string; position?: Position }>> {
@@ -1119,6 +1294,8 @@ export function createScene(map: MapLibreMap, options: () => SceneOptions, callb
     map.off('click', onClick)
     map.off('mousemove', onMove)
     map.off('zoomend', onZoomEnd)
+    map.off('idle', onIdle)
+    map.off('sourcedata', onSourceData as never)
     map.off('boxzoomcancel', onBoxCancel as never)
   }
 
