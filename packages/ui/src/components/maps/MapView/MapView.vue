@@ -623,6 +623,11 @@ function schedule(idle = false) {
 /** A feature selected from outside that the tiles had not drawn yet is chosen when it comes into view; if the map is idle and it is not there, `error` is raised and nothing is selected. */
 function settleAwaited(idle: boolean) {
   if (awaiting === undefined) return
+  // A selection made since replaces the wait: the old key is neither reported nor allowed to clear the new one.
+  if (selected.value !== awaiting) {
+    awaiting = undefined
+    return
+  }
   const id = awaiting
   const item = visibleItems.value.find((entry) => entry.type !== 'cluster' && keyOfItem(entry) === id)
   if (item) {
@@ -925,11 +930,11 @@ function selectionFound(id: string, initial: boolean) {
 }
 
 watch(selected, (id, previous) => {
+  if (awaiting !== id) awaiting = undefined
   if (id === undefined) {
     pickedFeature.value = undefined
     pickedItem.value = undefined
     pickedKey.value = undefined
-    awaiting = undefined
     waitingKey = undefined
     if (previous !== undefined) emit('clear', { previous: lastRecord })
     lastRecord = undefined

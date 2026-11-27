@@ -1084,6 +1084,20 @@ describe('MapView with layers', () => {
       expect(wrapper.emitted('select')).toBeUndefined()
     })
 
+    it('drops the wait for a key from outside when another feature is picked before the map is idle (TS-19)', async () => {
+      const { wrapper, map } = await mountMap({ layers: [tileLayer('t')] })
+      await wrapper.setProps({ selected: 't:ghost' })
+      await flushPromises()
+      fakes.rendered = [tilePin('x1', { data: JSON.stringify({ title: 'Castle' }) })]
+      map.fire('click', { point: { x: 100, y: 100 }, originalEvent: { target: map.canvas } })
+      await flushPromises()
+      await paint(map, fakes.rendered)
+      expect(wrapper.emitted('error')).toBeUndefined()
+      expect(wrapper.emitted('update:selected')).toEqual([['t:x1']])
+      expect(wrapper.emitted('clear')).toBeUndefined()
+      expect(wrapper.emitted('select')!.at(-1)![0]).toMatchObject({ feature: { id: 'x1', title: 'Castle' }, source: 'pointer' })
+    })
+
     it('selects a tile feature set from outside as soon as it is drawn (TS-19)', async () => {
       const { wrapper, map } = await mountMap({ layers: [tileLayer('t')], selected: 't:x1' })
       await paint(map, [tilePin('x1', { data: JSON.stringify({ title: 'Castle' }) })])
