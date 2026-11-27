@@ -3,7 +3,8 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
 
 import { afterEach, describe, expect, it, vi } from 'vitest'
-import { dotImageId, drawDot, drawPin, parseDotImageId, parsePinImageId, pinImageId, pinTheme, pinHeight, pinWidth } from './pinImage'
+import { contrastRatio, parseColor } from './colors'
+import { calloutDotImageId, calloutImageId, calloutStretch, calloutTint, dotImageId, drawCallout, drawCalloutDot, drawDot, drawPin, parseCalloutImageId, parseDotImageId, parsePinImageId, pinImageId, pinTheme, pinHeight, pinWidth } from './pinImage'
 
 const theme = { surface: 'S', ink: 'I', letter: 'L', neutral: 'N', dimmed: 'D', focus: 'F', font: 'Sans' }
 
@@ -28,6 +29,10 @@ function stubCanvas() {
     },
     beginPath: vi.fn(),
     arc: vi.fn(),
+    roundRect: vi.fn(),
+    moveTo: vi.fn(),
+    lineTo: vi.fn(),
+    closePath: vi.fn(),
     drawImage: vi.fn(),
     getImageData: (_x: number, _y: number, w: number, h: number) => ({ width: w, height: h }),
   }
@@ -108,5 +113,50 @@ describe('pin image', () => {
     element.style.setProperty('--color-map-letter', '7 8 9')
     expect(pinTheme(element)).toMatchObject({ ink: 'rgb(4, 5, 6)', letter: 'rgb(7, 8, 9)' })
     element.remove()
+  })
+
+  describe('callout', () => {
+    const light = { ...theme, surface: 'rgb(255, 255, 255)', ink: 'rgb(31, 33, 37)', dimmed: 'rgb(180, 180, 180)' }
+
+    it('round-trips the ids of the pill and of its dot, and refuses another head or state', () => {
+      expect(parseCalloutImageId(calloutImageId('dim', 'rgb(1, 2, 3)'))).toEqual({ dot: false, state: 'dim', color: 'rgb(1, 2, 3)' })
+      expect(parseCalloutImageId(calloutDotImageId('normal', ''))).toEqual({ dot: true, state: 'normal', color: '' })
+      expect(parseCalloutImageId('callout|active|red')).toBeUndefined()
+      expect(parseCalloutImageId('live|normal|red|V|')).toBeUndefined()
+    })
+
+    it('tints the pill lightly with the layer colour, and lighter still where the ink would fall under 4.5:1', () => {
+      expect(calloutTint('rgb(237, 97, 97)', light)).toBe('rgb(252, 228, 228)')
+      const pale = { ...light, ink: 'rgb(110, 110, 110)' }
+      expect(calloutTint('#000000', pale)).not.toBe('rgb(212, 212, 212)')
+      for (const [color, on] of [['#000000', pale], ['#000000', light], ['#ff0000', light], ['#0000ff', pale], ['rgb(237, 97, 97)', light]] as const) {
+        expect(contrastRatio(parseColor(calloutTint(color, on))!, parseColor(on.ink)!)).toBeGreaterThanOrEqual(4.5)
+      }
+      expect(calloutTint('hsl(1, 100%, 50%)', light)).toBe(light.surface)
+    })
+
+    it('stretches only beside the tail and in the body, in image pixels', () => {
+      expect(calloutStretch(2)).toEqual({ stretchX: [[26, 30], [50, 54]], stretchY: [[22, 26]], content: [24, 6, 56, 42] })
+      expect(calloutStretch(3).content).toEqual([36, 9, 84, 63])
+    })
+
+    it('draws the pill as a rim of the colour round its tint, in the dimmed token when dimmed', () => {
+      const calls = stubCanvas()
+      const pixels = drawCallout('normal', 'rgb(237, 97, 97)', light, 2)!
+      expect([pixels.width, pixels.height]).toEqual([80, 62])
+      expect(calls.fills).toEqual(['rgb(237, 97, 97)', 'rgb(252, 228, 228)'])
+      calls.fills.length = 0
+      drawCallout('dim', 'rgb(237, 97, 97)', light, 2)
+      expect(calls.fills[0]).toBe('rgb(180, 180, 180)')
+    })
+
+    it('draws the dot as a 6 px disc of the colour, and a dimmed one ringed in ink', () => {
+      const calls = stubCanvas()
+      expect(drawCalloutDot('normal', 'red', light, 2)).toEqual({ width: 12, height: 12 })
+      expect(calls.fills).toEqual(['red'])
+      calls.fills.length = 0
+      drawCalloutDot('dim', 'red', light, 2)
+      expect(calls.fills).toEqual([light.ink, 'rgb(180, 180, 180)'])
+    })
   })
 })

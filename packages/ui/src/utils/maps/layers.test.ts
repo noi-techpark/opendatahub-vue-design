@@ -3,8 +3,8 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
 
 import { describe, expect, it } from 'vitest'
-import { activeFilter, iconImage, layerIds, pinLayer, shapeLayers } from './layers'
-import type { LayerContext } from './layers'
+import { activeFilter, anchors, iconImage, layerIds, liveAnchorOf, liveLayerSpecs, pinLayer, shapeLayers } from './layers'
+import type { LayerContext, LiveContext } from './layers'
 
 const palette = { ink: 'ink', neutral: 'neutral', dimmed: 'dimmed', focus: 'focus' }
 const client: LayerContext = { source: 's', idProperty: 'id', palette }
@@ -55,5 +55,77 @@ describe('layers', () => {
     expect(activeFilter(tile, 'a')).toEqual(['all', expect.anything(), ['has', 'key'], ['==', ['to-string', ['get', 'key']], 'a']])
     expect(activeFilter(tile, ['a/0', 'a/1'])).toEqual(['all', expect.anything(), ['has', 'key'], ['in', ['to-string', ['get', 'key']], ['literal', ['a/0', 'a/1']]]])
     expect(activeFilter(tile, [])).toEqual(['==', ['geometry-type'], 'None'])
+  })
+
+  describe('live callouts', () => {
+    const live: LiveContext = { id: 'l', source: 'l', color: 'red', initial: 'V', palette, clustered: false }
+    const byId = (specs: ReturnType<typeof liveLayerSpecs>) => Object.fromEntries(specs.map((spec) => [spec.id, spec as unknown as { minzoom?: number; filter: unknown; layout: Record<string, unknown>; paint?: Record<string, unknown> }]))
+
+    it('puts the pill under the pins, an invisible obstacle per dot between them, and the dot on top, with no bearing arrow', () => {
+      const specs = liveLayerSpecs({ ...live, callout: { minZoom: 12 } })
+      expect(specs.map((spec) => [spec.id, liveAnchorOf(spec.id)])).toEqual([
+        ['l|callout', anchors.obstacles],
+        ['l|obstacle', anchors.pins],
+        ['l|dot', anchors.focus],
+      ])
+    })
+
+    it('always draws a dot, which never drops a pin, while its obstacle keeps a shrunk box for the pills to avoid', () => {
+      const specs = byId(liveLayerSpecs({ ...live, callout: { minZoom: 12 } }))
+      const dot = specs['l|dot']!
+      expect(dot.layout).toMatchObject({ 'icon-allow-overlap': true, 'icon-ignore-placement': true })
+      expect(dot.minzoom).toBeUndefined()
+      expect(JSON.stringify(dot.layout['icon-image'])).toContain('"cdot|"')
+      expect(dot.layout['text-field']).toBeUndefined()
+      const obstacle = specs['l|obstacle']!
+      expect(obstacle.layout).toMatchObject({ 'icon-image': dot.layout['icon-image'], 'icon-allow-overlap': true, 'icon-ignore-placement': false, 'icon-padding': [-2, -2, -2, -2] })
+      expect(obstacle.paint).toEqual({ 'icon-opacity': 0 })
+    })
+
+    it('draws a pill only from the callout zoom and only for a feature with a label, dropping it when it finds no room', () => {
+      const pill = byId(liveLayerSpecs({ ...live, callout: { minZoom: 14 } }))['l|callout']!
+      expect(pill.minzoom).toBe(14)
+      expect(pill.filter).toEqual(['all', ['!', ['has', 'point_count']], ['!=', ['coalesce', ['get', 'label'], ''], '']])
+      expect(pill.layout).toMatchObject({ 'icon-allow-overlap': false, 'icon-ignore-placement': false, 'text-allow-overlap': false, 'text-field': ['coalesce', ['get', 'label'], ''] })
+      expect(pill.layout['text-optional']).toBeUndefined()
+    })
+
+    it('leaves the tail out of the pill\'s box and hangs the tail\'s tip on the dot', () => {
+      const pill = byId(liveLayerSpecs({ ...live, callout: { minZoom: 12 } }))['l|callout']!
+      expect(pill.layout).toMatchObject({ 'icon-padding': [0, 0, -9, 0], 'icon-text-fit': 'both', 'text-anchor': 'bottom', 'text-offset': [0, -0.92], 'text-font': ['Noto Sans Bold'] })
+      expect(pill.paint).toEqual({ 'text-color': 'ink' })
+    })
+
+    it('names the images by the dimmed state and the feature\'s colour over the layer\'s', () => {
+      const specs = byId(liveLayerSpecs({ ...live, callout: { minZoom: 12 } }))
+      const image = JSON.stringify(specs['l|callout']!.layout['icon-image'])
+      expect(image).toContain('"callout|"')
+      expect(image).toContain('"stale"')
+      expect(image).toContain('["coalesce",["get","color"],"red"]')
+    })
+
+    it('keeps the cluster pins above 300 features, with an obstacle under the pins', () => {
+      const specs = liveLayerSpecs({ ...live, clustered: true, callout: { minZoom: 12 } })
+      expect(specs.map((spec) => [spec.id, liveAnchorOf(spec.id)])).toEqual([
+        ['l|callout', anchors.obstacles],
+        ['l|obstacle', anchors.pins],
+        ['l|dot', anchors.focus],
+        ['l|cluster', anchors.focus],
+        ['l|cluster-obstacle', anchors.pins],
+      ])
+      expect(liveLayerSpecs({ ...live, clustered: true }).map((spec) => spec.id)).toEqual(['l|arrow', 'l|dot', 'l|cluster'])
+    })
+
+    it('lets pins claim their place in the collision index only beside a callout layer, still always drawn', () => {
+      expect(pinLayer(client).layout).toMatchObject({ 'icon-allow-overlap': true, 'icon-ignore-placement': true })
+      expect(pinLayer({ ...client, claimsPlace: true }).layout).toMatchObject({ 'icon-allow-overlap': true, 'icon-ignore-placement': false })
+      expect(pinLayer({ ...client, claimsPlace: true, hideOverlap: true }).layout).toMatchObject({ 'icon-allow-overlap': false, 'icon-ignore-placement': false })
+    })
+
+    it('draws the ringed discs with arrows and labels beside them without the option', () => {
+      const specs = byId(liveLayerSpecs(live))
+      expect(Object.keys(specs)).toEqual(['l|arrow', 'l|dot'])
+      expect(specs['l|dot']!.layout).toMatchObject({ 'icon-ignore-placement': true, 'text-anchor': 'left', 'text-optional': true })
+    })
   })
 })

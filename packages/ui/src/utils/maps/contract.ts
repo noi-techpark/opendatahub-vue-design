@@ -94,10 +94,22 @@ export interface MapFeaturesSource {
   features: readonly MapFeatureInput[]
 }
 
+/** How a live layer draws a feature: `dot` is the ringed disc with the label beside it; `callout` is a small dot at the position with the label in a pill whose tail points at it. */
+export type LiveMarker = 'dot' | 'callout'
+
 export interface MapLiveSource {
   type: 'live'
   /** The last positions the page read; replace the array on every update. The component never fetches or polls. */
   features: readonly MapFeatureInput[]
+  /**
+   * Default `dot`. With `callout` every feature always draws its dot, on top of every static layer. A pill is placed
+   * only where it covers no pin of any layer and no dot of any callout layer; one without room is left out, a feature
+   * without a `label` gets none, and no bearing arrow is drawn. The pins keep their placement and visibility in every
+   * clustering strategy; beside a callout layer they hide the basemap's labels beneath them.
+   */
+  marker?: LiveMarker
+  /** With `callout`: the zoom from which pills are drawn; below it only dots. Default 12. */
+  calloutMinZoom?: number
 }
 
 export type MapLayerSource = MapTilesSource | MapFeaturesSource | MapLiveSource
@@ -245,6 +257,8 @@ export interface MapErrorEvent {
   layerId?: string
   message: string
 }
+
+export const defaultCalloutMinZoom = 12
 
 export const defaultTileProperties: MapTileProperties = { cluster: 'cluster', count: 'count', members: 'members', counts: 'counts', key: 'key' }
 

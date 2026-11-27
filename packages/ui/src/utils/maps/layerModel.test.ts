@@ -3,7 +3,7 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
 
 import { describe, expect, it, vi } from 'vitest'
-import type { MapFeatureInput, MapLayerSpec } from './contract'
+import type { MapFeatureInput, MapLayerSpec, MapLiveSource } from './contract'
 import { allLayers, leafLayers } from './contract'
 import { compileLayers, compileLegacy } from './layerModel'
 
@@ -42,6 +42,14 @@ describe('compileLayers', () => {
     ])
     expect(compiled.live[0]!.features[0]!.id).toBe('vehicles:v1')
     expect(compiled.specs.get('accommodation')!.meta).toEqual({ distribution: 'accommodation.accommodations' })
+  })
+
+  it('passes the callout marker of a live layer on with its zoom, 12 by default, and nothing for the default marker', () => {
+    const at = (source: Partial<MapLiveSource>) => compileLayers([{ id: 'v', title: 'V', source: { type: 'live', features: [place('v1')], ...source } }], undefined, undefined).live[0]!
+    expect(at({ marker: 'callout' }).callout).toEqual({ minZoom: 12 })
+    expect(at({ marker: 'callout', calloutMinZoom: 14 }).callout).toEqual({ minZoom: 14 })
+    expect(at({}).callout).toBeUndefined()
+    expect(at({ marker: 'dot', calloutMinZoom: 14 }).callout).toBeUndefined()
   })
 
   it('takes colour, letter and name per kind from the layers, over the page\'s kinds', () => {

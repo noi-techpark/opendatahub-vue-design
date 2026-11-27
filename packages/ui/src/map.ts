@@ -10,6 +10,7 @@ export type { MapFeature, MapKinds, MapKindStyle, MapPoint, MapShape, MapTileSou
 export { allLayers, leafLayers } from './utils/maps/contract'
 export type {
   ClusterStrategy,
+  LiveMarker,
   MapAreaContext,
   MapClearEvent,
   MapClusterEvent,

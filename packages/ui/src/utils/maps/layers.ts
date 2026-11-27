@@ -9,7 +9,7 @@ import type { LayerSpecification } from 'maplibre-gl'
 import { MAX_COUNTS } from './bandImage'
 import type { MapTileProperties } from './contract'
 import { defaultTileProperties } from './contract'
-import { dotRingImageId, pinImageId } from './pinImage'
+import { callout, dotRingImageId, pinImageId } from './pinImage'
 import type { PinSpec } from './pinImage'
 
 type Expression = unknown[] | string | number | boolean
@@ -70,6 +70,8 @@ export interface LayerContext {
   scaled?: boolean
   /** Hide the marker that collides with one drawn before it, instead of letting them overlap. */
   hideOverlap?: boolean
+  /** A live layer draws callouts: the pins, always drawn, still enter the collision index, so no pill is placed over them. */
+  claimsPlace?: boolean
   /** Features drawn as selected besides those with the `selected` feature state: a record matched by an attribute. */
   selectedWhere?: Expression
 }
@@ -178,6 +180,9 @@ export function markerScale(marker: MarkerLook | undefined): number {
   return (marker?.shape === 'compact' ? 0.58 : 1) * (marker?.size ?? 1)
 }
 
+/** Whether a pin layer stays out of the collision index; set again on the pin layers when callouts come or go. */
+export const ignoresPlacement = (context: LayerContext) => !context.hideOverlap && !context.claimsPlace
+
 /** Layout of a pin symbol; the pin hangs from its tip (the image's bottom edge lies 8 px under the coordinate), a dot is centred. */
 function markerLayout(context: LayerContext) {
   const dot = context.marker?.shape === 'dot'
@@ -186,7 +191,7 @@ function markerLayout(context: LayerContext) {
     'icon-offset': dot ? [0, 0] : [0, 8],
     'icon-size': context.scaled ? ['*', markerScale(context.marker), ['coalesce', ['get', 'scale'], 1]] : markerScale(context.marker),
     'icon-allow-overlap': !context.hideOverlap,
-    'icon-ignore-placement': !context.hideOverlap,
+    'icon-ignore-placement': ignoresPlacement(context),
     'symbol-sort-key': sortKey(context),
   }
 }
@@ -288,9 +293,19 @@ export const focusLayer = 'mapview-focus-ring'
 /**
  * Empty layers that fix the drawing order, so a part of the scene (the client points, one tile
  * source, one live layer) can be rebuilt without touching the others: each part inserts its layers
- * below its anchor. From the bottom: the area, shapes, pins, the selected pin, live markers, the ring.
+ * below its anchor. From the bottom: the area, shapes, callout pills, callout obstacles, pins, the
+ * selected pin, live markers, the ring. MapLibre places symbols from the top layer down, so pins
+ * claim their place before the obstacles, and both before any pill.
  */
-export const anchors = { shapes: 'mapview-anchor-shapes', pins: 'mapview-anchor-pins', actives: 'mapview-anchor-actives', live: 'mapview-anchor-live', focus: 'mapview-anchor-focus' } as const
+export const anchors = {
+  shapes: 'mapview-anchor-shapes',
+  callouts: 'mapview-anchor-callouts',
+  obstacles: 'mapview-anchor-obstacles',
+  pins: 'mapview-anchor-pins',
+  actives: 'mapview-anchor-actives',
+  live: 'mapview-anchor-live',
+  focus: 'mapview-anchor-focus',
+} as const
 
 export function anchorSpecs(): LayerSpecification[] {
   return Object.values(anchors).map((id) => ({ id, type: 'symbol', source: focusSource, filter: ['==', ['geometry-type'], 'None'] })) as unknown as LayerSpecification[]
@@ -358,18 +373,88 @@ export interface LiveContext {
   palette: LayerPalette
   /** Whether the source clusters (above 300 features, MAP-502). */
   clustered: boolean
+  /** Draw callouts instead of discs, with pills from this zoom on. */
+  callout?: { minZoom: number }
 }
 
 // The label is drawn from the basemap's glyphs; this is the font of the default Positron style.
 const glyphFont = ['Noto Sans Regular']
+const glyphFontBold = ['Noto Sans Bold']
 
-/** A live layer: bearing arrows under ringed discs with the layer's letter, the client's label beside each, and cluster pins above 300 features. Every symbol ignores placement, so markers never hide one another; live layers sit above every static one (MAP-008). */
+/** Ems of the 12 px pill text by which it is raised, so the tail's tip lands on the dot's centre. */
+const calloutTextOffset = -0.92
+
+const notCluster: Expression = ['!', ['has', 'point_count']]
+const liveState: Expression = ['case', ['==', ['get', 'state'], 'dimmed'], 'dim', ['==', ['get', 'state'], 'stale'], 'dim', 'normal']
+
+/**
+ * The callout layers. The pills sit below every pin and the obstacles between them: MapLibre places symbols from the
+ * top layer down into one collision index, so the pins of every layer, then the dots of every callout layer (invisible
+ * copies that only claim their box), are placed before any pill, and a pill finds room or is left out. The visible
+ * dots and clusters are drawn on top and ignore placement, so they never drop a pin of a layer that hides overlaps.
+ * The pill's box leaves out its tail and the dot's is shrunk, so a pill never collides with its own dot but never
+ * covers another's.
+ */
+function calloutSpecs(live: LiveContext, minZoom: number, color: Expression): unknown[] {
+  const label: Expression = ['coalesce', ['get', 'label'], '']
+  const dot: Expression = ['concat', 'cdot|', liveState, '|', color]
+  return [
+    {
+      id: `${live.id}|callout`,
+      type: 'symbol',
+      source: live.source,
+      minzoom: minZoom,
+      filter: ['all', notCluster, ['!=', label, '']],
+      layout: {
+        'icon-image': ['concat', 'callout|', liveState, '|', color],
+        'icon-text-fit': 'both',
+        'icon-text-fit-padding': [1, 5, 1, 5],
+        'icon-padding': [0, 0, -(callout.height - callout.bodyHeight + 2), 0],
+        'icon-allow-overlap': false,
+        'icon-ignore-placement': false,
+        'text-field': label,
+        'text-font': glyphFontBold,
+        'text-size': 12,
+        'text-anchor': 'bottom',
+        'text-offset': [0, calloutTextOffset],
+        'text-allow-overlap': false,
+        'text-ignore-placement': false,
+        'symbol-sort-key': ['length', label],
+      },
+      paint: { 'text-color': live.palette.ink },
+    },
+    {
+      id: `${live.id}|obstacle`,
+      type: 'symbol',
+      source: live.source,
+      filter: notCluster,
+      layout: { 'icon-image': dot, 'icon-padding': [-2, -2, -2, -2], 'icon-allow-overlap': true, 'icon-ignore-placement': false },
+      paint: { 'icon-opacity': 0 },
+    },
+    {
+      id: `${live.id}|dot`,
+      type: 'symbol',
+      source: live.source,
+      filter: notCluster,
+      layout: { 'icon-image': dot, 'icon-allow-overlap': true, 'icon-ignore-placement': true },
+    },
+  ]
+}
+
+const calloutAnchors: Record<string, string> = { callout: anchors.obstacles, obstacle: anchors.pins, 'cluster-obstacle': anchors.pins }
+
+/** The anchor a live layer is inserted below: pills and obstacles under the pins, markers above them. */
+export const liveAnchorOf = (id: string) => calloutAnchors[id.slice(id.lastIndexOf('|') + 1)] ?? anchors.focus
+
+/**
+ * A live layer: bearing arrows under ringed discs with the layer's letter, the client's label beside each, and cluster
+ * pins above 300 features. Every symbol ignores placement, so markers never hide one another; live layers sit above
+ * every static one (MAP-008). With `callout` each feature is a dot with its label in a pill (`calloutSpecs`).
+ */
 export function liveLayerSpecs(live: LiveContext): LayerSpecification[] {
   const hasBearing: Expression = ['has', 'bearing']
-  const notCluster: Expression = ['!', ['has', 'point_count']]
-  const state: Expression = ['case', ['==', ['get', 'state'], 'dimmed'], 'dim', ['==', ['get', 'state'], 'stale'], 'dim', 'normal']
   const color: Expression = ['coalesce', ['get', 'color'], live.color]
-  const specs: unknown[] = [
+  const specs: unknown[] = live.callout ? calloutSpecs(live, live.callout.minZoom, color) : [
     {
       id: `${live.id}|arrow`,
       type: 'symbol',
@@ -383,7 +468,7 @@ export function liveLayerSpecs(live: LiveContext): LayerSpecification[] {
       source: live.source,
       filter: notCluster,
       layout: {
-        'icon-image': ['concat', 'live|', state, '|', color, '|', live.initial, '|'],
+        'icon-image': ['concat', 'live|', liveState, '|', color, '|', live.initial, '|'],
         'icon-allow-overlap': true,
         'icon-ignore-placement': true,
         'text-field': ['coalesce', ['get', 'label'], ''],
@@ -397,19 +482,15 @@ export function liveLayerSpecs(live: LiveContext): LayerSpecification[] {
     },
   ]
   if (live.clustered) {
-    specs.push({
-      id: `${live.id}|cluster`,
-      type: 'symbol',
-      source: live.source,
-      filter: ['has', 'point_count'],
-      layout: {
-        'icon-image': ['concat', 'pin|normal|', live.color, '|', live.initial, '|', countText({ source: live.source, idProperty: 'id', palette: live.palette })],
-        'icon-anchor': 'bottom',
-        'icon-offset': [0, 8],
-        'icon-allow-overlap': true,
-        'icon-ignore-placement': true,
-      },
-    })
+    const layout = {
+      'icon-image': ['concat', 'pin|normal|', live.color, '|', live.initial, '|', countText({ source: live.source, idProperty: 'id', palette: live.palette })],
+      'icon-anchor': 'bottom',
+      'icon-offset': [0, 8],
+      'icon-allow-overlap': true,
+      'icon-ignore-placement': true,
+    }
+    specs.push({ id: `${live.id}|cluster`, type: 'symbol', source: live.source, filter: ['has', 'point_count'], layout })
+    if (live.callout) specs.push({ id: `${live.id}|cluster-obstacle`, type: 'symbol', source: live.source, filter: ['has', 'point_count'], layout: { ...layout, 'icon-ignore-placement': false }, paint: { 'icon-opacity': 0 } })
   }
   return specs as LayerSpecification[]
 }

@@ -201,6 +201,101 @@ describe('MapView scene', () => {
     })
   })
 
+  describe('live callouts', () => {
+    const callout = (count: number, extra: Partial<Extract<MapLayerSpec['source'], { type: 'live' }>> = {}): MapLayerSpec => {
+      const base = live(count)
+      return { ...base, source: { ...(base.source as Extract<MapLayerSpec['source'], { type: 'live' }>), marker: 'callout', ...extra } }
+    }
+
+    const second = (count: number): MapLayerSpec => {
+      const base = callout(count)
+      return { ...base, id: 'others', source: { ...(base.source as Extract<MapLayerSpec['source'], { type: 'live' }>), features: features('o', count) } }
+    }
+    const isOrdered = (ids: string[], order: string[]) => {
+      expect(order.every((id) => ids.includes(id))).toBe(true)
+      expect(order.map((id) => ids.indexOf(id))).toEqual([...order.map((id) => ids.indexOf(id))].sort((x, y) => x - y))
+    }
+    const layoutOf = (map: FakeMap, id: string) => (map.getLayer(id) as unknown as { layout: Record<string, unknown> }).layout
+
+    it('draws the pills above the shapes and under the obstacles, the obstacles under the pins, the dots on top, with the label the style gives', async () => {
+      const { map } = await mountMap({ layers: [tiles('t'), layer('a'), callout(2)], featureStyle: (f: { id: string }) => (f.id.endsWith('0') ? { label: 'A1' } : {}) })
+      const ids = map.layers.map((l) => l.id)
+      isOrdered(ids, ['mapview-tiles-t|shapes|line', 'mapview-anchor-callouts', 'mapview-live-0|callout', 'mapview-anchor-obstacles', 'mapview-live-0|obstacle', 'mapview-anchor-pins', 'mapview-points|pins', 'mapview-anchor-live', 'mapview-live-0|dot', 'mapview-anchor-focus', 'mapview-focus-ring'])
+      expect(ids).not.toContain('mapview-live-0|arrow')
+      expect(data(map, 'mapview-live-0').features.map((f) => f.properties.label)).toEqual(['A1', undefined])
+      expect((map.getLayer('mapview-live-0|callout') as unknown as { minzoom: number }).minzoom).toBe(12)
+    })
+
+    it('places every dot of two callout layers before any pill of either', async () => {
+      const { map } = await mountMap({ layers: [callout(2), second(2)] })
+      const ids = map.layers.map((l) => l.id)
+      for (const pill of ['mapview-live-0|callout', 'mapview-live-1|callout']) {
+        for (const obstacle of ['mapview-live-0|obstacle', 'mapview-live-1|obstacle']) isOrdered(ids, [pill, obstacle])
+      }
+      isOrdered(ids, ['mapview-live-1|obstacle', 'mapview-anchor-pins', 'mapview-live-0|dot'])
+    })
+
+    it('lets static pins beside a callout layer claim their place, still always drawn, and only then', async () => {
+      const { wrapper, map } = await mountMap({ layers: [layer('a'), live(2)] })
+      expect(layoutOf(map, 'mapview-points|pins')).toMatchObject({ 'icon-allow-overlap': true, 'icon-ignore-placement': true })
+      await wrapper.setProps({ layers: [layer('a'), callout(2)] })
+      expect(map.layout).toContainEqual(['mapview-points|pins', 'icon-ignore-placement', false])
+      expect(map.layout).toContainEqual(['mapview-points|pins-active', 'icon-ignore-placement', false])
+      map.layout.length = 0
+      await wrapper.setProps({ layers: [layer('a', 3), callout(2)] })
+      expect(map.layout.filter(([, name]) => name === 'icon-ignore-placement')).toEqual([])
+      await wrapper.setProps({ layers: [layer('a', 3), live(2)] })
+      expect(map.layout).toContainEqual(['mapview-points|pins', 'icon-ignore-placement', true])
+    })
+
+    it('keeps the pins of a layer that hides overlaps out of reach of the dots, which ignore placement', async () => {
+      const { map } = await mountMap({ layers: [layer('a'), layer('b'), callout(2)], clustering: { strategy: 'per-layer-hide' } })
+      expect(layoutOf(map, 'mapview-points-0|pins')).toMatchObject({ 'icon-allow-overlap': false, 'icon-ignore-placement': false })
+      expect(layoutOf(map, 'mapview-live-0|dot')).toMatchObject({ 'icon-ignore-placement': true })
+      isOrdered(map.layers.map((l) => l.id), ['mapview-live-0|obstacle', 'mapview-points-0|pins'])
+    })
+
+    it('hits a dot a few pixels off its centre, and the nearest of two', async () => {
+      const { map, wrapper } = await mountMap({ layers: [callout(2)] })
+      const dot = (id: string) => ({ ...livePin(map, id), layer: 'mapview-live-0|dot' })
+      const near = dot('vehicles:bus-1')
+      const query = vi.spyOn(map, 'queryRenderedFeatures').mockImplementation(((box: unknown) => (Array.isArray(box) && box[1][0] - box[0][0] >= 16 ? [dot('vehicles:bus-0'), near] : [])) as never)
+      vi.spyOn(map, 'project').mockImplementation((([lng]: [number, number]) => ({ x: lng > 11.0005 ? 104 : 140, y: 100 })) as never)
+      map.fire('click', { point: { x: 100, y: 100 }, originalEvent: { target: map.canvas } })
+      await flushPromises()
+      expect(query).toHaveBeenCalledWith([[90, 90], [110, 110]], { layers: ['mapview-live-0|dot'] })
+      expect(wrapper.emitted('select')?.at(-1)?.[0]).toMatchObject({ feature: { id: 'bus-1' } })
+    })
+
+    it('rebuilds only the live layer when its marker or callout zoom changes', async () => {
+      const { wrapper, map } = await mountMap({ layers: [layer('a'), live(2)] })
+      const removed = vi.spyOn(map, 'removeSource')
+      await wrapper.setProps({ layers: [layer('a'), callout(2, { calloutMinZoom: 14 })] })
+      expect(removed.mock.calls.map(([id]) => String(id))).toEqual(['mapview-live-0'])
+      expect((map.getLayer('mapview-live-0|callout') as unknown as { minzoom: number }).minzoom).toBe(14)
+    })
+
+    it('adds the pill with its stretch areas and the dot as a plain image', async () => {
+      vi.stubGlobal('Path2D', class {})
+      vi.spyOn(HTMLCanvasElement.prototype, 'getContext').mockReturnValue(new Proxy({}, { get: (_, name: string) => (name === 'getImageData' ? (_x: number, _y: number, w: number, h: number) => ({ width: w, height: h }) : () => undefined), set: () => true }) as never)
+      const { map } = await mountMap({ layers: [callout(2)] })
+      await map.resolver!('callout|normal|rgb(237, 97, 97)')
+      await map.resolver!('cdot|dim|rgb(237, 97, 97)')
+      expect(map.imageOptions.get('callout|normal|rgb(237, 97, 97)')).toMatchObject({ stretchX: expect.any(Array), stretchY: expect.any(Array), content: expect.any(Array) })
+      expect(map.imageOptions.get('cdot|dim|rgb(237, 97, 97)')).not.toHaveProperty('stretchX')
+    })
+
+    it('selects a feature from its pill as from its dot', async () => {
+      const { map, wrapper } = await mountMap({ layers: [callout(2)], featureStyle: () => ({ label: 'A1' }) })
+      const pill = { ...livePin(map, 'vehicles:bus-1'), layer: 'mapview-live-0|callout' }
+      await paint(map, [pill])
+      fakes.rendered = [pill]
+      map.fire('click', { point: { x: 1, y: 1 }, originalEvent: { target: map.canvas } })
+      await flushPromises()
+      expect(wrapper.emitted('select')?.at(-1)?.[0]).toMatchObject({ feature: { id: 'bus-1', layerId: 'vehicles' } })
+    })
+  })
+
   describe('the image store', () => {
     const stubDrawing = () => {
       vi.stubGlobal('Path2D', class { arc() {} closePath() {} })

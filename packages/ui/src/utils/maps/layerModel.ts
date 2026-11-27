@@ -6,7 +6,7 @@
 // draws: client features, live features, tile sources and the list of layers that are on.
 import { toRaw } from 'vue'
 import type { MapFeature, MapKinds, MapTileSource } from '../../components/maps/MapView/MapView.vue'
-import { allLayers } from './contract'
+import { allLayers, defaultCalloutMinZoom } from './contract'
 import type { MapFeatureInput, MapLayerSpec, MapLiveSource, MapTilesSource } from './contract'
 import { layerSceneFeatures, sceneFeatures } from './features'
 import type { SceneFeature } from './features'
@@ -26,6 +26,8 @@ export interface LiveSet {
   layerId: string
   kind: string
   features: SceneFeature[]
+  /** Set only when the source asks for callouts, with the zoom from which pills are drawn. */
+  callout?: { minZoom: number }
 }
 
 export interface Compiled {
@@ -117,7 +119,7 @@ export function compileLayers(specs: readonly MapLayerSpec[], visible: readonly 
     const kind = spec.kind ?? spec.id
     const features = featuresOf(spec.id, kind, overrides?.get(spec.id) ?? (source as { features: readonly MapFeatureInput[] }).features)
     compiled.layers.push(info(spec, source.type))
-    if (source.type === 'live') compiled.live.push({ layerId: spec.id, kind, features })
+    if (source.type === 'live') compiled.live.push({ layerId: spec.id, kind, features, ...(source.marker === 'callout' ? { callout: { minZoom: source.calloutMinZoom ?? defaultCalloutMinZoom } } : {}) })
     else {
       compiled.features.push(...features)
       ;(compiled.parts as Array<readonly SceneFeature[]>).push(features)

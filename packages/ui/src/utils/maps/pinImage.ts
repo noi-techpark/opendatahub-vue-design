@@ -5,7 +5,7 @@
 // The pin of the Open Data Hub map for MapLibre's image store: the shapes of the databrowser's
 // MarkerIcon (69x76) drawn on a canvas. Colours are read from the design tokens when an image is
 // made, so nothing is hard-coded; the count is a text layer, because it differs per feature.
-import { tokenCss, tokenExists } from './colors'
+import { contrastRatio, parseColor, tokenCss, tokenExists } from './colors'
 
 export const outline =
   'M54.8432 53.2249C61.0773 47.6404 65 39.5283 65 30.5C65 13.6553 51.3447 0 34.5 0C17.6553 0 4 13.6553 4 30.5C4 39.5283 7.92275 47.6404 14.1568 53.2249C14.1776 53.246 14.1984 53.2669 14.2194 53.2879L24.591 63.6595C30.0636 69.1321 38.9364 69.1321 44.409 63.6595L54.7806 53.2879C54.8016 53.2669 54.8224 53.246 54.8432 53.2249Z'
@@ -256,5 +256,101 @@ export function drawDotRing(diameter: number, theme: PinTheme, ratio: number): I
   ctx.lineWidth = 3
   ctx.strokeStyle = theme.focus
   ctx.stroke()
+  return ctx.getImageData(0, 0, canvas.width, canvas.height)
+}
+
+const calloutPrefix = 'callout'
+const calloutDotPrefix = 'cdot'
+
+export type CalloutState = 'normal' | 'dim'
+
+export const calloutImageId = (state: CalloutState, color: string) => `${calloutPrefix}|${state}|${color}`
+export const calloutDotImageId = (state: CalloutState, color: string) => `${calloutDotPrefix}|${state}|${color}`
+
+export function parseCalloutImageId(id: string): { dot: boolean; state: CalloutState; color: string } | undefined {
+  const [head, state, ...color] = id.split('|')
+  if ((head !== calloutPrefix && head !== calloutDotPrefix) || (state !== 'normal' && state !== 'dim')) return undefined
+  return { dot: head === calloutDotPrefix, state, color: color.join('|') }
+}
+
+/** Diameter of the dot a callout points at, in CSS pixels. */
+export const calloutDotDiameter = 6
+
+/** The callout pill in CSS pixels: a body of `bodyHeight` and a tail below it whose tip is the image's bottom centre. */
+export const callout = { width: 40, height: 31, bodyHeight: 24, tail: 5, rim: 1.5 }
+
+/** The pill's fill: the layer colour laid lightly over the surface, at the strongest share that keeps the ink at 4.5:1. */
+export function calloutTint(color: string, theme: PinTheme): string {
+  const base = parseColor(color)
+  const surface = parseColor(theme.surface)
+  const ink = parseColor(theme.ink)
+  if (!base || !surface || !ink) return theme.surface
+  for (let step = 17; step > 0; step--) {
+    const mixed = surface.map((channel, i) => Math.round(channel + ((base[i]! - channel) * step) / 100)) as [number, number, number]
+    if (contrastRatio(mixed, ink) >= 4.5) return `rgb(${mixed.join(', ')})`
+  }
+  return theme.surface
+}
+
+/**
+ * How MapLibre stretches the pill round its text, in image pixels: two stretchable columns either side of the tail keep
+ * the tail centred and unstretched, and only the body's middle row grows.
+ */
+export function calloutStretch(ratio: number) {
+  const at = (css: number) => css * ratio
+  return {
+    stretchX: [
+      [at(13), at(15)],
+      [at(25), at(27)],
+    ] as [number, number][],
+    stretchY: [[at(11), at(13)]] as [number, number][],
+    content: [at(12), at(3), at(28), at(21)] as [number, number, number, number],
+  }
+}
+
+/** The callout pill in the layer colour, or in the dimmed token for a dimmed feature: a rim of the colour round its tint. */
+export function drawCallout(state: CalloutState, color: string, theme: PinTheme, ratio: number): ImageData | undefined {
+  if (typeof document === 'undefined') return undefined
+  const { width, height, bodyHeight, tail, rim } = callout
+  const canvas = canvasOf(ratio, width, height)
+  const ctx = canvas.getContext('2d', { willReadFrequently: true })
+  if (!ctx) return undefined
+  ctx.scale(ratio, ratio)
+  const own = state === 'dim' ? theme.dimmed : color || theme.neutral
+  const shape = (inset: number, fill: string) => {
+    ctx.beginPath()
+    ctx.roundRect(inset, inset, width - 2 * inset, bodyHeight - 2 * inset, bodyHeight / 2 - inset)
+    ctx.moveTo(width / 2 - tail + inset, bodyHeight - inset - 1)
+    ctx.lineTo(width / 2, height - inset)
+    ctx.lineTo(width / 2 + tail - inset, bodyHeight - inset - 1)
+    ctx.closePath()
+    ctx.fillStyle = fill
+    ctx.fill()
+  }
+  shape(0, own)
+  shape(rim, calloutTint(own, theme))
+  return ctx.getImageData(0, 0, canvas.width, canvas.height)
+}
+
+/**
+ * The dot a callout points at: a plain disc, small enough that the pills of its neighbours fit round it. A dimmed dot
+ * is ringed in ink, since the grey of the dimmed token alone can vanish into the basemap.
+ */
+export function drawCalloutDot(state: CalloutState, color: string, theme: PinTheme, ratio: number): ImageData | undefined {
+  if (typeof document === 'undefined') return undefined
+  const canvas = canvasOf(ratio, calloutDotDiameter, calloutDotDiameter)
+  const ctx = canvas.getContext('2d', { willReadFrequently: true })
+  if (!ctx) return undefined
+  ctx.scale(ratio, ratio)
+  const disc = (radius: number, fill: string) => {
+    ctx.beginPath()
+    ctx.arc(calloutDotDiameter / 2, calloutDotDiameter / 2, radius, 0, Math.PI * 2)
+    ctx.fillStyle = fill
+    ctx.fill()
+  }
+  if (state === 'dim') {
+    disc(calloutDotDiameter / 2, theme.ink)
+    disc(calloutDotDiameter / 2 - 1, theme.dimmed)
+  } else disc(calloutDotDiameter / 2, color || theme.neutral)
   return ctx.getImageData(0, 0, canvas.width, canvas.height)
 }

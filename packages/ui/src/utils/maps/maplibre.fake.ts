@@ -69,6 +69,7 @@ export class FakeMap {
   layers: Layer[] = []
   controls: unknown[] = []
   images = new Map<string, unknown>()
+  imageOptions = new Map<string, Record<string, unknown> | undefined>()
   states: Array<{ target: unknown; state: unknown }> = []
   layout: Array<[string, string, unknown]> = []
   filters = new Map<string, unknown>()
@@ -118,8 +119,9 @@ export class FakeMap {
   hasImage(id: string) {
     return this.images.has(id)
   }
-  addImage(id: string, image: unknown) {
+  addImage(id: string, image: unknown, options?: Record<string, unknown>) {
     this.images.set(id, image)
+    this.imageOptions.set(id, options)
   }
   addSource(id: string, spec: Record<string, unknown>) {
     this.sources.set(id, new FakeSource(spec))

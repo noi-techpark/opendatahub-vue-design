@@ -28,7 +28,7 @@ Places on a MapLibre map: points, lines and areas, from data the page holds, fro
 |---|---|---|
 | `tiles` | A URL template with `{z}/{x}/{y}`, the source `layers`, `minzoom`, `maxzoom`, `bounds`, and names for the id, record id, title and cluster attributes | Draws the tiles MapLibre requests. With `serverClustering` it adds `clusterradius` and `clustermaxzoom` to the URL when it has neither. `filter` adds geo-api's `filter` parameter (see `MapLayerFilters`); a change sets the new URL on the source, without rebuilding it. Reads `cluster`, `count`, `members`, `counts` and `key` (names mappable with `tileProperties`), tolerating a missing or malformed field. |
 | `features` | `features`: records with an `id`, a `title`, a GeoJSON `geometry`, `properties`, an optional `parentId` and `state` | Draws and clusters them in the browser. Replace the array to change them. |
-| `live` | `features`, replaced on every update | Draws them as markers updated in place; see Live layers. |
+| `live` | `features`, replaced on every update, and optionally `marker` and `calloutMinZoom` | Draws them as markers updated in place; see Live layers. |
 
 ```ts
 const layers: MapLayerSpec[] = [
@@ -75,6 +75,12 @@ Only points cluster. A layer of stops and shapes clusters its stops as one set a
 ## Live layers
 
 A `live` layer is a GeoJSON source and canvas symbol layers updated with `setData` from the `features` the page replaces: the page polls, parses and decides the interval, the size cap and the pause while the tab is hidden; the component never fetches. Markers are the layer's disc with its letter, ringed in ink so a vehicle reads apart from a place drawn as a dot, an arrow rotated by `bearing`, and the page's `label`, all given through `featureStyle(feature)` (`color`, `state`, `label`, `bearing`); a live update uploads only that layer's data. Up to 300 features never cluster; above that they cluster as any points. The selected vehicle keeps its details open by id through updates, and when its feed stops reporting it they stay open with the last data and the text "No longer reported". A `status` slot is the page's "updated 12 s ago" line, a polite region over the map. Measured in a browser (4x slower CPU), `setData` for 5,000 features costs the main thread about 0.6 ms; DOM markers cost 72 ms, which is why they are used only for the one selected place.
+
+`marker: 'callout'` on the source draws each feature as a small dot at its exact position with its `label` in a pill above it, the pill's tail pointing at the dot: ink on a light tint of the layer colour, rimmed in the colour, tinted no darker than keeps the text at 4.5:1. Every dot is always drawn, above every static layer, and a dimmed or stale one is ringed in ink. MapLibre places symbols from the top layer down in one collision index, so the pills sit below the pins: the pins of every layer claim their place first, then the dots of every callout layer, then the pills. A pill is therefore never drawn over a pin of any layer or a dot of any callout layer, whatever the clustering strategy, and the pins keep their own placement and visibility (the dots ignore placement, so under `per-layer-hide` they drop no pin); beside a callout layer the pins also hide the basemap's labels beneath them. A pill's own box leaves its tail out, so it never collides with its own dot. A pill that finds no room is left out until there is, a feature without a `label` keeps only its dot, and below `calloutMinZoom` (12 by default) only dots are drawn. A dot may lie over a pin, and the marker of a `dot` live layer over a pill, since both are drawn above. A click within 10 px of a dot selects it, the nearest first. Dimmed and stale features are drawn in the dimmed colour, the selected one keeps its focus ring and chip, clusters above 300 features stay as they are, and no bearing arrow is drawn. Without `marker`, or with `'dot'`, the layer is drawn as above. The story `Live callouts` shows two callout layers beside a layer of places.
+
+```ts
+{ id: 'positions', title: 'Positions', source: { type: 'live', marker: 'callout', calloutMinZoom: 13, features: positions } }
+```
 
 ## Attribution
 

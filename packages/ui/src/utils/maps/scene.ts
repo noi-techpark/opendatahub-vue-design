@@ -46,8 +46,10 @@ import {
   groupPinLayer,
   groupSource,
   iconImage,
+  ignoresPlacement,
   layerIds,
   lineFilter,
+  liveAnchorOf,
   liveLayerSpecs,
   markerScale,
   pinFilter,
@@ -61,7 +63,7 @@ import {
   weightProperty,
 } from './layers'
 import type { LayerContext, LayerPalette } from './layers'
-import { drawArrow, drawDot, drawDotRing, drawPin, parseArrowImageId, parseDotImageId, parseDotRingImageId, parsePinImageId, pinTheme } from './pinImage'
+import { calloutStretch, drawArrow, drawCallout, drawCalloutDot, drawDot, drawDotRing, drawPin, parseArrowImageId, parseCalloutImageId, parseDotImageId, parseDotRingImageId, parsePinImageId, pinTheme } from './pinImage'
 import type { PinTheme } from './pinImage'
 import { countOf, countsOf, isClusterFeature, isOversized, keysOf, labelOf, membersOf, recordIdOf, recordOf, trimmedText, withClustering } from './tiles'
 import type { TileClustering, TileMember } from './tiles'
@@ -72,6 +74,8 @@ export { CLIENT_MAX_ZOOM as CLUSTER_MAX_ZOOM } from './clustering'
 const POINTS = 'mapview-points'
 const SHAPES = 'mapview-shapes'
 const LIVE = 'mapview-live'
+/** Pixels round a click within which a callout's dot is hit. */
+const dotSlack = 10
 
 const tileUrlOf = (tile: TileSpec, current: SceneOptions) => withLayerFilter(tile.sendClustering ? withClustering(tile.url, tile.clustering ?? {}, current.tileRadius(tile)) : tile.url, tile.filter)
 
@@ -268,6 +272,8 @@ export function createScene(map: MapLibreMap, options: () => SceneOptions, callb
   let expanded = false
   let linkKey: string | undefined
   let lastRing = ''
+  /** Whether a live layer draws callouts, so that the pins claim their place. */
+  let claimed = false
   const marked: Record<FeatureState, StateTarget[]> = { selected: [], focused: [] }
   /**
    * The record selected on a source keyed by record ids. Its parts only grow, so a pin is selected again as soon as its
@@ -294,6 +300,8 @@ export function createScene(map: MapLibreMap, options: () => SceneOptions, callb
     if (arrow) return drawArrow(arrow.color, theme, ratio())
     const dotRing = parseDotRingImageId(id)
     if (dotRing) return drawDotRing(dotRing.diameter, theme, ratio())
+    const callout = parseCalloutImageId(id)
+    if (callout) return (callout.dot ? drawCalloutDot : drawCallout)(callout.state, callout.color, theme, ratio())
     if (id.startsWith('ring|')) return drawRing(Number(id.slice(5)) || 0, theme, ratio())
     const bands = parseBandsImageId(id, bandSets)
     if (!bands) return undefined
@@ -338,7 +346,8 @@ export function createScene(map: MapLibreMap, options: () => SceneOptions, callb
 
   /** Adds a drawn image; past the cap the oldest count images that are not on screen are removed, so the store does not grow with every cluster seen and nothing drawn flickers. */
   function keepImage(id: string, pixels: ImageData) {
-    map.addImage(id, pixels, { pixelRatio: ratio() })
+    const pill = parseCalloutImageId(id)
+    map.addImage(id, pixels, { pixelRatio: ratio(), ...(pill && !pill.dot ? calloutStretch(ratio()) : {}) })
     addedImages.push(id)
     const counted = addedImages.filter(isCountImage)
     if (counted.length <= IMAGE_CAP) return
@@ -405,7 +414,7 @@ export function createScene(map: MapLibreMap, options: () => SceneOptions, callb
 
   function contextsFor(current: SceneOptions, looks: KindLook): Entry[] {
     const { clusterSettings: settings } = current
-    const base = { palette: palette(), activeKind: current.activeKind, idProperty: 'id', marker: settings.marker, hideOverlap: settings.strategy === 'per-layer-hide' }
+    const base = { palette: palette(), activeKind: current.activeKind, idProperty: 'id', marker: settings.marker, hideOverlap: settings.strategy === 'per-layer-hide', claimsPlace: current.live.some((live) => !!live.callout) }
     const list: Entry[] = [{ kind: 'shapes', context: { ...base, source: SHAPES } }]
     const layers = clientLayers(current)
     pointSources = []
@@ -647,7 +656,7 @@ export function createScene(map: MapLibreMap, options: () => SceneOptions, callb
       add: () => {
         const entry = byPart('shapes')[0]!
         map.addSource(SHAPES, { type: 'geojson', data: { type: 'FeatureCollection', features: [] }, promoteId: 'id' })
-        for (const layer of shapeLayers(entry.context)) addBefore(layer, anchors.pins)
+        for (const layer of shapeLayers(entry.context)) addBefore(layer, anchors.callouts)
         return { key: '1', sources: [SHAPES], layers: layerList(entry.context, 'shapes').filter((id) => !id.endsWith('pins') && !id.endsWith('pins-active')) }
       },
     })
@@ -719,15 +728,15 @@ export function createScene(map: MapLibreMap, options: () => SceneOptions, callb
 
     current.live.forEach((live, index) => {
       const clustered = live.features.length > LIVE_CLUSTER_ABOVE
-      const key = JSON.stringify([live.layerId, live.kind, current.kinds?.[live.kind], clustered, markerKey, settings.radius, settings.clientMaxZoom])
+      const key = JSON.stringify([live.layerId, live.kind, current.kinds?.[live.kind], clustered, markerKey, settings.radius, settings.clientMaxZoom, ...(live.callout ? [live.callout] : [])])
       const source = `${LIVE}-${index}`
       wanted.push({
         name: `live:${live.layerId}`,
         key,
         add: () => {
           map.addSource(source, { type: 'geojson', data: { type: 'FeatureCollection', features: [] }, promoteId: 'id', cluster: clustered, clusterRadius: settings.radius, clusterMaxZoom: settings.clientMaxZoom })
-          const specs = liveLayerSpecs({ id: source, source, color: looks.pin(live.kind), initial: looks.initial(live.kind) ?? '', palette: palette(), clustered })
-          for (const spec of specs) addBefore(spec, anchors.focus)
+          const specs = liveLayerSpecs({ id: source, source, color: looks.pin(live.kind), initial: looks.initial(live.kind) ?? '', palette: palette(), clustered, callout: live.callout })
+          for (const spec of specs) addBefore(spec, liveAnchorOf(spec.id))
           liveUploaded.delete(live.layerId)
           return { key, sources: [source], layers: specs.map((spec) => spec.id) }
         },
@@ -755,7 +764,7 @@ export function createScene(map: MapLibreMap, options: () => SceneOptions, callb
           })
           const layers: string[] = []
           for (const entry of contexts.filter((candidate) => candidate.tile?.id === tile.id)) {
-            for (const layer of shapeLayers(entry.context)) addBefore(layer, anchors.pins)
+            for (const layer of shapeLayers(entry.context)) addBefore(layer, anchors.callouts)
             addBefore(pinLayer(entry.context), anchors.actives)
             addBefore(activePinLayer(entry.context, tile.recordIdProperty ? undefined : activeIdOf(entry.context, current)), anchors.live)
             layers.push(...layerList(entry.context, 'tiles'))
@@ -872,8 +881,21 @@ export function createScene(map: MapLibreMap, options: () => SceneOptions, callb
     byId = allFeatures(current)
     const looks = looksOf(current.kinds)
     reconcile(current, looks)
+    claimPlaces(current)
     upload(current, looks)
     look()
+  }
+
+  /** When callouts come or go, the pin layers that were built before enter or leave the collision index. */
+  function claimPlaces(current: SceneOptions) {
+    const claims = current.live.some((live) => !!live.callout)
+    if (claims === claimed) return
+    claimed = claims
+    for (const { context, kind } of contexts) {
+      if (kind === 'live' || kind === 'shapes') continue
+      const ids = layerIds(context)
+      for (const id of [ids.pins, ids.active]) if (map.getLayer(id)) map.setLayoutProperty(id, 'icon-ignore-placement', ignoresPlacement(context))
+    }
   }
 
   /** Repaints for the selected place: the pin on top, the greying of other kinds, the keys switched on. */
@@ -1186,7 +1208,7 @@ export function createScene(map: MapLibreMap, options: () => SceneOptions, callb
 
   const pinLayerIds = () =>
     contexts.flatMap(({ context, kind }) => {
-      if (kind === 'live') return [`${context.source}|dot`, `${context.source}|cluster`]
+      if (kind === 'live') return [`${context.source}|dot`, `${context.source}|callout`, `${context.source}|cluster`]
       return kind === 'shapes' ? [] : [layerIds(context).pins]
     })
   const shapeLayerIds = () =>
@@ -1230,10 +1252,22 @@ export function createScene(map: MapLibreMap, options: () => SceneOptions, callb
     if (!installed) return []
     const items = new Map<string, SceneItem>()
     collect(query(pinLayerIds(), [[x, y], [x, y]]), items)
-    const pins = [...items.values()]
-    if (pins.length) return pins
+    if (items.size) return [...items.values()]
+    collect(query(calloutDotIds(), [[x - dotSlack, y - dotSlack], [x + dotSlack, y + dotSlack]]), items)
+    if (items.size) return nearest([...items.values()], x, y)
     collect(query(shapeLayerIds(), [[x - slack, y - slack], [x + slack, y + slack]]), items)
     return [...items.values()]
+  }
+
+  /** The dots of callout layers, a few pixels across, which a finger cannot hit without slack. */
+  const calloutDotIds = () => options().live.flatMap((live, index) => (live.callout ? [`${LIVE}-${index}|dot`] : []))
+
+  const nearest = (items: SceneItem[], x: number, y: number) => {
+    const distance = (item: SceneItem) => {
+      const at = map.project([item.lng, item.lat])
+      return (at.x - x) ** 2 + (at.y - y) ** 2
+    }
+    return items.map((item) => [distance(item), item] as const).sort((a, b) => a[0] - b[0]).map(([, item]) => item)
   }
 
   const onClick = (event: { point: { x: number; y: number }; originalEvent: { target: EventTarget | null; shiftKey?: boolean } }) => {

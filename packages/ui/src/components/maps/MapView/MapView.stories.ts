@@ -262,6 +262,39 @@ export const LiveVehicles: Story = {
   }),
 }
 
+/** Two live layers with `marker: 'callout'` beside a layer of static places: every live feature is a small dot at its position, and from zoom 12 (`calloutMinZoom`) its `label` sits in a pill whose tail points at the dot. The pins of every layer, then the dots of every callout layer, claim their place before any pill, so a pill never covers a pin or a dot: one without room is left out until there is, and a feature without a label keeps only its dot. The pins keep their own placement and are always drawn. The points move every two seconds; zoom out below 12 to see the dots alone, and choose one to select it. */
+export const LiveCallouts: Story = {
+  args: { points: [] },
+  render: (args) => ({
+    components: { MapView },
+    setup: () => {
+      const origin: [number, number] = [11.33, 46.48]
+      const moving = (prefix: string, shift: number) => Array.from({ length: 24 }, (_, i) => ({ id: `${prefix}-${i}`, lng: origin[0] + shift + (i % 6) * 0.01, lat: origin[1] + shift + Math.floor(i / 6) * 0.008, heading: (i * 53) % 360 }))
+      const sets = { a: moving('a', 0), b: moving('b', 0.004) }
+      const labelOf = (prefix: string, i: number) => (i % 7 === 6 ? '' : `${prefix.toUpperCase()}${i}`)
+      const render = (prefix: 'a' | 'b'): MapFeatureInput[] => sets[prefix].map((point, i) => ({ id: point.id, title: `Point ${point.id}`, geometry: { type: 'Point', coordinates: [point.lng, point.lat] }, properties: { id: point.id, code: labelOf(prefix, i) } }))
+      const places: MapFeatureInput[] = Array.from({ length: 8 }, (_, i) => ({ id: `place-${i}`, title: `Place ${i}`, geometry: { type: 'Point', coordinates: [origin[0] + 0.006 + (i % 4) * 0.013, origin[1] + 0.006 + Math.floor(i / 4) * 0.016] }, properties: { id: `place-${i}` } }))
+      const layersOf = (): MapLayerSpec[] => [
+        { id: 'places', title: 'Places', color: 'map-kind-1', source: { type: 'features', features: places } },
+        { id: 'first', title: 'First set', color: 'map-kind-3', source: { type: 'live', marker: 'callout', features: render('a') } },
+        { id: 'second', title: 'Second set', color: 'map-kind-6', source: { type: 'live', marker: 'callout', features: render('b') } },
+      ]
+      const layers = ref<MapLayerSpec[]>(layersOf())
+      const timer = setInterval(() => {
+        for (const point of [...sets.a, ...sets.b]) {
+          point.lng += Math.sin((point.heading * Math.PI) / 180) * 0.0008
+          point.lat += Math.cos((point.heading * Math.PI) / 180) * 0.0008
+        }
+        layers.value = layersOf()
+      }, 2000)
+      onBeforeUnmount(() => clearInterval(timer))
+      const style = (feature: { properties: Record<string, unknown> }) => (typeof feature.properties.code === 'string' ? { label: feature.properties.code } : undefined)
+      return { args, layers, style, selected: ref<string | undefined>() }
+    },
+    template: '<MapView v-bind="args" v-model:selected="selected" :layers="layers" :feature-style="style" :center="[11.358, 46.496]" :zoom="13" />',
+  }),
+}
+
 /** What a feature or a layer holds is never read as markup: titles and values are text, only http and https addresses become links, and no script runs. The selected place carries `<img onerror>` as its title, a `javascript:` and a `data:` address, and a script tag as a value. */
 export const HostileData: Story = {
   args: {
