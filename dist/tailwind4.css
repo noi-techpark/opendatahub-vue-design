@@ -1,0 +1,163 @@
+/*
+ * SPDX-FileCopyrightText: NOI Techpark <digital@noi.bz.it>
+ *
+ * SPDX-License-Identifier: CC0-1.0
+ */
+
+/*
+  The Tailwind 3 preset (`tailwind-preset`) for a Tailwind 4 app, CSS-first, and the sources whose
+  class names it compiles. Import it after `tailwindcss` and after tokens.css:
+
+    @import 'tailwindcss';
+    @import 'opendatahub-vue-design/tokens.css';
+    @import 'opendatahub-vue-design/tailwind4.css';
+
+  `inline reference` emits none of these variables: a utility inlines `rgb(var(--color-ink))`, so
+  `--color-ink` stays the RGB channels of tokens.css, an opacity modifier (`bg-ink/10`) still works,
+  and the app's own theme is left alone. The legacy `green` and `gray` scales and `font-sans` of the
+  preset are not declared: they would replace the app's own.
+
+  Mapping the tokens onto the app's palette: redefine the channels after this import, on `:root` for
+  the whole app or on `.map-core` (the root of every map of the core) for the maps alone. The pins
+  read the tokens where the map sits, so both reach the canvas. `map-letter` is the letter on a pin's
+  disc: the kind colours are tuned to it, so it stays when `ink` is mapped.
+
+    :root {
+      --color-accent: 80 116 47;
+      --color-ink-muted: 73 77 80;
+    }
+*/
+
+@source './**/*.js';
+
+@theme inline reference {
+  --color-ink: rgb(var(--color-ink));
+  --color-ink-muted: rgb(var(--color-ink-muted));
+  --color-ink-subtle: rgb(var(--color-ink-subtle));
+  --color-ink-disabled: rgb(var(--color-ink-disabled));
+  --color-surface: rgb(var(--color-surface));
+  --color-surface-sunken: rgb(var(--color-surface-sunken));
+  --color-surface-muted: rgb(var(--color-surface-muted));
+  --color-line: rgb(var(--color-line));
+  --color-line-strong: rgb(var(--color-line-strong));
+  --color-primary: rgb(var(--color-primary));
+  --color-primary-on: rgb(var(--color-on-primary));
+  --color-accent: rgb(var(--color-accent));
+  --color-accent-strong: rgb(var(--color-accent-strong));
+  --color-accent-on: rgb(var(--color-on-accent));
+  --color-success: rgb(var(--color-success));
+  --color-success-soft: rgb(var(--color-success-soft));
+  --color-warning: rgb(var(--color-warning));
+  --color-warning-soft: rgb(var(--color-warning-soft));
+  --color-warning-dot: rgb(var(--color-warning-dot));
+  --color-environment: rgb(var(--color-environment));
+  --color-environment-on: rgb(var(--color-on-environment));
+  --color-danger: rgb(var(--color-danger));
+  --color-danger-soft: rgb(var(--color-danger-soft));
+  --color-focus: rgb(var(--color-focus));
+  --color-map-pin: rgb(var(--color-map-pin));
+  --color-map-pin-dimmed: rgb(var(--color-map-pin-dimmed));
+  --color-map-letter: rgb(var(--color-map-letter));
+  --color-map-kind-1: rgb(var(--color-map-kind-1));
+  --color-map-kind-2: rgb(var(--color-map-kind-2));
+  --color-map-kind-3: rgb(var(--color-map-kind-3));
+  --color-map-kind-4: rgb(var(--color-map-kind-4));
+  --color-map-kind-5: rgb(var(--color-map-kind-5));
+  --color-map-kind-6: rgb(var(--color-map-kind-6));
+  --color-map-kind-7: rgb(var(--color-map-kind-7));
+  --color-map-kind-8: rgb(var(--color-map-kind-8));
+  --color-chart-1: rgb(var(--color-chart-1));
+  --color-chart-2: rgb(var(--color-chart-2));
+  --color-chart-3: rgb(var(--color-chart-3));
+  --color-chart-4: rgb(var(--color-chart-4));
+  --color-chart-5: rgb(var(--color-chart-5));
+  --color-chart-6: rgb(var(--color-chart-6));
+  --color-chart-7: rgb(var(--color-chart-7));
+  --color-chart-8: rgb(var(--color-chart-8));
+  --color-syntax-comment: rgb(var(--color-syntax-comment));
+  --color-syntax-keyword: rgb(var(--color-syntax-keyword));
+  --color-syntax-string: rgb(var(--color-syntax-string));
+  --color-syntax-number: rgb(var(--color-syntax-number));
+  --color-syntax-title: rgb(var(--color-syntax-title));
+  --color-syntax-type: rgb(var(--color-syntax-type));
+  --color-syntax-meta: rgb(var(--color-syntax-meta));
+
+  --text-2xs: 0.625rem;
+  --text-3xs: 0.5rem;
+  --text-eyebrow: 11px;
+  --text-eyebrow--line-height: 1.45;
+  --text-eyebrow--letter-spacing: 0.12em;
+  --text-eyebrow--font-weight: 700;
+  --text-tag: 11px;
+  --text-tag--line-height: 1.45;
+  --text-tag--letter-spacing: 0.08em;
+  --text-tag--font-weight: 700;
+  --text-eyebrow-md: 12px;
+  --text-eyebrow-md--line-height: 1.45;
+  --text-eyebrow-md--letter-spacing: 0.08em;
+  --text-eyebrow-md--font-weight: 700;
+  --text-eyebrow-lg: 13px;
+  --text-eyebrow-lg--line-height: 1.42;
+  --text-eyebrow-lg--letter-spacing: 0.08em;
+  --text-eyebrow-lg--font-weight: 700;
+  --text-caption: 12px;
+  --text-caption--line-height: 1.4;
+  --text-body-sm: 13px;
+  --text-body-sm--line-height: 1.42;
+  --text-body: 14px;
+  --text-body--line-height: 1.43;
+  --text-ui: 15px;
+  --text-ui--line-height: 1.43;
+  --text-body-lg: 16px;
+  --text-body-lg--line-height: 1.44;
+  --text-title-sm: 18px;
+  --text-title-sm--line-height: 1.25;
+  --text-title-sm--font-weight: 700;
+  --text-heading: 18px;
+  --text-heading--line-height: 1.45;
+  --text-heading--font-weight: 700;
+  --text-title-md: 20px;
+  --text-title-md--line-height: 1.43;
+  --text-title-md--font-weight: 700;
+  --text-kpi: 22px;
+  --text-kpi--line-height: 1.3;
+  --text-kpi--font-weight: 700;
+  --text-title: 24px;
+  --text-title--line-height: 1.2;
+  --text-title--font-weight: 700;
+  --text-title-lg: 28px;
+  --text-title-lg--line-height: 1.41;
+  --text-title-lg--font-weight: 700;
+  --text-title-xl: 30px;
+  --text-title-xl--line-height: 1.42;
+  --text-title-xl--font-weight: 700;
+  --text-display: 32px;
+  --text-display--line-height: 1.15;
+  --text-display--font-weight: 700;
+  --text-hero: 56px;
+  --text-hero--line-height: 1.05;
+  --text-hero--font-weight: 700;
+  --text-stat: 40px;
+  --text-stat--line-height: 1;
+  --text-stat--font-weight: 700;
+  --text-lead: 20px;
+  --text-lead--line-height: 1.45;
+
+  --font-title: 'Source Sans 3', SourceSansPro, system-ui, sans-serif;
+  --radius-control: 4px;
+  --radius-inner: 3px;
+  --container-container: 90rem;
+  --container-measure: 70ch;
+  --container-form: 46rem;
+  --container-search: 54rem;
+  --border-width-1\.5: 1.5px;
+  --min-height-touch: 44px;
+  --min-width-touch: 44px;
+}
+
+/* The preset's one base rule: the pinned header of AppHeader must not cover an anchor jump. */
+@layer base {
+  html:has([data-odh-header]) {
+    scroll-padding-top: calc(var(--odh-header-height, 65px) + 1rem);
+  }
+}

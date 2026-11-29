@@ -1,0 +1,79 @@
+{
+  "name": "opendatahub-vue-design",
+  "version": "0.1.0",
+  "description": "Open Data Hub Vue 3 design system: tokens, Tailwind preset and components.",
+  "license": "AGPL-3.0-or-later",
+  "type": "module",
+  "sideEffects": [
+    "**/*.css"
+  ],
+  "files": [
+    "dist",
+    "tailwind"
+  ],
+  "main": "./dist/index.js",
+  "types": "./dist/index.d.ts",
+  "exports": {
+    ".": {
+      "types": "./dist/index.d.ts",
+      "import": "./dist/index.js"
+    },
+    "./charts": {
+      "types": "./dist/charts.d.ts",
+      "import": "./dist/charts.js"
+    },
+    "./map": {
+      "types": "./dist/map.d.ts",
+      "import": "./dist/map.js"
+    },
+    "./shape": {
+      "types": "./dist/shape.d.ts",
+      "import": "./dist/shape.js"
+    },
+    "./url-state": {
+      "types": "./dist/url-state.d.ts",
+      "import": "./dist/url-state.js"
+    },
+    "./url-state/vue": {
+      "types": "./dist/url-state-vue.d.ts",
+      "import": "./dist/url-state-vue.js"
+    },
+    "./map.css": "./dist/map.css",
+    "./map-core.css": "./dist/map-core.css",
+    "./tailwind4.css": "./dist/tailwind4.css",
+    "./tailwind-preset": "./tailwind/preset.cjs",
+    "./tokens.css": "./dist/tokens.css",
+    "./fonts.css": "./dist/fonts.css"
+  },
+  "peerDependencies": {
+    "chart.js": "^4.4.0",
+    "chartjs-plugin-zoom": "^2.2.0 || ^3.0.0",
+    "maplibre-gl": "^6.0.0",
+    "terra-draw": "^1.0.0",
+    "terra-draw-maplibre-gl-adapter": "^1.0.0",
+    "vue": "^3.5.0"
+  },
+  "peerDependenciesMeta": {
+    "chart.js": {
+      "optional": true
+    },
+    "chartjs-plugin-zoom": {
+      "optional": true
+    },
+    "maplibre-gl": {
+      "optional": true
+    },
+    "terra-draw": {
+      "optional": true
+    },
+    "terra-draw-maplibre-gl-adapter": {
+      "optional": true
+    }
+  },
+  "dependencies": {
+    "@internationalized/date": "^3.12.4",
+    "@lucide/vue": "^1.77.0",
+    "highlight.js": "11.11.1",
+    "reka-ui": "^2.11.0"
+  }
+}

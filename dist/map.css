@@ -1,0 +1,13 @@
+/*
+ * SPDX-FileCopyrightText: NOI Techpark <digital@noi.bz.it>
+ *
+ * SPDX-License-Identifier: CC0-1.0
+ */
+
+/*
+  MapLibre's stylesheet and the map core's look of its controls, for an app that does not load
+  maplibre-gl.css itself (or a shadow root that needs both). An app that already imports
+  maplibre-gl.css imports map-core.css instead, so the page holds one copy. Import after tokens.css.
+*/
+@import 'maplibre-gl/dist/maplibre-gl.css';
+@import './map-core.css';

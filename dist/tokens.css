@@ -1,0 +1,84 @@
+/*
+ * SPDX-FileCopyrightText: NOI Techpark <digital@noi.bz.it>
+ *
+ * SPDX-License-Identifier: CC0-1.0
+ */
+
+/* RGB channels, not colours: the Tailwind preset wraps them in rgb(… / alpha). */
+:root {
+  /* Height of the pinned app header, which sticky sidebars, toolbars and panels sit under. */
+  --odh-header-height: 65px;
+
+  --color-ink: 31 33 37;
+  --color-ink-muted: 86 90 100;
+  --color-ink-subtle: 138 141 148;
+  --color-ink-disabled: 166 169 174;
+
+  --color-surface: 255 255 255;
+  --color-surface-sunken: 250 250 250;
+  --color-surface-muted: 243 243 243;
+
+  --color-line: 227 228 231;
+  --color-line-strong: 31 33 37;
+
+  --color-primary: 0 0 0;
+  --color-on-primary: 255 255 255;
+
+  --color-accent: 80 116 47;
+  --color-accent-strong: 61 90 35;
+  --color-on-accent: 255 255 255;
+
+  --color-success: 45 74 25;
+  --color-success-soft: 212 242 212;
+  --color-warning: 107 74 0;
+  --color-warning-soft: 251 236 200;
+  --color-warning-dot: 138 90 0;
+  /* The environment tag (TEST, LOCAL) next to the wordmark, as the databrowser draws it (Tailwind yellow-400, as sRGB). */
+  --color-environment: 253 199 0;
+  --color-on-environment: 0 0 0;
+  --color-danger: 209 41 83;
+  --color-danger-soft: 250 241 243;
+
+  --color-focus: 80 116 47;
+
+  /* Map pins: the disc of a place that has no kind, and the grey of pins outside the selected kind. */
+  --color-map-pin: 128 204 255;
+  --color-map-pin-dimmed: 210 210 210;
+  /* The letter and count drawn on a pin's coloured disc or band. Not tied to ink: the kind colours are tuned
+     to it, so an app that maps ink onto its own palette keeps this near-black and the letters keep 5:1. */
+  --color-map-letter: 31 33 37;
+
+  /* Map kinds, for the page to name a colour per kind. Every slot has the same lightness: at least 3:1
+     against the pin's white body (the disc is a graphic) and about 5:1 against the ink letter in it. Hues are at least 30 degrees
+     apart and the slots are ordered so that the first few are the most different from each other. */
+  --color-map-kind-1: 237 97 97;
+  --color-map-kind-2: 78 144 235;
+  --color-map-kind-3: 18 164 91;
+  --color-map-kind-4: 219 115 24;
+  --color-map-kind-5: 168 117 240;
+  --color-map-kind-6: 19 158 171;
+  --color-map-kind-7: 236 82 185;
+  --color-map-kind-8: 145 149 17;
+
+  /* Categorical series, in fixed order; every slot is at least 4:1 on white. Slot 1 is ink and slot 2 the
+     accent green; 3 to 8 are muted hues placed so that every pair is at least 12 CIE76 ΔE apart under normal
+     vision and under Machado's protanopia, deuteranopia and tritanopia (palette.test.ts). Mustard (8) is dark
+     because only lightness keeps it apart from orange for protans. */
+  --color-chart-1: 31 33 37;
+  --color-chart-2: 80 116 47;
+  --color-chart-3: 58 107 175;
+  --color-chart-4: 191 103 29;
+  --color-chart-5: 97 65 138;
+  --color-chart-6: 21 139 161;
+  --color-chart-7: 182 63 105;
+  --color-chart-8: 111 78 0;
+
+  /* Syntax highlighting of code blocks; every slot is at least 4.5:1 on surface-sunken and surface-muted. */
+  --color-syntax-comment: 96 100 110;
+  --color-syntax-keyword: 111 88 176;
+  --color-syntax-string: 61 90 35;
+  --color-syntax-number: 160 75 15;
+  --color-syntax-title: 47 109 176;
+  --color-syntax-type: 8 110 135;
+  --color-syntax-meta: 184 68 107;
+}
