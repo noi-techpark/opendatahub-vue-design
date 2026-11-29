@@ -42,7 +42,20 @@ decisions are in [docs/adr](docs/adr).
 
 ## Using it
 
-Consumers depend on a release tag of this repository, as a git dependency, not on a registry.
+Consumers depend on a release tag of this repository, as a git dependency, not on a registry:
+
+```json
+"@odh/design-system": "github:noi-techpark/opendatahub-vue-design#ui-v0.1.0",
+"@odh/widgets": "github:noi-techpark/opendatahub-vue-design#widgets-v0.2.0"
+```
+
+npm cannot install a package from a subdirectory, so each release tag points at a commit whose tree
+is one package alone, built, with its licences. `scripts/release.sh packages/ui` builds the package at
+its current version and creates the tag (`ui-v<version>`); push it with `git push origin <tag>`. A
+release needs a clean working tree and a version that has no tag yet.
+
+To try unreleased changes in a consumer, link the package from a checkout (`npm link` here and
+`npm link @odh/design-system` there) and build it with `npm run build -w packages/ui`.
 
 ## Licence
 
