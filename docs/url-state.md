@@ -1,3 +1,9 @@
+<!--
+SPDX-FileCopyrightText: NOI Techpark <digital@noi.bz.it>
+
+SPDX-License-Identifier: CC0-1.0
+-->
+
 # URL state
 
 How a view keeps its state in the URL so a link opens the same view. The decision and its reasons are

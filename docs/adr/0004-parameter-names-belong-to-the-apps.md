@@ -1,3 +1,9 @@
+<!--
+SPDX-FileCopyrightText: NOI Techpark <digital@noi.bz.it>
+
+SPDX-License-Identifier: CC0-1.0
+-->
+
 # 0004. Parameter names belong to the apps: the library provides codecs and the binding
 
 - Status: accepted

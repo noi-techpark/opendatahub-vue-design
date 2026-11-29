@@ -1,3 +1,9 @@
+<!--
+SPDX-FileCopyrightText: NOI Techpark <digital@noi.bz.it>
+
+SPDX-License-Identifier: CC0-1.0
+-->
+
 # 0003. The Databrowser consumes the map core; its own map webcomponent is retired
 
 - Status: accepted

@@ -1,3 +1,9 @@
+<!--
+SPDX-FileCopyrightText: NOI Techpark <digital@noi.bz.it>
+
+SPDX-License-Identifier: CC0-1.0
+-->
+
 # Map component: requirements
 
 Status: draft 2 for review, after the answers to the first review. An ADR follows once this is agreed.

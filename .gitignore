@@ -4,5 +4,5 @@ storybook-static
 .vitepress/cache
 coverage
 *.tsbuildinfo
-.claude/settings.local.json
+.claude/
 .DS_Store

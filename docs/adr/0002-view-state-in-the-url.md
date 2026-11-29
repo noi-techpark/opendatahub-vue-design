@@ -1,3 +1,9 @@
+<!--
+SPDX-FileCopyrightText: NOI Techpark <digital@noi.bz.it>
+
+SPDX-License-Identifier: CC0-1.0
+-->
+
 # 0002. View state lives in the URL: path, query and fragment, one module, one registry
 
 - Status: accepted, amended by 0004

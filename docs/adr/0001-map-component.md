@@ -1,3 +1,9 @@
+<!--
+SPDX-FileCopyrightText: NOI Techpark <digital@noi.bz.it>
+
+SPDX-License-Identifier: CC0-1.0
+-->
+
 # 0001. The map: a generic component in the design system, one map element built on it
 
 - Status: accepted, amended by 0003

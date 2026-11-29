@@ -1,3 +1,9 @@
+<!--
+SPDX-FileCopyrightText: NOI Techpark <digital@noi.bz.it>
+
+SPDX-License-Identifier: CC0-1.0
+-->
+
 # Figma audit — Open Data Hub Platform (v3)
 
 Source: `26SeMMSwAY7DdlpWAFIuaQ`, Page 1. Current round is **v3** (boards `123:821`–`123:824`,

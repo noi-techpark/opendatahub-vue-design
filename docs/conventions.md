@@ -1,3 +1,9 @@
+<!--
+SPDX-FileCopyrightText: NOI Techpark <digital@noi.bz.it>
+
+SPDX-License-Identifier: CC0-1.0
+-->
+
 # Conventions
 
 Rules every component in this library follows. `docs/audit.md` holds the Figma inventory and the
