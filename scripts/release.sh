@@ -43,7 +43,11 @@ node -e "
   require('fs').writeFileSync('$tree/package.json', JSON.stringify(p, null, 2) + '\n');
 "
 [[ -f "$dir/README.md" ]] && cp "$dir/README.md" "$tree/README.md"
-mkdir -p "$tree/LICENSES" && cp LICENSES/AGPL-3.0-or-later.txt "$tree/LICENSES/"
+# A file keeps the licence its header or .license sidecar names (CC0 stylesheets, OFL fonts); every
+# other file of the tree is the package's AGPL code. The tree carries the texts of exactly those licences.
+mkdir -p "$tree/LICENSES"
+{ echo AGPL-3.0-or-later; grep -rhoa 'SPDX-License-Identifier: [A-Za-z0-9.+-]*' "$tree" | awk '{print $2}'; } |
+  sort -u | while IFS= read -r id; do cp "LICENSES/$id.txt" "$tree/LICENSES/"; done
 cat >"$tree/REUSE.toml" <<TOML
 version = 1
 SPDX-PackageName = "$name"
@@ -52,7 +56,7 @@ SPDX-PackageDownloadLocation = "https://github.com/noi-techpark/opendatahub-vue-
 
 [[annotations]]
 path = "**"
-precedence = "aggregate"
+precedence = "closest"
 SPDX-FileCopyrightText = "(c) NOI Techpark <digital@noi.bz.it>"
 SPDX-License-Identifier = "AGPL-3.0-or-later"
 TOML
