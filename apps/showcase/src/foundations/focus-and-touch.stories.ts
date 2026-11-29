@@ -2,7 +2,7 @@
 //
 // SPDX-License-Identifier: AGPL-3.0-or-later
 
-import { Button, Select, TextInput } from '@odh/design-system'
+import { Button, Select, TextInput } from 'opendatahub-vue-design'
 import type { Meta, StoryObj } from '@storybook/vue3'
 
 const meta = { title: 'Foundations/Focus and touch targets' } satisfies Meta

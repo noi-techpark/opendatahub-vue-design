@@ -29,7 +29,7 @@ and third-party pages.
 
 ### 1. A generic map component in the design system
 
-- `@odh/design-system/map` is the only renderer. It takes **layers in** (vector tiles, features held
+- `opendatahub-vue-design/map` is the only renderer. It takes **layers in** (vector tiles, features held
   by the page, or live features pushed by the page) and sends **selection events out**; it knows
   nothing of the catalog, of GTFS, or of any product rule (MAP-001 to 008, 2.3 of the spec).
 - **What a click shows is the caller's.** The component provides the selection mechanism, a details

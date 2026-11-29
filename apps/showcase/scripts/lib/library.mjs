@@ -14,14 +14,14 @@ export const pagesDir = fileURLToPath(new URL('../../src/components/', import.me
 
 /**
  * Public entry files: `src/index.ts` is the package root, `src/<name>.ts` a subpath export
- * (`@odh/design-system/<name>`) when package.json lists `./<name>` under `exports`.
+ * (`opendatahub-vue-design/<name>`) when package.json lists `./<name>` under `exports`.
  */
 export function entryPoints() {
   const { exports } = JSON.parse(readFileSync(`${uiRoot}package.json`, 'utf8'))
-  const entries = [{ file: `${uiRoot}src/index.ts`, specifier: '@odh/design-system' }]
+  const entries = [{ file: `${uiRoot}src/index.ts`, specifier: 'opendatahub-vue-design' }]
   for (const key of Object.keys(exports)) {
     const name = /^\.\/(\w+)$/.exec(key)?.[1]
-    if (name && existsSync(`${uiRoot}src/${name}.ts`)) entries.push({ file: `${uiRoot}src/${name}.ts`, specifier: `@odh/design-system/${name}` })
+    if (name && existsSync(`${uiRoot}src/${name}.ts`)) entries.push({ file: `${uiRoot}src/${name}.ts`, specifier: `opendatahub-vue-design/${name}` })
   }
   return entries
 }

@@ -10,7 +10,7 @@ SPDX-License-Identifier: CC0-1.0
 
 A map for choosing an area. The toolbar draws a rectangle or a polygon; the result is reported through `v-model` as `{ geometry, bbox, wkt, simplified }`: a GeoJSON Polygon (or MultiPolygon, from the WKT field), its west, south, east and north edges, the area as WKT and, when it had to be simplified, the vertex counts before and after. The WKT is what `GET /v1/datasets?shape=` takes: coordinates rounded to 5 decimals and Douglas-Peucker at 0.0005 degrees, raised until the area holds 250 vertices, 5,000 characters and 10 polygons (catalog ADR 0033). The same shape module is exported (`parseShape`, `simplifyShape`, `validateShape`, `shapeLimits`, `rectangle`, `bboxOf`), so a page that builds a search URL uses it too. The area stays editable (drag a corner, drag the shape) until it is cleared. It works with or without `points`; given points are shown for orientation only. To filter your own list, `withinArea(items, geometry)` from the same entry point keeps the items that lie inside.
 
-Setup is the same as for `MapView`: the `@odh/design-system/map` entry point, the optional peers (`maplibre-gl`, `terra-draw`, `terra-draw-maplibre-gl-adapter`) and `@odh/design-system/map.css`. The drawing library is loaded the first time the component mounts, not with `MapView`.
+Setup is the same as for `MapView`: the `opendatahub-vue-design/map` entry point, the optional peers (`maplibre-gl`, `terra-draw`, `terra-draw-maplibre-gl-adapter`) and `opendatahub-vue-design/map.css`. The drawing library is loaded the first time the component mounts, not with `MapView`.
 
 ## Accessibility
 

@@ -9,8 +9,8 @@
   class names it compiles. Import it after `tailwindcss` and after tokens.css:
 
     @import 'tailwindcss';
-    @import '@odh/design-system/tokens.css';
-    @import '@odh/design-system/tailwind4.css';
+    @import 'opendatahub-vue-design/tokens.css';
+    @import 'opendatahub-vue-design/tailwind4.css';
 
   `inline reference` emits none of these variables: a utility inlines `rgb(var(--color-ink))`, so
   `--color-ink` stays the RGB channels of tokens.css, an opacity modifier (`bg-ink/10`) still works,

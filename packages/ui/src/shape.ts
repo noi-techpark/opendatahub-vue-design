@@ -2,9 +2,9 @@
 //
 // SPDX-License-Identifier: AGPL-3.0-or-later
 
-// Shape entry point: `@odh/design-system/shape`. The area shape and WKT helpers of the map module
+// Shape entry point: `opendatahub-vue-design/shape`. The area shape and WKT helpers of the map module
 // with no Vue and no maplibre-gl import, for code that checks or simplifies the `shape` of a search
-// without a map (catalog ADR 0033). `@odh/design-system/map` exports the same functions.
+// without a map (catalog ADR 0033). `opendatahub-vue-design/map` exports the same functions.
 
 export { bboxOf, distinctVertices, parseShape, polygonsOf, rectangle, shapeLimits, simplifyShape, validateShape, vertexCount } from './utils/maps/shape'
 export type { Shape, ShapeErrorCode, ShapeResult, SimplifyResult } from './utils/maps/shape'

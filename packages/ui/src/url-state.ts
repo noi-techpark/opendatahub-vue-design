@@ -2,8 +2,8 @@
 //
 // SPDX-License-Identifier: AGPL-3.0-or-later
 
-// URL state entry point: `@odh/design-system/url-state`. The view state of a page as query parameters
-// (docs/adr/0002), with no Vue and no maplibre-gl import. `@odh/design-system/url-state/vue` holds the
+// URL state entry point: `opendatahub-vue-design/url-state`. The view state of a page as query parameters
+// (docs/adr/0002), with no Vue and no maplibre-gl import. `opendatahub-vue-design/url-state/vue` holds the
 // composable and the map binding.
 
 export { bbox, coordinateDigits, layerFilter, layerIds, mapView, parseSelectionKey, selection, selectionKey, shape } from './utils/url-state/geo'

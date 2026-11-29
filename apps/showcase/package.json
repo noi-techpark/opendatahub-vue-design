@@ -1,5 +1,5 @@
 {
-  "name": "@odh/showcase",
+  "name": "opendatahub-vue-design-showcase",
   "version": "0.1.0",
   "private": true,
   "license": "AGPL-3.0-or-later",
@@ -11,7 +11,7 @@
     "check:coverage": "node scripts/check-coverage.mjs"
   },
   "dependencies": {
-    "@odh/design-system": "*",
+    "opendatahub-vue-design": "*",
     "vue": "^3.5.17"
   },
   "devDependencies": {

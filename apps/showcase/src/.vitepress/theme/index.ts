@@ -2,8 +2,8 @@
 //
 // SPDX-License-Identifier: AGPL-3.0-or-later
 
-import '@odh/design-system/fonts.css'
-import '@odh/design-system/tokens.css'
+import 'opendatahub-vue-design/fonts.css'
+import 'opendatahub-vue-design/tokens.css'
 import DefaultTheme from 'vitepress/theme'
 import type { Theme } from 'vitepress'
 import './style.css'

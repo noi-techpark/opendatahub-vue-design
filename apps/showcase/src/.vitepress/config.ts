@@ -91,11 +91,11 @@ export default defineConfig({
     resolve: {
       alias: [
         { find: /^@odh\/design-system$/, replacement: ui('index.ts') },
-        { find: '@odh/design-system/charts', replacement: ui('charts.ts') },
-        { find: '@odh/design-system/map.css', replacement: ui('styles/map.css') },
-        { find: '@odh/design-system/map', replacement: ui('map.ts') },
-        { find: '@odh/design-system/tokens.css', replacement: ui('styles/tokens.css') },
-        { find: '@odh/design-system/fonts.css', replacement: ui('styles/fonts.css') },
+        { find: 'opendatahub-vue-design/charts', replacement: ui('charts.ts') },
+        { find: 'opendatahub-vue-design/map.css', replacement: ui('styles/map.css') },
+        { find: 'opendatahub-vue-design/map', replacement: ui('map.ts') },
+        { find: 'opendatahub-vue-design/tokens.css', replacement: ui('styles/tokens.css') },
+        { find: 'opendatahub-vue-design/fonts.css', replacement: ui('styles/fonts.css') },
       ],
       dedupe: ['vue'],
     },

@@ -2,7 +2,7 @@
 //
 // SPDX-License-Identifier: AGPL-3.0-or-later
 
-// Map entry point: `@odh/design-system/map`. maplibre-gl and terra-draw are optional peers, so
+// Map entry point: `opendatahub-vue-design/map`. maplibre-gl and terra-draw are optional peers, so
 // nothing here is reachable from the main entry.
 
 export { default as MapView } from './components/maps/MapView/MapView.vue'

@@ -61,7 +61,7 @@ responsive patterns.
   `DataTableColumn.mobile` is `title` (heading), `meta` (unlabelled, joined with ` · ` on one line),
   `field` (label above value) or `hidden`. Every use sets it explicitly: one title, one meta line, at
   most two fields, one primary action beside the title and the rest in an overflow menu.
-- Full screens live in `apps/platform` as routed pages, not as stories; check them at 1920, 1280, 768 and 375.
+- Full screens live in the apps that use the library, not in stories; check them at 1920, 1280, 768 and 375.
 
 ## Vue
 - `<script setup lang="ts">`, typed `defineProps`/`defineEmits`, `defineModel`, `useId()`.
@@ -72,14 +72,14 @@ responsive patterns.
 - User-facing strings that are not content are overridable props (i18n happens in the apps).
 
 ## URL state
-- A view's tab, page, search, filters, sort, map layers and view, selected record and addressable panel live in the URL, through `@odh/design-system/url-state` (ADR 0002, `docs/url-state.md`). Components never read or write the URL; the page does, and documents its schema next to its route.
+- A view's tab, page, search, filters, sort, map layers and view, selected record and addressable panel live in the URL, through `opendatahub-vue-design/url-state` (ADR 0002, `docs/url-state.md`). Components never read or write the URL; the page does, and documents its schema next to its route.
 
 ## Dependencies
 - Only OSI-licensed open-source packages. Today: vue, reka-ui, @lucide/vue (icons),
   @internationalized/date (dates of the date range picker) and highlight.js (BSD-3-Clause; colours the code of
   `CodePanel`, loaded as `lib/core` with seven languages, pinned to an exact version and left external in the
   build so consumers install it with its licence). Adding one needs a reason.
-- Heavy libraries are optional peers behind their own entry point (`@odh/design-system/map`:
+- Heavy libraries are optional peers behind their own entry point (`opendatahub-vue-design/map`:
   maplibre-gl BSD-3, terra-draw and its MapLibre adapter MIT) and are imported dynamically; the main
   entry never imports them.
 
@@ -90,5 +90,5 @@ responsive patterns.
 ## Definition of done
 - Story per component showing all variants and states. The stories are also the examples on the component's showcase page (`apps/showcase`, see "Adding a showcase page"); the page itself holds prose only.
 - Tests for behaviour (v-model, emits, a11y attributes).
-- `npm run typecheck`, `npm test`, `npm run build`, `npm run build-storybook` pass from the repository root (npm workspaces: `packages/ui`, `apps/platform`).
+- `npm run typecheck`, `npm test`, `npm run build`, `npm run build-storybook` pass from the repository root (npm workspaces: `packages/ui`, `apps/showcase`).
 - Screenshots compared against Figma at 1280; differences fixed or listed.

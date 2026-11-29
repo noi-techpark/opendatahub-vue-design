@@ -32,7 +32,7 @@ SPDX-License-Identifier: CC0-1.0
 
 ## What it is
 
-`@odh/design-system` is the component library behind the Open Data Hub platform: Vue 3 single-file
+`opendatahub-vue-design` is the component library behind the Open Data Hub platform: Vue 3 single-file
 components, a set of CSS custom properties for colour (`tokens.css`), the Source Sans 3 font
 (`fonts.css`) and a Tailwind 3 preset that exposes both through semantic class names such as
 `text-ink-muted`, `bg-surface-sunken` or `text-title-lg`.
@@ -41,15 +41,15 @@ Components are presentational: they take props, emit intents and hold no busines
 HTML comes first, and [Reka UI](https://reka-ui.com) supplies focus trapping and keyboard handling
 for dialogs, drawers, tabs and menus. Icons come from [Lucide](https://lucide.dev).
 
-Screens built with the library live in the platform app (`apps/platform`, [open it](http://localhost:6300) when it runs locally).
+Screens built with the library live in the Open Data Hub apps: discovery, the console and the databrowser.
 
 ## Use it in an app
 
 ```sh
-npm install @odh/design-system
+npm install opendatahub-vue-design
 ```
 
-In an npm workspace, add `"@odh/design-system": "*"` to the app's dependencies; the package
+In an npm workspace, add `"opendatahub-vue-design": "*"` to the app's dependencies; the package
 resolves to `packages/ui`.
 
 Extend your Tailwind configuration with the preset and let it scan the library, which ships its
@@ -58,11 +58,11 @@ class names inside the component files:
 ```js
 // tailwind.config.cjs
 module.exports = {
-  presets: [require('@odh/design-system/tailwind-preset')],
+  presets: [require('opendatahub-vue-design/tailwind-preset')],
   content: [
     './index.html',
     './src/**/*.{vue,ts}',
-    './node_modules/@odh/design-system/dist/**/*.js',
+    './node_modules/opendatahub-vue-design/dist/**/*.js',
   ],
 }
 ```
@@ -71,14 +71,14 @@ Load the tokens and the font once, before your own styles, then import component
 
 ```ts
 // main.ts
-import '@odh/design-system/fonts.css'
-import '@odh/design-system/tokens.css'
+import 'opendatahub-vue-design/fonts.css'
+import 'opendatahub-vue-design/tokens.css'
 import './style.css' // @tailwind base; @tailwind components; @tailwind utilities;
 ```
 
 ```vue
 <script setup lang="ts">
-import { Button } from '@odh/design-system'
+import { Button } from 'opendatahub-vue-design'
 </script>
 
 <template>
@@ -92,7 +92,7 @@ Preflight, the tokens and the font: remotes ship only their component classes an
 `@tailwind base` themselves.
 :::
 
-To work against the library sources without building it, alias `@odh/design-system`,
-`@odh/design-system/tokens.css` and `@odh/design-system/fonts.css` to `packages/ui/src`, as the
+To work against the library sources without building it, alias `opendatahub-vue-design`,
+`opendatahub-vue-design/tokens.css` and `opendatahub-vue-design/fonts.css` to `packages/ui/src`, as the
 platform app and this site do, and add `../../packages/ui/src/**/*.{vue,ts}` to the Tailwind
 `content`.

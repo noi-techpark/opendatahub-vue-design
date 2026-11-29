@@ -262,13 +262,13 @@ export function readStories(file, libraryNames) {
     const used = [...new Set([...haystack.matchAll(/<([A-Z]\w*)/g)].map((m) => m[1]))].filter((n) => libraryNames.has(n))
     // A component imports from the entry that exports it; the types a stories file imports belong to its sibling component.
     const owners = exportedComponents()
-    const specifierOf = (name) => owners.find((c) => c.name === name)?.specifier ?? '@odh/design-system'
+    const specifierOf = (name) => owners.find((c) => c.name === name)?.specifier ?? 'opendatahub-vue-design'
     const bySpecifier = new Map()
     for (const name of used) bySpecifier.set(specifierOf(name), [...(bySpecifier.get(specifierOf(name)) ?? []), name])
     for (const [specifier, names] of bySpecifier) importLines.push(`import { ${names.join(', ')} } from '${specifier}'`)
     const types = typeImports.filter((n) => new RegExp(`\\b${n}\\b`).test(haystack))
     const sibling = owners.find((c) => c.file === file.replace(/\.stories\.ts$/, '.vue'))
-    if (types.length) importLines.push(`import type { ${types.join(', ')} } from '${sibling?.specifier ?? '@odh/design-system'}'`)
+    if (types.length) importLines.push(`import type { ${types.join(', ')} } from '${sibling?.specifier ?? 'opendatahub-vue-design'}'`)
     for (const { module, names } of imports) {
       const wanted = names.filter((n) => new RegExp(`\\b${n.local}\\b`).test(haystack) && !libraryNames.has(n.local))
       if (!wanted.length) continue

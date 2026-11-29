@@ -148,7 +148,7 @@ export function apiPlugin(): Plugin {
         data.description ?? '',
         '',
         '```ts',
-        `import { ${name} } from '${(exportedComponents() as { name: string; specifier: string }[]).find((c) => c.name === name)?.specifier ?? '@odh/design-system'}'`,
+        `import { ${name} } from '${(exportedComponents() as { name: string; specifier: string }[]).find((c) => c.name === name)?.specifier ?? 'opendatahub-vue-design'}'`,
         '```',
         '',
       ].join('\n')

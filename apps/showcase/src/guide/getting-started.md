@@ -15,13 +15,13 @@ SPDX-License-Identifier: CC0-1.0
 In an npm workspace add the package to the app's dependencies; it resolves to `packages/ui`:
 
 ```json
-{ "dependencies": { "@odh/design-system": "*" } }
+{ "dependencies": { "opendatahub-vue-design": "*" } }
 ```
 
 Outside the workspace, install it from the registry once it is published:
 
 ```sh
-npm install @odh/design-system vue
+npm install opendatahub-vue-design vue
 ```
 
 `vue` (3.5 or newer) is a peer dependency; `reka-ui` and `@lucide/vue` come with the library.
@@ -33,7 +33,7 @@ Their dependencies are optional peers: install them only when you import the ent
 
 | Import | Install |
 |---|---|
-| `@odh/design-system/charts` (`TimeSeriesChart`) | `chart.js`, plus `chartjs-plugin-zoom` for zoomable charts |
+| `opendatahub-vue-design/charts` (`TimeSeriesChart`) | `chart.js`, plus `chartjs-plugin-zoom` for zoomable charts |
 
 ## Tailwind
 
@@ -43,17 +43,17 @@ its component files.
 ```js
 // tailwind.config.cjs
 module.exports = {
-  presets: [require('@odh/design-system/tailwind-preset')],
+  presets: [require('opendatahub-vue-design/tailwind-preset')],
   content: [
     './index.html',
     './src/**/*.{vue,ts}',
-    './node_modules/@odh/design-system/dist/**/*.js',
+    './node_modules/opendatahub-vue-design/dist/**/*.js',
   ],
 }
 ```
 
 Against the sources, as the platform app does, point the glob at `../../packages/ui/src/**/*.{vue,ts}`
-and alias `@odh/design-system`, `@odh/design-system/tokens.css` and `@odh/design-system/fonts.css`
+and alias `opendatahub-vue-design`, `opendatahub-vue-design/tokens.css` and `opendatahub-vue-design/fonts.css`
 to `packages/ui/src` in `vite.config.ts`.
 
 ### Tailwind 4
@@ -64,8 +64,8 @@ and the `@source` of the library's files, after the tokens.
 ```css
 /* style.css */
 @import 'tailwindcss';
-@import '@odh/design-system/tokens.css';
-@import '@odh/design-system/tailwind4.css';
+@import 'opendatahub-vue-design/tokens.css';
+@import 'opendatahub-vue-design/tailwind4.css';
 ```
 
 The names are declared `inline reference`: no variable is emitted and the app's own theme stays as it is.
@@ -84,7 +84,7 @@ Leave `--color-map-letter` as it is when you change `--color-ink`: the letters o
 in it, and the kind colours are tuned to it.
 
 `@source './**/*.js'` is relative to the file itself, so it finds the built components only where the package
-is installed. An app that aliases `@odh/design-system` to the library's sources (as the workspace apps do)
+is installed. An app that aliases `opendatahub-vue-design` to the library's sources (as the workspace apps do)
 scans nothing through it and adds its own `@source` for `packages/ui/src/**/*.{vue,ts}`.
 
 Tailwind 4 changed the meaning of a few names the library uses, and they were checked: `outline-none`
@@ -96,8 +96,8 @@ Tailwind 4 changed the meaning of a few names the library uses, and they were ch
 
 ```ts
 // main.ts
-import '@odh/design-system/fonts.css'
-import '@odh/design-system/tokens.css'
+import 'opendatahub-vue-design/fonts.css'
+import 'opendatahub-vue-design/tokens.css'
 import './style.css'
 ```
 
@@ -117,7 +117,7 @@ body { @apply bg-surface font-sans text-ink antialiased; }
 
 ```vue
 <script setup lang="ts">
-import { Button, Modal } from '@odh/design-system'
+import { Button, Modal } from 'opendatahub-vue-design'
 </script>
 ```
 
@@ -136,4 +136,4 @@ include `@tailwind base`. Routing is the host's too; components that render link
 
 - [Foundations](/foundations/colors) for the tokens in detail.
 - [Components](/components/) for every component with live examples.
-- The platform app (`apps/platform`) for screens built from them.
+- The Open Data Hub apps (discovery, console, databrowser) for screens built from them.

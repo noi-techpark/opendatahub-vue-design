@@ -22,7 +22,7 @@ catalog's tooling-integration design) would be a second published map next to `a
 
 ## Decision
 
-- **The Databrowser consumes `@odh/design-system/map` as a package** for its home map and its new
+- **The Databrowser consumes `opendatahub-vue-design/map` as a package** for its home map and its new
   pages. It does not fork or copy the core; what it lacks is added to the core, not beside it.
 - **The `opendatahub-map` webcomponent of the Databrowser is retired** (P2 no longer stands). The
   published map webcomponent is `apps/map-element` in `~/git/opendatahub-platform` (0001, 7).

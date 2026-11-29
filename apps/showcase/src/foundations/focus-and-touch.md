@@ -16,7 +16,7 @@ Every interactive element shows a 2px outline in `focus` (the accent green), off
 keyboard focus only. Components get it from the exported `focusRing` class string:
 
 ```ts
-import { focusRing } from '@odh/design-system'
+import { focusRing } from 'opendatahub-vue-design'
 // 'focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-focus'
 ```
 
@@ -31,7 +31,7 @@ Several controls are drawn smaller than 44px (card actions, chips, extra-small b
 size, through the preset's `pointer-coarse` variant (`@media (pointer: coarse)`).
 
 ```ts
-import { touchTarget } from '@odh/design-system'
+import { touchTarget } from 'opendatahub-vue-design'
 ```
 
 The dashed square marks the hit area a finger gets on a touch screen; on a mouse it is not drawn.

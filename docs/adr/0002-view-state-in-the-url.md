@@ -9,7 +9,7 @@ SPDX-License-Identifier: CC0-1.0
 - Status: accepted, amended by 0004
 - Date: 2026-11-25
 - Builds on: [0001](0001-map-component.md) (the map never reads or writes the URL, MAP-706)
-- Implementation: `@odh/design-system/url-state` and `@odh/design-system/url-state/vue`; how-to and the registry of parameter names in [`docs/url-state.md`](../url-state.md)
+- Implementation: `opendatahub-vue-design/url-state` and `opendatahub-vue-design/url-state/vue`; how-to and the registry of parameter names in [`docs/url-state.md`](../url-state.md)
 
 ## Context
 
@@ -245,9 +245,9 @@ sections 1 to 8 and sit in the registry. The Databrowser and Analytics are outsi
 
 ## Consequences
 
-- **Design repository:** `packages/ui` gains the Vue-free `@odh/design-system/url-state` (codecs for text,
+- **Design repository:** `packages/ui` gains the Vue-free `opendatahub-vue-design/url-state` (codecs for text,
   integer, enum, flag, tri-state, list, bbox, shape, map view and selection; `defineUrlSchema` with
-  `read`, `write`, `diff`, `withPrefix`) and `@odh/design-system/url-state/vue` (`useUrlState`, the
+  `read`, `write`, `diff`, `withPrefix`) and `opendatahub-vue-design/url-state/vue` (`useUrlState`, the
   `mapUrlState` binding of `MapView`). A story shows a map mirrored to its URL. `docs/url-state.md` holds
   the how-to and the registry.
 - **Platform repository (later wave):** discovery moves its search state onto the module (pages, facets and

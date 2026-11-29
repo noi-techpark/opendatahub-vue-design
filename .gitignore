@@ -6,3 +6,8 @@ coverage
 *.tsbuildinfo
 .claude/
 .DS_Store
+
+# Local development apps, never published; each installs on its own (see their package.json)
+apps/platform/
+apps/dashboard/
+packages/widgets/

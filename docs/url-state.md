@@ -12,11 +12,11 @@ name: the names below are documentation, and each app defines them once in its o
 ([ADR 0004](adr/0004-parameter-names-belong-to-the-apps.md)).
 
 ```ts
-import { defineUrlSchema, int, layerIds, list, mapView, oneOf, selection, serialize, text } from '@odh/design-system/url-state'
-import { mapUrlState, useUrlState } from '@odh/design-system/url-state/vue'
+import { defineUrlSchema, int, layerIds, list, mapView, oneOf, selection, serialize, text } from 'opendatahub-vue-design/url-state'
+import { mapUrlState, useUrlState } from 'opendatahub-vue-design/url-state/vue'
 ```
 
-`@odh/design-system/url-state` has no Vue and no maplibre-gl import (codecs, schema); the `/vue` entry holds
+`opendatahub-vue-design/url-state` has no Vue and no maplibre-gl import (codecs, schema); the `/vue` entry holds
 the composable and the map binding. Both are in `packages/ui/src/utils/url-state/`.
 
 ## Add it to a view
@@ -26,7 +26,7 @@ under a router and without one, and make `scrollBehavior` leave a query-only nav
 scrolls to the anchor:
 
 ```ts
-import { isQueryOnlyChange, urlQuery } from '@odh/design-system/url-state'
+import { isQueryOnlyChange, urlQuery } from 'opendatahub-vue-design/url-state'
 
 createRouter({
   history,
