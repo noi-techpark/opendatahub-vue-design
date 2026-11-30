@@ -1,3 +1,4 @@
+import { MapLayerMarker } from '../../../utils/maps/contract';
 export interface MapLayer {
     /** Leave it out, or set `layer`, for a layer the reader can turn on and off. */
     kind?: 'layer';
@@ -11,6 +12,8 @@ export interface MapLayer {
     color: string;
     /** One or two characters in the swatch, the same as the map draws in the layer's pins: a second cue where colours repeat. */
     initial?: string;
+    /** The marker the map draws in this layer's pins; pass the layer's own, so the swatch shows the same symbol. A symbol replaces `initial`. */
+    marker?: MapLayerMarker;
 }
 /** A row that lists something the map cannot draw: it has no switch and takes no part in `selected`. */
 export interface MapLayerListing {
