@@ -1,14 +1,22 @@
-import { defineComponent as y, useModel as h, computed as v, openBlock as o, createElementBlock as n, createElementVNode as d, toDisplayString as s, Fragment as k, renderList as L, createVNode as C, withCtx as V, normalizeStyle as $, normalizeClass as g, createCommentVNode as c, renderSlot as w, mergeModels as z } from "vue";
-import { focusRing as M } from "../../../utils/classes.js";
-import N from "../../forms/Checkbox/Checkbox.vue.js";
-const S = { class: "grid gap-4 lg:grid-cols-[280px_minmax(0,1fr)]" }, _ = { class: "min-w-0 self-start rounded-control border border-line bg-surface p-4" }, B = { class: "px-1 text-body-lg font-bold" }, E = { class: "flex max-h-60 flex-col gap-1.5 overflow-y-auto lg:max-h-none" }, O = {
+import { defineComponent as z, useModel as M, useId as p, computed as f, openBlock as a, createElementBlock as s, createElementVNode as n, unref as r, toDisplayString as i, createCommentVNode as c, Fragment as B, renderList as I, createBlock as $, normalizeClass as v, withCtx as L, createTextVNode as N, normalizeStyle as S, renderSlot as E, mergeModels as O } from "vue";
+import { focusRing as _ } from "../../../utils/classes.js";
+import R from "../../actions/SmartLink/SmartLink.vue.js";
+import U from "../../forms/Checkbox/Checkbox.vue.js";
+const j = { class: "grid gap-4 lg:grid-cols-[280px_minmax(0,1fr)]" }, q = ["aria-describedby"], A = { class: "px-1 text-body-lg font-bold" }, D = ["id"], F = { class: "flex max-h-60 flex-col gap-1.5 overflow-y-auto lg:max-h-none" }, T = {
   key: 0,
+  class: "flex flex-col gap-0.5 text-body"
+}, G = ["id"], H = {
+  key: 0,
+  class: "break-all font-mono text-caption text-ink-muted"
+}, J = { class: "text-body-sm text-ink-muted" }, K = {
+  key: 1,
   class: "mt-3 flex gap-4 border-t border-line pt-3"
-}, R = ["aria-disabled"], U = ["aria-disabled"], j = { class: "min-w-0" }, F = /* @__PURE__ */ y({
+}, P = ["aria-disabled"], Q = ["aria-disabled"], W = { class: "min-w-0" }, le = /* @__PURE__ */ z({
   __name: "MapLayerRail",
-  props: /* @__PURE__ */ z({
+  props: /* @__PURE__ */ O({
     layers: {},
     title: {},
+    summary: {},
     allLabel: {},
     clearLabel: {}
   }, {
@@ -17,61 +25,88 @@ const S = { class: "grid gap-4 lg:grid-cols-[280px_minmax(0,1fr)]" }, _ = { clas
   }),
   emits: ["update:selected"],
   setup(l) {
-    const r = l, i = h(l, "selected"), u = v(() => r.layers.every((t) => i.value.includes(t.id))), m = v(() => i.value.length === 0);
-    function p(t, a) {
-      i.value = a ? r.layers.filter((e) => e.id === t || i.value.includes(e.id)).map((e) => e.id) : i.value.filter((e) => e !== t);
+    const C = l, o = M(l, "selected"), k = p(), u = p(), m = f(() => C.layers.filter((t) => t.kind !== "listed")), x = f(() => m.value.every((t) => o.value.includes(t.id))), h = f(() => o.value.length === 0);
+    function w(t, d) {
+      o.value = d ? m.value.filter((e) => e.id === t || o.value.includes(e.id)).map((e) => e.id) : o.value.filter((e) => e !== t);
     }
-    const b = ["text-body-sm underline underline-offset-2 hover:text-ink-muted aria-disabled:cursor-default aria-disabled:opacity-40 aria-disabled:no-underline aria-disabled:hover:text-ink", M];
-    function f(t) {
-      (t ? u.value : m.value) || (i.value = t ? r.layers.map((a) => a.id) : []);
+    const g = ["text-body-sm underline underline-offset-2 hover:text-ink-muted aria-disabled:cursor-default aria-disabled:opacity-40 aria-disabled:no-underline aria-disabled:hover:text-ink", _];
+    function y(t) {
+      (t ? x.value : h.value) || (o.value = t ? m.value.map((d) => d.id) : []);
     }
-    return (t, a) => (o(), n("div", S, [
-      d("fieldset", _, [
-        d("legend", B, s(l.title), 1),
-        d("ul", E, [
-          (o(!0), n(k, null, L(l.layers, (e) => (o(), n("li", {
+    return (t, d) => (a(), s("div", j, [
+      n("fieldset", {
+        class: "min-w-0 self-start rounded-control border border-line bg-surface p-4",
+        "aria-describedby": l.summary ? r(k) : void 0
+      }, [
+        n("legend", A, i(l.title), 1),
+        l.summary ? (a(), s("p", {
+          key: 0,
+          id: r(k),
+          class: "mb-3 text-body-sm text-ink-muted"
+        }, i(l.summary), 9, D)) : c("", !0),
+        n("ul", F, [
+          (a(!0), s(B, null, I(l.layers, (e, b) => (a(), s("li", {
             key: e.id
           }, [
-            C(N, {
-              "model-value": i.value.includes(e.id),
+            e.kind === "listed" ? (a(), s("div", T, [
+              n("span", {
+                id: `${r(u)}-${b}`
+              }, i(e.label), 9, G),
+              e.meta ? (a(), s("span", H, i(e.meta), 1)) : c("", !0),
+              n("span", J, i(e.note), 1),
+              e.href ? (a(), $(R, {
+                key: 1,
+                id: `${r(u)}-${b}-link`,
+                href: e.href,
+                "aria-labelledby": `${r(u)}-${b}-link ${r(u)}-${b}`,
+                class: v(["self-start text-body-sm underline underline-offset-2 hover:text-ink-muted", r(_)])
+              }, {
+                default: L(() => [
+                  N(i(e.linkLabel), 1)
+                ]),
+                _: 2
+              }, 1032, ["id", "href", "aria-labelledby", "class"])) : c("", !0)
+            ])) : (a(), $(U, {
+              key: 1,
+              "model-value": o.value.includes(e.id),
               label: e.label,
               description: e.description,
               "emphasize-checked": !1,
-              "onUpdate:modelValue": (x) => p(e.id, x)
+              "onUpdate:modelValue": (V) => w(e.id, V)
             }, {
-              icon: V(() => [
-                d("span", {
+              icon: L(() => [
+                n("span", {
                   class: "flex size-4 items-center justify-center rounded-full border border-ink text-[9px] font-bold leading-none text-map-letter",
-                  style: $({ background: `rgb(var(--color-${e.color}))` })
-                }, s(e.initial), 5)
+                  style: S({ background: `rgb(var(--color-${e.color}))` })
+                }, i(e.initial), 5)
               ]),
               _: 2
-            }, 1032, ["model-value", "label", "description", "onUpdate:modelValue"])
+            }, 1032, ["model-value", "label", "description", "onUpdate:modelValue"]))
           ]))), 128))
         ]),
-        l.allLabel || l.clearLabel ? (o(), n("div", O, [
-          l.allLabel ? (o(), n("button", {
+        (l.allLabel || l.clearLabel) && m.value.length ? (a(), s("div", K, [
+          l.allLabel ? (a(), s("button", {
             key: 0,
             type: "button",
-            "aria-disabled": u.value,
-            class: g(b),
-            onClick: a[0] || (a[0] = (e) => f(!0))
-          }, s(l.allLabel), 9, R)) : c("", !0),
-          l.clearLabel ? (o(), n("button", {
+            "aria-disabled": x.value,
+            class: v(g),
+            onClick: d[0] || (d[0] = (e) => y(!0))
+          }, i(l.allLabel), 9, P)) : c("", !0),
+          l.clearLabel ? (a(), s("button", {
             key: 1,
             type: "button",
-            "aria-disabled": m.value,
-            class: g(b),
-            onClick: a[1] || (a[1] = (e) => f(!1))
-          }, s(l.clearLabel), 9, U)) : c("", !0)
+            "aria-disabled": h.value,
+            class: v(g),
+            onClick: d[1] || (d[1] = (e) => y(!1))
+          }, i(l.clearLabel), 9, Q)) : c("", !0)
         ])) : c("", !0)
-      ]),
-      d("div", j, [
-        w(t.$slots, "default")
+      ], 8, q),
+      n("div", W, [
+        E(t.$slots, "default")
       ])
     ]));
   }
 });
 export {
-  F as default
+  le as default
 };

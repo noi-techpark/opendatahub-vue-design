@@ -28,7 +28,7 @@ type __VLS_Props = {
     homeTo?: string;
     /** Alt text of the logo mark at the right edge, which is also the name of its link; pass a translation. */
     logoAlt?: string;
-    /** Where the logo mark at the right edge leads, in the same tab. */
+    /** Where the logo mark at the right edge leads, in the same tab; the library has no default, so without it the logo is an image and not a link. */
     logoHref?: string;
     /** Name of the small-screen menu button and the title of the drawer it opens; pass a translation. */
     menuLabel?: string;
@@ -75,7 +75,6 @@ declare const __VLS_base: import('vue').DefineComponent<__VLS_Props, {}, {}, {},
     navItems: NavItem[];
     homeHref: string;
     logoAlt: string;
-    logoHref: string;
     menuLabel: string;
     navLabel: string;
     notificationCount: number;

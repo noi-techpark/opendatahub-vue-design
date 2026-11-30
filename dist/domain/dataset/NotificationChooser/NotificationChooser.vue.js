@@ -1,17 +1,18 @@
-import { defineComponent as p, useModel as v, openBlock as d, createElementBlock as i, createElementVNode as l, toDisplayString as a, Fragment as b, renderList as y, normalizeClass as _, createVNode as g, withCtx as f, createTextVNode as m, renderSlot as $, createCommentVNode as x, createBlock as L, mergeModels as k } from "vue";
+import { defineComponent as p, useModel as b, openBlock as a, createElementBlock as i, createElementVNode as d, toDisplayString as l, Fragment as y, renderList as g, normalizeClass as _, createVNode as c, withCtx as r, createTextVNode as u, renderSlot as $, createCommentVNode as x, createBlock as L, mergeModels as k } from "vue";
 import w from "../../../components/actions/Button/Button.vue.js";
-import h from "../../../components/forms/Checkbox/Checkbox.vue.js";
-import C from "../../../components/forms/ChoiceChip/ChoiceChip.vue.js";
-const N = { class: "text-title-sm" }, V = { class: "mt-1.5 text-body-sm text-ink-muted" }, M = { class: "mt-4 flex flex-col gap-3.5" }, S = ["title"], U = {
+import C from "../../../components/actions/SmartLink/SmartLink.vue.js";
+import N from "../../../components/forms/Checkbox/Checkbox.vue.js";
+import V from "../../../components/forms/ChoiceChip/ChoiceChip.vue.js";
+const h = { class: "text-title-sm" }, M = { class: "mt-1.5 text-body-sm text-ink-muted" }, S = { class: "mt-4 flex flex-col gap-3.5" }, U = ["title"], B = {
   key: 0,
   class: "ml-[26px] mt-2 flex flex-wrap items-center gap-2"
-}, B = {
+}, R = {
   key: 0,
   class: "mt-5 flex flex-wrap items-center justify-between gap-3"
-}, R = { class: "sr-only" }, j = {
+}, j = { class: "sr-only" }, E = {
   class: "text-body text-ink-muted",
   "aria-hidden": "true"
-}, E = { class: "flex gap-2" }, H = { class: "mt-5 flex flex-wrap items-center justify-between gap-x-4 gap-y-3" }, z = ["href"], T = /* @__PURE__ */ p({
+}, H = { class: "flex gap-2" }, z = { class: "mt-5 flex flex-wrap items-center justify-between gap-x-4 gap-y-3" }, q = /* @__PURE__ */ p({
   __name: "NotificationChooser",
   props: /* @__PURE__ */ k({
     choices: {},
@@ -30,69 +31,74 @@ const N = { class: "text-title-sm" }, V = { class: "mt-1.5 text-body-sm text-ink
   }),
   emits: /* @__PURE__ */ k(["save"], ["update:selected", "update:delivery"]),
   setup(t) {
-    const r = v(t, "selected"), u = v(t, "delivery");
-    function c(s, n, e) {
+    const f = b(t, "selected"), m = b(t, "delivery");
+    function v(s, n, e) {
       return e ? [.../* @__PURE__ */ new Set([...s, n])] : s.filter((o) => o !== n);
     }
-    return (s, n) => (d(), i("div", null, [
-      l("h2", N, a(t.title), 1),
-      l("p", V, a(t.intro), 1),
-      l("ul", M, [
-        (d(!0), i(b, null, y(t.choices, (e) => (d(), i("li", {
+    return (s, n) => (a(), i("div", null, [
+      d("h2", h, l(t.title), 1),
+      d("p", M, l(t.intro), 1),
+      d("ul", S, [
+        (a(!0), i(y, null, g(t.choices, (e) => (a(), i("li", {
           key: e.id,
           class: _(e.separated ? "border-t border-line pt-4" : ""),
           title: e.disabled ? e.disabledReason : void 0
         }, [
-          g(h, {
-            "model-value": r.value.includes(e.id) && !e.disabled,
+          c(N, {
+            "model-value": f.value.includes(e.id) && !e.disabled,
             disabled: e.disabled,
             description: e.disabled && e.disabledReason ? e.disabledReason : e.description,
-            "onUpdate:modelValue": (o) => r.value = c(r.value, e.id, o)
+            "onUpdate:modelValue": (o) => f.value = v(f.value, e.id, o)
           }, {
-            default: f(() => [
-              m(a(e.label), 1)
+            default: r(() => [
+              u(l(e.label), 1)
             ]),
             _: 2
           }, 1032, ["model-value", "disabled", "description", "onUpdate:modelValue"]),
-          s.$slots[`detail-${e.id}`] && !e.disabled ? (d(), i("div", U, [
+          s.$slots[`detail-${e.id}`] && !e.disabled ? (a(), i("div", B, [
             $(s.$slots, `detail-${e.id}`)
           ])) : x("", !0)
-        ], 10, S))), 128))
+        ], 10, U))), 128))
       ]),
-      t.deliveries.length ? (d(), i("fieldset", B, [
-        l("legend", R, a(t.deliveryLabel), 1),
-        l("span", j, a(t.deliveryLabel), 1),
-        l("span", E, [
-          (d(!0), i(b, null, y(t.deliveries, (e) => (d(), L(C, {
+      t.deliveries.length ? (a(), i("fieldset", R, [
+        d("legend", j, l(t.deliveryLabel), 1),
+        d("span", E, l(t.deliveryLabel), 1),
+        d("span", H, [
+          (a(!0), i(y, null, g(t.deliveries, (e) => (a(), L(V, {
             key: e.id,
-            selected: u.value.includes(e.id),
-            "onUpdate:selected": (o) => u.value = c(u.value, e.id, o)
+            selected: m.value.includes(e.id),
+            "onUpdate:selected": (o) => m.value = v(m.value, e.id, o)
           }, {
-            default: f(() => [
-              m(a(e.label), 1)
+            default: r(() => [
+              u(l(e.label), 1)
             ]),
             _: 2
           }, 1032, ["selected", "onUpdate:selected"]))), 128))
         ])
       ])) : x("", !0),
-      l("div", H, [
-        g(w, {
+      d("div", z, [
+        c(w, {
           variant: "primary",
           onClick: n[0] || (n[0] = (e) => s.$emit("save"))
         }, {
-          default: f(() => [
-            m(a(t.saveLabel), 1)
+          default: r(() => [
+            u(l(t.saveLabel), 1)
           ]),
           _: 1
         }),
-        l("a", {
+        c(C, {
           href: t.manageHref,
           class: "text-body font-bold underline underline-offset-2 hover:text-ink-muted"
-        }, a(t.manageLabel), 9, z)
+        }, {
+          default: r(() => [
+            u(l(t.manageLabel), 1)
+          ]),
+          _: 1
+        }, 8, ["href"])
       ])
     ]));
   }
 });
 export {
-  T as default
+  q as default
 };

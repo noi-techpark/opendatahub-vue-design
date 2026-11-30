@@ -1,7 +1,7 @@
 export interface TabNavItem {
     /** Visible tab text; read together with `count` as the link's name. */
     label: string;
-    /** Destination URL, also the item's key; each tab is a full page navigation. */
+    /** Destination, also the item's key; an internal path goes through the app's link component (`provideLinkComponent`), anything else is a plain anchor. */
     href: string;
     /** Marks the page being viewed with `aria-current` and an accent underline; set it on one item. */
     current?: boolean;
