@@ -173,5 +173,12 @@ export { default as SeriesChart } from './components/data-display/SeriesChart/Se
 export { provideChartCursor, useChartCursor } from './components/data-display/SeriesChart/composables/useChartCursor';
 export type { ChartCursor } from './components/data-display/SeriesChart/composables/useChartCursor';
 export { defaultSeriesChartLabels } from './components/data-display/SeriesChart/model/text';
+export { default as SeriesSwatch } from './components/data-display/SeriesSwatch/SeriesSwatch.vue';
+export { default as SeriesSparkline } from './components/data-display/SeriesSparkline/SeriesSparkline.vue';
+export { defaultSeriesSparklineLabels } from './components/data-display/SeriesSparkline/labels';
+export type { SeriesSparklineLabels } from './components/data-display/SeriesSparkline/labels';
+export { bandTint, chartTokenOrder, markerShapes, seriesStyle, STYLE_COUNT } from './components/data-display/SeriesChart/model/seriesStyle';
+export type { BandTint, MarkerShape, SeriesStyle } from './components/data-display/SeriesChart/model/seriesStyle';
+export { formatNumber, formatValue } from './components/data-display/SeriesChart/model/labels';
 export type { SeriesChartLabels } from './components/data-display/SeriesChart/model/text';
 export type { ChartRange, ChartSeries, NumberPoint, NumberSeries, StringPoint, StringSeries, } from './components/data-display/SeriesChart/model/types';

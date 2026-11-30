@@ -1,4 +1,4 @@
-const i = [3, 4, 1, 6, 2, 7, 8, 5], a = {
+const c = ["circle", "square", "triangle", "diamond", "triangle-down"], r = [3, 4, 1, 6, 2, 7, 8, 5], a = {
   1: "stroke-chart-1",
   2: "stroke-chart-2",
   3: "stroke-chart-3",
@@ -33,16 +33,16 @@ const i = [3, 4, 1, 6, 2, 7, 8, 5], a = {
   "triangle-down",
   "circle",
   "square"
-], k = e.length, o = "6 3", c = (t) => {
-  const l = t % k, n = i[l % i.length];
+], o = e.length, k = "6 3", d = (t) => {
+  const l = t % o, n = r[l % r.length];
   return {
     token: n,
     stroke: a[n],
     fill: s[n],
-    dash: l >= i.length ? o : void 0,
+    dash: l >= r.length ? k : void 0,
     marker: e[l]
   };
-}, r = [
+}, i = [
   {
     fill: "fill-band-1",
     text: "fill-band-ink-1",
@@ -83,11 +83,12 @@ const i = [3, 4, 1, 6, 2, 7, 8, 5], a = {
     text: "fill-band-ink-8",
     stroke: "stroke-band-ink-8"
   }
-], d = (t) => r[t % r.length];
+], f = (t) => i[t % i.length];
 export {
-  o as DASH,
-  k as STYLE_COUNT,
-  d as bandTint,
-  i as chartTokenOrder,
-  c as seriesStyle
+  k as DASH,
+  o as STYLE_COUNT,
+  f as bandTint,
+  r as chartTokenOrder,
+  c as markerShapes,
+  d as seriesStyle
 };
