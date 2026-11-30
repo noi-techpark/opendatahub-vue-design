@@ -1,46 +1,48 @@
-import { defineComponent as c, useTemplateRef as i, onMounted as u, openBlock as r, createElementBlock as n, createElementVNode as l, Fragment as f, renderList as d, normalizeClass as p, unref as m, createTextVNode as b, toDisplayString as s, createCommentVNode as h } from "vue";
-import { focusRing as x } from "../../../utils/classes.js";
-const k = ["aria-label"], _ = ["href", "aria-current"], g = {
+import { defineComponent as f, useTemplateRef as d, onMounted as p, openBlock as n, createElementBlock as o, createElementVNode as s, normalizeClass as c, unref as t, Fragment as m, renderList as h, createTextVNode as b, toDisplayString as i, createCommentVNode as _ } from "vue";
+import { tabRule as k, scrollStrip as x, scrollStripFade as v, insetFocusRing as w } from "../../../utils/classes.js";
+import { useScrollOverflow as g } from "../../../utils/useScrollOverflow.js";
+const y = ["aria-label"], S = ["data-overflow"], V = ["href", "aria-current"], N = {
   key: 0,
   class: "font-normal text-ink-muted"
-}, V = /* @__PURE__ */ c({
+}, R = /* @__PURE__ */ f({
   __name: "TabNav",
   props: {
     items: {},
     label: {}
   },
-  setup(o) {
-    const a = i("list");
-    return u(() => {
-      const t = a.value?.querySelector('[aria-current="page"]');
-      t instanceof HTMLElement && typeof t.scrollIntoView == "function" && t.scrollIntoView({ inline: "nearest", block: "nearest" });
-    }), (t, v) => (r(), n("nav", { "aria-label": o.label }, [
-      l("ul", {
+  setup(l) {
+    const a = d("list"), { overflow: u } = g(a);
+    return p(() => {
+      const r = a.value?.querySelector('[aria-current="page"]');
+      r instanceof HTMLElement && typeof r.scrollIntoView == "function" && r.scrollIntoView({ inline: "nearest", block: "nearest" });
+    }), (r, T) => (n(), o("nav", { "aria-label": l.label }, [
+      s("ul", {
         ref_key: "list",
         ref: a,
-        class: "flex gap-x-8 overflow-x-auto border-b border-line"
+        "data-overflow": t(u),
+        class: c(["flex gap-x-8", t(k), t(x), t(v)])
       }, [
-        (r(!0), n(f, null, d(o.items, (e) => (r(), n("li", {
+        (n(!0), o(m, null, h(l.items, (e) => (n(), o("li", {
           key: e.href,
           class: "shrink-0"
         }, [
-          l("a", {
+          s("a", {
             href: e.href,
             "aria-current": e.current ? "page" : void 0,
-            class: p([
-              "-mb-px inline-flex min-h-touch items-center gap-1.5 whitespace-nowrap border-b-2 py-2 text-ui font-semibold",
+            class: c([
+              "inline-flex min-h-touch items-center gap-1.5 whitespace-nowrap border-b-2 py-2 text-ui font-semibold",
               e.current ? "border-accent text-ink" : "border-transparent text-ink-muted hover:text-ink",
-              m(x)
+              t(w)
             ])
           }, [
-            b(s(e.label) + " ", 1),
-            e.count !== void 0 ? (r(), n("span", g, s(e.count), 1)) : h("", !0)
-          ], 10, _)
+            b(i(e.label) + " ", 1),
+            e.count !== void 0 ? (n(), o("span", N, i(e.count), 1)) : _("", !0)
+          ], 10, V)
         ]))), 128))
-      ], 512)
-    ], 8, k));
+      ], 10, S)
+    ], 8, y));
   }
 });
 export {
-  V as default
+  R as default
 };

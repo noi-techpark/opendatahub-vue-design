@@ -102,7 +102,7 @@ const S = { class: "flex flex-wrap items-center justify-between gap-x-4 gap-y-1 
               role: "region",
               "aria-label": a.label,
               tabindex: "0",
-              class: b(["overflow-x-auto py-4", n(k)])
+              class: b(["overflow-x-auto overflow-y-hidden py-4", n(k)])
             }, [
               x("ol", {
                 class: b(["m-0 min-w-max list-none p-0 font-mono text-body-sm leading-relaxed", n(L)])

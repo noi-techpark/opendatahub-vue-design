@@ -1,21 +1,21 @@
-import { defineComponent as $, useModel as R, computed as p, openBlock as a, createElementBlock as n, createElementVNode as e, Fragment as h, renderList as b, createBlock as y, createVNode as c, unref as d, withCtx as u, normalizeClass as k, toDisplayString as l, createTextVNode as f, createCommentVNode as _, normalizeStyle as L, mergeModels as w } from "vue";
+import { defineComponent as $, useModel as R, computed as p, openBlock as a, createElementBlock as c, createElementVNode as e, Fragment as h, renderList as b, createBlock as k, createVNode as d, unref as n, withCtx as u, normalizeClass as f, toDisplayString as l, createTextVNode as _, createCommentVNode as g, normalizeStyle as L, mergeModels as w } from "vue";
 import { ChevronDown as N } from "@lucide/vue";
 import { AccordionRoot as z, AccordionItem as F, AccordionHeader as M, AccordionTrigger as B, AccordionContent as D } from "reka-ui";
-import { focusRing as C } from "../../../utils/classes.js";
-import S from "../../../components/data-display/Histogram/Histogram.vue.js";
-import T from "../../../components/forms/RemovableChip/RemovableChip.vue.js";
-import E from "../../../components/forms/Select/Select.vue.js";
-import I from "../TypeBadge/TypeBadge.vue.js";
-const O = { class: "flex flex-col gap-4" }, H = { class: "flex flex-wrap items-center gap-2" }, P = { class: "font-mono text-body font-bold" }, U = { class: "flex flex-wrap gap-x-4 text-caption text-ink-muted" }, j = { class: "text-ink" }, q = { class: "text-ink" }, G = { class: "text-ink" }, J = {
+import { focusRing as C, wrapAnywhere as S } from "../../../utils/classes.js";
+import T from "../../../components/data-display/Histogram/Histogram.vue.js";
+import E from "../../../components/forms/RemovableChip/RemovableChip.vue.js";
+import I from "../../../components/forms/Select/Select.vue.js";
+import O from "../TypeBadge/TypeBadge.vue.js";
+const H = { class: "flex flex-col gap-4" }, P = { class: "flex flex-wrap items-center gap-2" }, U = { class: "font-mono text-body font-bold" }, j = { class: "flex flex-wrap gap-x-4 text-caption text-ink-muted" }, q = { class: "text-ink" }, G = { class: "text-ink" }, J = { class: "text-ink" }, K = {
   key: 0,
   class: "mt-4"
-}, K = {
+}, Q = {
   key: 0,
   class: "mt-1 grid grid-cols-3 text-caption text-ink-muted"
-}, Q = { class: "text-center" }, W = { class: "text-right" }, X = {
+}, W = { class: "text-center" }, X = { class: "text-right" }, Y = {
   key: 1,
-  class: "mt-4 overflow-x-auto"
-}, Y = { class: "w-full min-w-[420px] border-collapse text-left text-body-sm" }, Z = { class: "border-b border-line" }, ee = {
+  class: "mt-4 overflow-x-auto overflow-y-hidden"
+}, Z = { class: "border-b border-line" }, ee = {
   scope: "col",
   class: "py-2 pr-4 font-bold"
 }, te = {
@@ -49,54 +49,54 @@ const O = { class: "flex flex-col gap-4" }, H = { class: "flex flex-wrap items-c
   }),
   emits: /* @__PURE__ */ w(["show-all"], ["update:selected"]),
   setup(s) {
-    const m = s, r = R(s, "selected"), g = p(() => m.fields.filter((o) => r.value.includes(o.id))), A = p(() => [
+    const m = s, r = R(s, "selected"), v = p(() => m.fields.filter((o) => r.value.includes(o.id))), A = p(() => [
       { value: "", label: m.addLabel },
       ...m.fields.filter((o) => !r.value.includes(o.id)).map((o) => ({ value: o.id, label: o.id }))
-    ]), v = p({
+    ]), x = p({
       get: () => "",
       set: (o) => {
         o && (r.value = [...r.value, o]);
       }
     });
-    return (o, x) => (a(), n("div", O, [
-      e("div", H, [
-        (a(!0), n(h, null, b(g.value, (t) => (a(), y(T, {
+    return (o, y) => (a(), c("div", H, [
+      e("div", P, [
+        (a(!0), c(h, null, b(v.value, (t) => (a(), k(E, {
           key: t.id,
           label: t.id,
           class: "font-mono !text-body-sm",
           onRemove: (i) => r.value = r.value.filter((V) => V !== t.id)
         }, null, 8, ["label", "onRemove"]))), 128)),
-        c(E, {
-          modelValue: v.value,
-          "onUpdate:modelValue": x[0] || (x[0] = (t) => v.value = t),
+        d(I, {
+          modelValue: x.value,
+          "onUpdate:modelValue": y[0] || (y[0] = (t) => x.value = t),
           label: s.addFieldLabel,
           options: A.value
         }, null, 8, ["modelValue", "label", "options"])
       ]),
-      c(d(z), {
+      d(n(z), {
         type: "multiple",
         "default-value": s.defaultOpen ?? [],
         class: "flex flex-col gap-3"
       }, {
         default: u(() => [
-          (a(!0), n(h, null, b(g.value, (t) => (a(), y(d(F), {
+          (a(!0), c(h, null, b(v.value, (t) => (a(), k(n(F), {
             key: t.id,
             value: t.id,
             class: "group overflow-hidden rounded-control border border-line bg-surface"
           }, {
             default: u(() => [
-              c(d(M), { as: "h3" }, {
+              d(n(M), { as: "h3" }, {
                 default: u(() => [
-                  c(d(B), {
-                    class: k(["flex min-h-touch w-full items-center gap-3 bg-surface-muted px-4 py-3 text-left", d(C)])
+                  d(n(B), {
+                    class: f(["flex min-h-touch w-full items-center gap-3 bg-surface-muted px-4 py-3 text-left", n(C)])
                   }, {
                     default: u(() => [
-                      c(d(N), {
+                      d(n(N), {
                         class: "size-4 shrink-0 -rotate-90 group-data-[state=open]:rotate-0",
                         "aria-hidden": "true"
                       }),
-                      e("span", P, l(t.id), 1),
-                      c(I, {
+                      e("span", U, l(t.id), 1),
+                      d(O, {
                         class: "ml-auto",
                         type: t.type
                       }, null, 8, ["type"])
@@ -106,36 +106,38 @@ const O = { class: "flex flex-col gap-4" }, H = { class: "flex flex-wrap items-c
                 ]),
                 _: 2
               }, 1024),
-              c(d(D), { class: "px-4 py-4" }, {
+              d(n(D), { class: "px-4 py-4" }, {
                 default: u(() => [
-                  e("p", U, [
+                  e("p", j, [
                     e("span", null, [
-                      f(l(s.labels.distinct) + ": ", 1),
-                      e("b", j, l(t.distinct), 1)
+                      _(l(s.labels.distinct) + ": ", 1),
+                      e("b", q, l(t.distinct), 1)
                     ]),
                     e("span", null, [
-                      f(l(s.labels.null) + ": ", 1),
-                      e("b", q, l(t.nulls), 1)
+                      _(l(s.labels.null) + ": ", 1),
+                      e("b", G, l(t.nulls), 1)
                     ]),
                     e("span", null, [
-                      f(l(s.labels.total) + ": ", 1),
-                      e("b", G, l(t.total), 1)
+                      _(l(s.labels.total) + ": ", 1),
+                      e("b", J, l(t.total), 1)
                     ])
                   ]),
-                  t.histogram ? (a(), n("div", J, [
-                    c(S, {
+                  t.histogram ? (a(), c("div", K, [
+                    d(T, {
                       values: t.histogram,
                       size: "lg",
                       label: t.histogramCaption
                     }, null, 8, ["values", "label"]),
-                    t.histogramRange ? (a(), n("p", K, [
+                    t.histogramRange ? (a(), c("p", Q, [
                       e("span", null, l(t.histogramRange[0]), 1),
-                      e("span", Q, l(t.histogramCaption), 1),
-                      e("span", W, l(t.histogramRange[1]), 1)
-                    ])) : _("", !0)
-                  ])) : _("", !0),
-                  t.values?.length ? (a(), n("div", X, [
-                    e("table", Y, [
+                      e("span", W, l(t.histogramCaption), 1),
+                      e("span", X, l(t.histogramRange[1]), 1)
+                    ])) : g("", !0)
+                  ])) : g("", !0),
+                  t.values?.length ? (a(), c("div", Y, [
+                    e("table", {
+                      class: f(["w-full min-w-[420px] border-collapse text-left text-body-sm", n(S)])
+                    }, [
                       e("thead", null, [
                         e("tr", Z, [
                           e("th", ee, l(s.labels.value), 1),
@@ -144,7 +146,7 @@ const O = { class: "flex flex-col gap-4" }, H = { class: "flex flex-wrap items-c
                         ])
                       ]),
                       e("tbody", null, [
-                        (a(!0), n(h, null, b(t.values, (i) => (a(), n("tr", {
+                        (a(!0), c(h, null, b(t.values, (i) => (a(), c("tr", {
                           key: i.value,
                           class: "border-b border-line last:border-b-0"
                         }, [
@@ -163,13 +165,13 @@ const O = { class: "flex flex-col gap-4" }, H = { class: "flex flex-wrap items-c
                           ])
                         ]))), 128))
                       ])
-                    ]),
+                    ], 2),
                     e("button", {
                       type: "button",
-                      class: k(["mt-3 text-body-sm font-bold underline underline-offset-2 hover:text-ink-muted", d(C)]),
+                      class: f(["mt-3 text-body-sm font-bold underline underline-offset-2 hover:text-ink-muted", n(C)]),
                       onClick: (i) => o.$emit("show-all", t.id)
                     }, l(s.labels.showAll), 11, ie)
-                  ])) : _("", !0)
+                  ])) : g("", !0)
                 ]),
                 _: 2
               }, 1024)

@@ -1,13 +1,14 @@
-import { defineComponent as m, openBlock as t, createElementBlock as r, createElementVNode as s, toDisplayString as a, Fragment as c, renderList as y, normalizeClass as i, createVNode as f, createCommentVNode as d, createBlock as u, renderSlot as p, createTextVNode as x } from "vue";
-import g from "../../../components/data-display/Histogram/Histogram.vue.js";
-import h from "../TypeBadge/TypeBadge.vue.js";
-const k = { class: "overflow-hidden rounded-control border border-line bg-surface" }, w = ["aria-label"], _ = { class: "w-full min-w-[860px] border-collapse text-left" }, v = { class: "sr-only" }, $ = { class: "align-top" }, N = {
+import { defineComponent as m, openBlock as t, createElementBlock as r, createElementVNode as o, normalizeClass as n, unref as b, toDisplayString as i, Fragment as c, renderList as y, createVNode as u, createCommentVNode as d, createBlock as x, renderSlot as p, createTextVNode as g } from "vue";
+import { wrapAnywhere as h } from "../../../utils/classes.js";
+import k from "../../../components/data-display/Histogram/Histogram.vue.js";
+import w from "../TypeBadge/TypeBadge.vue.js";
+const v = { class: "overflow-hidden rounded-control border border-line bg-surface" }, _ = ["aria-label"], $ = { class: "sr-only" }, N = { class: "align-top" }, V = {
   key: 0,
   class: "whitespace-nowrap"
-}, V = { key: 0 }, z = ["colspan"], B = {
+}, z = { key: 0 }, B = ["colspan"], C = {
   key: 0,
   class: "flex flex-wrap items-center justify-between gap-3 border-t border-line px-4 py-3 text-body text-ink-muted"
-}, K = /* @__PURE__ */ m({
+}, A = /* @__PURE__ */ m({
   __name: "ExploreTable",
   props: {
     columns: {},
@@ -15,38 +16,40 @@ const k = { class: "overflow-hidden rounded-control border border-line bg-surfac
     rowKey: {},
     caption: {}
   },
-  setup(o) {
-    return (n, C) => (t(), r("div", k, [
-      s("div", {
-        class: "overflow-x-auto",
+  setup(s) {
+    return (a, E) => (t(), r("div", v, [
+      o("div", {
+        class: "overflow-x-auto overflow-y-hidden",
         tabindex: "0",
         role: "region",
-        "aria-label": o.caption
+        "aria-label": s.caption
       }, [
-        s("table", _, [
-          s("caption", v, a(o.caption), 1),
-          s("thead", null, [
-            s("tr", $, [
-              (t(!0), r(c, null, y(o.columns, (e, l) => (t(), r("th", {
+        o("table", {
+          class: n(["w-full min-w-[860px] border-collapse text-left", b(h)])
+        }, [
+          o("caption", $, i(s.caption), 1),
+          o("thead", null, [
+            o("tr", N, [
+              (t(!0), r(c, null, y(s.columns, (e, l) => (t(), r("th", {
                 key: e.key,
                 scope: "col",
-                class: i([
+                class: n([
                   "bg-surface-muted px-4 pb-3 pt-3.5 font-normal",
                   l === 0 ? "sticky left-0 z-10 min-w-[120px] border-r border-line" : "min-w-[140px]"
                 ])
               }, [
-                s("span", {
-                  class: i(["block font-mono text-body font-bold", e.align === "right" ? "text-right" : ""])
-                }, a(e.label), 3),
-                s("span", {
-                  class: i(["mt-1.5 flex flex-wrap items-center gap-x-2 gap-y-0.5 text-caption text-ink-muted", e.align === "right" ? "justify-end" : ""])
+                o("span", {
+                  class: n(["block font-mono text-body font-bold", e.align === "right" ? "text-right" : ""])
+                }, i(e.label), 3),
+                o("span", {
+                  class: n(["mt-1.5 flex flex-wrap items-center gap-x-2 gap-y-0.5 text-caption text-ink-muted", e.align === "right" ? "justify-end" : ""])
                 }, [
-                  f(h, {
+                  u(w, {
                     type: e.type
                   }, null, 8, ["type"]),
-                  e.summary ? (t(), r("span", N, a(e.summary), 1)) : d("", !0)
+                  e.summary ? (t(), r("span", V, i(e.summary), 1)) : d("", !0)
                 ], 2),
-                e.bars ? (t(), u(g, {
+                e.bars ? (t(), x(k, {
                   key: 0,
                   class: "mt-2",
                   values: e.bars
@@ -54,45 +57,45 @@ const k = { class: "overflow-hidden rounded-control border border-line bg-surfac
               ], 2))), 128))
             ])
           ]),
-          s("tbody", null, [
-            (t(!0), r(c, null, y(o.rows, (e) => (t(), r("tr", {
-              key: String(e[o.rowKey]),
+          o("tbody", null, [
+            (t(!0), r(c, null, y(s.rows, (e) => (t(), r("tr", {
+              key: String(e[s.rowKey]),
               class: "border-t border-line"
             }, [
-              (t(!0), r(c, null, y(o.columns, (l, b) => (t(), r("td", {
+              (t(!0), r(c, null, y(s.columns, (l, f) => (t(), r("td", {
                 key: l.key,
-                class: i([
+                class: n([
                   "px-4 py-3.5 align-middle text-body",
                   l.mono ? "font-mono text-body-sm" : "",
                   l.align === "right" ? "text-right" : "",
-                  b === 0 ? "sticky left-0 z-10 border-r border-line bg-surface" : ""
+                  f === 0 ? "sticky left-0 z-10 border-r border-line bg-surface" : ""
                 ])
               }, [
-                p(n.$slots, `cell-${l.key}`, {
+                p(a.$slots, `cell-${l.key}`, {
                   row: e,
                   value: e[l.key]
                 }, () => [
-                  x(a(e[l.key]), 1)
+                  g(i(e[l.key]), 1)
                 ])
               ], 2))), 128))
             ]))), 128)),
-            o.rows.length ? d("", !0) : (t(), r("tr", V, [
-              s("td", {
-                colspan: o.columns.length,
+            s.rows.length ? d("", !0) : (t(), r("tr", z, [
+              o("td", {
+                colspan: s.columns.length,
                 class: "px-4 py-8 text-center text-ink-muted"
               }, [
-                p(n.$slots, "empty")
-              ], 8, z)
+                p(a.$slots, "empty")
+              ], 8, B)
             ]))
           ])
-        ])
-      ], 8, w),
-      n.$slots.footer ? (t(), r("div", B, [
-        p(n.$slots, "footer")
+        ], 2)
+      ], 8, _),
+      a.$slots.footer ? (t(), r("div", C, [
+        p(a.$slots, "footer")
       ])) : d("", !0)
     ]));
   }
 });
 export {
-  K as default
+  A as default
 };

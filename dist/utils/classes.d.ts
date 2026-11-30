@@ -3,3 +3,8 @@ export declare const touchTarget = "relative pointer-coarse:before:absolute poin
 export declare const stretchedLink = "after:absolute after:inset-0 after:rounded-control after:content-[''] focus-visible:outline-none focus-visible:after:outline focus-visible:after:outline-2 focus-visible:after:outline-offset-2 focus-visible:after:outline-focus";
 export declare const containerPadding = "px-4 sm:px-6 lg:px-10";
 export declare const container = "mx-auto w-full max-w-container px-4 sm:px-6 lg:px-10";
+export declare const scrollStrip = "overflow-x-auto overflow-y-hidden overscroll-x-contain [scrollbar-width:none] [&::-webkit-scrollbar]:hidden";
+export declare const scrollStripFade = "data-[overflow=end]:[mask-image:linear-gradient(to_right,#000_calc(100%-2rem),transparent)] data-[overflow=start]:[mask-image:linear-gradient(to_left,#000_calc(100%-2rem),transparent)] data-[overflow=both]:[mask-image:linear-gradient(to_right,transparent,#000_2rem,#000_calc(100%-2rem),transparent)]";
+export declare const tabRule = "shadow-[inset_0_-1px_0_rgb(var(--color-line))]";
+export declare const insetFocusRing = "focus-visible:outline focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-focus";
+export declare const wrapAnywhere = "[overflow-wrap:anywhere]";

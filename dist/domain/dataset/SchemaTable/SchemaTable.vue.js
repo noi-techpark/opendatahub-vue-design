@@ -1,9 +1,9 @@
-import { defineComponent as M, useModel as N, ref as C, computed as m, watch as P, openBlock as a, createElementBlock as c, createElementVNode as t, toDisplayString as o, createTextVNode as $, renderSlot as V, createCommentVNode as d, Fragment as y, renderList as I, normalizeStyle as x, normalizeClass as v, unref as f, createBlock as S, createVNode as z, withCtx as T, mergeModels as A } from "vue";
+import { defineComponent as M, useModel as N, ref as C, computed as m, watch as P, openBlock as a, createElementBlock as c, createElementVNode as t, normalizeClass as y, unref as x, toDisplayString as o, createTextVNode as $, renderSlot as V, createCommentVNode as d, Fragment as v, renderList as A, normalizeStyle as f, createBlock as S, createVNode as z, withCtx as I, mergeModels as T } from "vue";
 import { ChevronRight as E, ChevronDown as R } from "@lucide/vue";
-import { focusRing as j } from "../../../utils/classes.js";
-import q from "../../../components/actions/Button/Button.vue.js";
-import G from "../TypeBadge/TypeBadge.vue.js";
-const H = { class: "overflow-hidden rounded-control border border-line bg-surface" }, J = ["aria-label"], K = { class: "w-full min-w-[760px] table-fixed border-collapse text-left" }, O = { class: "sr-only" }, Q = { class: "bg-surface-muted text-body-sm" }, U = {
+import { wrapAnywhere as j, focusRing as q } from "../../../utils/classes.js";
+import G from "../../../components/actions/Button/Button.vue.js";
+import H from "../TypeBadge/TypeBadge.vue.js";
+const J = { class: "overflow-hidden rounded-control border border-line bg-surface" }, K = ["aria-label"], O = { class: "sr-only" }, Q = { class: "bg-surface-muted text-body-sm" }, U = {
   scope: "col",
   class: "w-[34%] px-4 py-3 font-bold"
 }, W = {
@@ -43,9 +43,9 @@ const H = { class: "overflow-hidden rounded-control border border-line bg-surfac
 }, ye = ["checked", "aria-label", "onChange"], xe = {
   key: 0,
   class: "border-t border-line p-3"
-}, we = /* @__PURE__ */ M({
+}, _e = /* @__PURE__ */ M({
   __name: "SchemaTable",
-  props: /* @__PURE__ */ A({
+  props: /* @__PURE__ */ T({
     fields: {},
     showDeprecated: { type: Boolean },
     caption: { default: "Fields of the distribution" },
@@ -85,7 +85,7 @@ const H = { class: "overflow-hidden rounded-control border border-line bg-surfac
     }
     const b = m(() => i.fields.filter((n) => !F(n))), r = C(!1);
     P(() => i.fields, () => r.value = !1);
-    const k = m(() => i.limit !== void 0 && b.value.length > i.limit), L = m(() => k.value && !r.value ? b.value.slice(0, i.limit) : b.value), _ = (n) => Math.round((100 - n) * 10) / 10;
+    const k = m(() => i.limit !== void 0 && b.value.length > i.limit), L = m(() => k.value && !r.value ? b.value.slice(0, i.limit) : b.value), w = (n) => Math.round((100 - n) * 10) / 10;
     function B(n) {
       const l = new Set(p.value);
       l.has(n) ? l.delete(n) : l.add(n), p.value = l;
@@ -93,14 +93,16 @@ const H = { class: "overflow-hidden rounded-control border border-line bg-surfac
     function D(n, l) {
       u.value = l ? [...u.value, n] : u.value.filter((e) => e !== n);
     }
-    return (n, l) => (a(), c("div", H, [
+    return (n, l) => (a(), c("div", J, [
       t("div", {
-        class: "overflow-x-auto",
+        class: "overflow-x-auto overflow-y-hidden",
         role: "region",
         tabindex: "0",
         "aria-label": s.caption
       }, [
-        t("table", K, [
+        t("table", {
+          class: y(["w-full min-w-[760px] table-fixed border-collapse text-left", x(j)])
+        }, [
           t("caption", O, o(s.caption), 1),
           t("thead", Q, [
             t("tr", null, [
@@ -115,27 +117,27 @@ const H = { class: "overflow-hidden rounded-control border border-line bg-surfac
             ])
           ]),
           t("tbody", null, [
-            (a(!0), c(y, null, I(L.value, (e) => (a(), c(y, {
+            (a(!0), c(v, null, A(L.value, (e) => (a(), c(v, {
               key: e.id
             }, [
               e.group ? (a(), c("tr", ee, [
                 t("td", {
                   colspan: s.inspectable ? 5 : 4,
                   class: "py-2.5 pr-4",
-                  style: x({ paddingLeft: `${16 + g(e) * 20}px` })
+                  style: f({ paddingLeft: `${16 + g(e) * 20}px` })
                 }, [
                   t("button", {
                     type: "button",
                     "aria-expanded": !p.value.has(e.id),
                     "aria-label": e.name,
-                    class: v(["-ml-1 mr-1 inline-flex size-5 items-center justify-center rounded-inner align-middle", f(j)]),
-                    onClick: (w) => B(e.id)
+                    class: y(["-ml-1 mr-1 inline-flex size-5 items-center justify-center rounded-inner align-middle", x(q)]),
+                    onClick: (_) => B(e.id)
                   }, [
-                    p.value.has(e.id) ? (a(), S(f(E), {
+                    p.value.has(e.id) ? (a(), S(x(E), {
                       key: 0,
                       class: "size-3.5",
                       "aria-hidden": "true"
-                    })) : (a(), S(f(R), {
+                    })) : (a(), S(x(R), {
                       key: 1,
                       class: "size-3.5",
                       "aria-hidden": "true"
@@ -143,7 +145,7 @@ const H = { class: "overflow-hidden rounded-control border border-line bg-surfac
                   ], 10, ne),
                   t("span", se, o(e.name), 1),
                   t("span", {
-                    class: v([
+                    class: y([
                       "ml-2 rounded-inner px-1.5 py-px align-middle text-caption font-bold text-primary-on",
                       e.group === "array" ? "bg-danger" : "bg-ink"
                     ])
@@ -153,29 +155,29 @@ const H = { class: "overflow-hidden rounded-control border border-line bg-surfac
               ])) : (a(), c("tr", oe, [
                 t("td", {
                   class: "py-2.5 pr-4",
-                  style: x({ paddingLeft: `${16 + g(e) * 20}px` })
+                  style: f({ paddingLeft: `${16 + g(e) * 20}px` })
                 }, [
                   t("span", {
-                    class: v(["font-mono text-body-sm", e.deprecated ? "line-through" : ""])
+                    class: y(["font-mono text-body-sm", e.deprecated ? "line-through" : ""])
                   }, o(e.name), 3),
                   e.description ? (a(), c("span", ae, o(e.description), 1)) : d("", !0)
                 ], 4),
                 t("td", ce, [
-                  z(G, {
+                  z(H, {
                     type: e.type
                   }, null, 8, ["type"]),
                   e.subtype ? (a(), c("span", ie, o(e.subtype), 1)) : d("", !0)
                 ]),
                 t("td", de, [
-                  e.nullPercent !== void 0 ? (a(), c(y, { key: 0 }, [
+                  e.nullPercent !== void 0 ? (a(), c(v, { key: 0 }, [
                     t("div", re, [
                       t("span", pe, [
                         t("span", {
                           class: "block h-full bg-accent",
-                          style: x({ width: `${_(e.nullPercent)}%` })
+                          style: f({ width: `${w(e.nullPercent)}%` })
                         }, null, 4)
                       ]),
-                      t("span", ue, o(_(e.nullPercent)) + "%", 1)
+                      t("span", ue, o(w(e.nullPercent)) + "%", 1)
                     ]),
                     t("span", he, o(e.nullPercent) + "% " + o(s.labels.null), 1)
                   ], 64)) : d("", !0)
@@ -187,21 +189,21 @@ const H = { class: "overflow-hidden rounded-control border border-line bg-surfac
                     class: "size-4 cursor-pointer accent-ink",
                     checked: u.value.includes(e.id),
                     "aria-label": `${s.labels.inspect} ${e.id}`,
-                    onChange: (w) => D(e.id, w.target.checked)
+                    onChange: (_) => D(e.id, _.target.checked)
                   }, null, 40, ye)
                 ])) : d("", !0)
               ]))
             ], 64))), 128))
           ])
-        ])
-      ], 8, J),
+        ], 2)
+      ], 8, K),
       k.value ? (a(), c("div", xe, [
-        z(q, {
+        z(G, {
           size: "sm",
           "aria-expanded": r.value,
           onClick: l[0] || (l[0] = (e) => r.value = !r.value)
         }, {
-          default: T(() => [
+          default: I(() => [
             $(o(r.value ? s.showFewerLabel : s.showAllLabel(b.value.length)), 1)
           ]),
           _: 1
@@ -211,5 +213,5 @@ const H = { class: "overflow-hidden rounded-control border border-line bg-surfac
   }
 });
 export {
-  we as default
+  _e as default
 };
