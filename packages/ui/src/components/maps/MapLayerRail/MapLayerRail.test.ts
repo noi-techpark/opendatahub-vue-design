@@ -6,6 +6,7 @@ import { mount } from '@vue/test-utils'
 import { describe, expect, it } from 'vitest'
 import { defineComponent, h } from 'vue'
 import { provideLinkComponent } from '../../../utils/link'
+import { mapSymbolPaths } from '../../../utils/maps/symbols'
 import MapLayerRail from './MapLayerRail.vue'
 
 const layers = [
@@ -76,6 +77,29 @@ describe('MapLayerRail', () => {
   it('writes the initial of a layer in its swatch', () => {
     const wrapper = setup(['a'], { layers: [{ id: 'a', label: 'A', color: 'map-kind-1', initial: 'B' }] })
     expect(wrapper.get('li span[style]').text()).toBe('B')
+  })
+
+  it('draws the symbol of the layer marker in its swatch in place of the initial', () => {
+    const wrapper = setup(['a'], { layers: [{ id: 'a', label: 'Stops', color: 'map-kind-1', initial: 'S', marker: { symbol: 'stop' } }] })
+    const swatch = wrapper.get('li span[style]')
+    expect(swatch.text()).toBe('')
+    expect(swatch.get('svg').attributes('aria-hidden')).toBe('true')
+    expect(swatch.get('path').attributes('d')).toBe(mapSymbolPaths.stop)
+    expect(swatch.attributes('style')).toContain('--color-map-kind-1')
+  })
+
+  it('draws the initial when the marker names no symbol, and hides the swatch from assistive technology either way', () => {
+    const wrapper = setup(['a'], {
+      layers: [
+        { id: 'a', label: 'Routes', color: 'map-kind-1', initial: 'R', marker: {} },
+        { id: 'b', label: 'Stops', color: 'map-kind-2', marker: { symbol: 'station' } },
+      ],
+    })
+    const swatches = wrapper.findAll('li span[style]')
+    expect(swatches[0]!.text()).toBe('R')
+    expect(swatches[0]!.find('svg').exists()).toBe(false)
+    expect(swatches[1]!.get('path').attributes('d')).toBe(mapSymbolPaths.station)
+    expect(swatches.every((swatch) => swatch.element.closest('[aria-hidden="true"]') !== null)).toBe(true)
   })
 
   it('has no buttons without their texts', () => {

@@ -7,6 +7,8 @@ SPDX-License-Identifier: AGPL-3.0-or-later
 <script setup lang="ts">
 import { computed, useId } from 'vue'
 import { focusRing } from '../../../utils/classes'
+import type { MapLayerMarker } from '../../../utils/maps/contract'
+import { mapSymbolPaths } from '../../../utils/maps/symbols'
 import SmartLink from '../../actions/SmartLink/SmartLink.vue'
 import Checkbox from '../../forms/Checkbox/Checkbox.vue'
 
@@ -23,6 +25,8 @@ export interface MapLayer {
   color: string
   /** One or two characters in the swatch, the same as the map draws in the layer's pins: a second cue where colours repeat. */
   initial?: string
+  /** The marker the map draws in this layer's pins; pass the layer's own, so the swatch shows the same symbol. A symbol replaces `initial`. */
+  marker?: MapLayerMarker
 }
 
 /** A row that lists something the map cannot draw: it has no switch and takes no part in `selected`. */
@@ -138,7 +142,21 @@ function setAll(on: boolean) {
               <span
                 class="flex size-4 items-center justify-center rounded-full border border-ink text-[9px] font-bold leading-none text-map-letter"
                 :style="{ background: `rgb(var(--color-${entry.color}))` }"
-              >{{ entry.initial }}</span>
+              >
+                <svg
+                  v-if="entry.marker?.symbol"
+                  class="size-3 fill-current"
+                  viewBox="0 0 24 24"
+                  aria-hidden="true"
+                  focusable="false"
+                >
+                  <path
+                    :d="mapSymbolPaths[entry.marker.symbol]"
+                    fill-rule="evenodd"
+                  />
+                </svg>
+                <template v-else>{{ entry.initial }}</template>
+              </span>
             </template>
           </Checkbox>
         </li>

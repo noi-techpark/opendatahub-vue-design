@@ -52,3 +52,14 @@ export const WithListedRows: Story = {
     ],
   },
 }
+
+export const WithSymbols: Story = {
+  args: {
+    summary: 'Routes and stops of a timetable, and a station',
+    layers: [
+      { id: 'routes', label: 'GTFS static, routes', description: 'Static', color: 'map-kind-3', initial: 'R' },
+      { id: 'stops', label: 'GTFS static, stops', description: 'Static', color: 'map-kind-4', initial: 'S', marker: { symbol: 'stop' } },
+      { id: 'stations', label: 'Stations', description: 'Static', color: 'map-kind-5', marker: { symbol: 'station' } },
+    ],
+  },
+}
