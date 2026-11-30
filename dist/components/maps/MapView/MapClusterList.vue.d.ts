@@ -13,12 +13,12 @@ type __VLS_Props = {
     selected?: string;
 };
 declare const __VLS_export: import('vue').DefineComponent<__VLS_Props, {}, {}, {}, {}, import('vue').ComponentOptionsMixin, import('vue').ComponentOptionsMixin, {
-    zoom: () => any;
     more: () => any;
+    zoom: () => any;
     choose: (member: ClusterMember) => any;
 }, string, import('vue').PublicProps, Readonly<__VLS_Props> & Readonly<{
-    onZoom?: (() => any) | undefined;
     onMore?: (() => any) | undefined;
+    onZoom?: (() => any) | undefined;
     onChoose?: ((member: ClusterMember) => any) | undefined;
 }>, {}, {}, {}, {}, string, import('vue').ComponentProvideOptions, false, {}, any>;
 declare const _default: typeof __VLS_export;

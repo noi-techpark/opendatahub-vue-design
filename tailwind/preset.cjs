@@ -78,6 +78,10 @@ module.exports = {
           kind: Object.fromEntries([1, 2, 3, 4, 5, 6, 7, 8].map((n) => [n, token(`map-kind-${n}`)])),
         },
         chart: Object.fromEntries([1, 2, 3, 4, 5, 6, 7, 8].map((n) => [n, token(`chart-${n}`)])),
+        band: {
+          ...Object.fromEntries([1, 2, 3, 4, 5, 6, 7, 8].map((n) => [n, token(`band-${n}`)])),
+          ink: Object.fromEntries([1, 2, 3, 4, 5, 6, 7, 8].map((n) => [n, token(`band-ink-${n}`)])),
+        },
         syntax: Object.fromEntries(['comment', 'keyword', 'string', 'number', 'title', 'type', 'meta'].map((n) => [n, token(`syntax-${n}`)])),
       },
       fontFamily: {

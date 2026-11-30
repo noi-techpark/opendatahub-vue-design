@@ -1,7 +1,9 @@
 export { default as MapView } from './components/maps/MapView/MapView.vue';
 export type { MapFeature, MapKinds, MapKindStyle, MapPoint, MapShape, MapTileSource, MapViewLabels } from './components/maps/MapView/MapView.vue';
 export { allLayers, leafLayers } from './utils/maps/contract';
-export type { ClusterStrategy, LiveMarker, MapAreaContext, MapClearEvent, MapClusterEvent, MapClustering, MapErrorEvent, MapFeatureGeometry, MapFeatureInput, MapFeatureState, MapFeatureStyle, MapFeaturesSource, MapGroup, MapGroupEvent, MapGrouping, MapHoverEvent, MapInView, MapLayerFeature, MapLayerSource, MapLayerSpec, MapLiveSource, MapMarker, MapSelectEvent, MapSelectSource, MapStateEvent, MapTileProperties, MapTilesSource, MarkerShape, } from './utils/maps/contract';
+export type { ClusterStrategy, LiveMarker, MapAreaContext, MapClearEvent, MapClusterEvent, MapClustering, MapErrorEvent, MapFeatureGeometry, MapFeatureInput, MapFeatureState, MapFeatureStyle, MapFeaturesSource, MapGroup, MapGroupEvent, MapGrouping, MapHoverEvent, MapInView, MapLayerFeature, MapLayerMarker, MapLayerSource, MapLayerSpec, MapLiveSource, MapMarker, MapSelectEvent, MapSelectSource, MapStateEvent, MapTileProperties, MapTilesSource, MarkerShape, } from './utils/maps/contract';
+export { mapSymbolPaths } from './utils/maps/symbols';
+export type { MapSymbol } from './utils/maps/symbols';
 export { groupByCoordinate, groupByParentId, groupByProperty, resolveGroups } from './utils/maps/grouping';
 export { bandedRadius, bandGeometry, tallestPin } from './utils/maps/bands';
 export { resolveClustering } from './utils/maps/clustering';

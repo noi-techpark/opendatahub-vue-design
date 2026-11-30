@@ -1,4 +1,5 @@
 import { LayerFilter } from './layerFilters';
+import { MapSymbol } from './symbols';
 import { Bbox, MapGeometry, MapShapeGeometry, PolygonGeometry, Position } from './types';
 /** Geometry of a feature of any layer. */
 export type MapFeatureGeometry = MapGeometry | MapShapeGeometry;
@@ -96,6 +97,16 @@ export interface MapLiveSource {
     calloutMinZoom?: number;
 }
 export type MapLayerSource = MapTilesSource | MapFeaturesSource | MapLiveSource;
+/** How a layer draws its places, over the map's `marker`: what a pin holds in place of the layer's letter. */
+export interface MapLayerMarker {
+    /**
+     * A symbol drawn in the disc in place of the letter, and in a cluster of this layer's places above the count: `stop` is a round
+     * sign on a post, `station` a gabled building. The disc keeps the layer's colour, so a layer that draws the same data as another
+     * (the stops of a route layer) gives itself its own `color`. A symbol replaces `initial`, and in a merged cluster it stands in
+     * the layer's band beside the count. Lines and areas draw no pin and ignore it.
+     */
+    symbol?: MapSymbol;
+}
 /** One thing the user can switch on and off: a distribution, a dataset's merged preview, a GeoJSON set, a live feed. */
 export interface MapLayerSpec {
     /** Stable identifier. */
@@ -108,6 +119,8 @@ export interface MapLayerSpec {
     color?: string;
     /** Letter in the disc; defaults to the first letter of `title`. */
     initial?: string;
+    /** What the pins hold in place of the letter; see `MapLayerMarker`. */
+    marker?: MapLayerMarker;
     description?: string;
     recordCount?: number;
     /** Sub-layers a rail groups under this one. A layer with children and no source draws nothing itself; its children do. */

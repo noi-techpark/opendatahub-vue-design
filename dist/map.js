@@ -1,53 +1,55 @@
 import { default as o } from "./components/maps/MapView/MapView.vue.js";
 import { allLayers as a, leafLayers as p } from "./utils/maps/contract.js";
-import { groupByCoordinate as l, groupByParentId as i, groupByProperty as m, resolveGroups as s } from "./utils/maps/grouping.js";
-import { bandGeometry as y, bandedRadius as d, tallestPin as n } from "./utils/maps/bands.js";
-import { resolveClustering as b } from "./utils/maps/clustering.js";
-import { bboxOf as M, parseShape as L, polygonsOf as h, rectangle as P, shapeLimits as S, simplifyShape as c, validateShape as k, vertexCount as v } from "./utils/maps/shape.js";
-import { kindColor as F } from "./utils/maps/pin.js";
-import { mapKindTokens as B } from "./utils/maps/kinds.js";
-import { configureMap as w, configuredMapStyle as A, defaultMapStyle as R } from "./utils/maps/useMapInstance.js";
-import { bboxOfGeometry as W, bboxToPolygon as E, withinArea as I } from "./utils/maps/geo.js";
-import { parseWkt as V, toWkt as j } from "./utils/maps/wkt.js";
-import { default as z } from "./components/maps/MapAreaFilter/MapAreaFilter.vue.js";
-import { default as H } from "./components/maps/GeometryEditor/GeometryEditor.vue.js";
-import { default as N } from "./components/maps/MapLayerRail/MapLayerRail.vue.js";
-import { default as U } from "./components/maps/MapLayerFilters/MapLayerFilters.vue.js";
-import { layerFilterProblem as Y, restrictLayerFilter as Z } from "./utils/maps/layerFilters.js";
+import { mapSymbolPaths as l } from "./utils/maps/symbols.js";
+import { groupByCoordinate as i, groupByParentId as s, groupByProperty as x, resolveGroups as y } from "./utils/maps/grouping.js";
+import { bandGeometry as n, bandedRadius as u, tallestPin as b } from "./utils/maps/bands.js";
+import { resolveClustering as M } from "./utils/maps/clustering.js";
+import { bboxOf as L, parseShape as P, polygonsOf as S, rectangle as c, shapeLimits as k, simplifyShape as v, validateShape as C, vertexCount as F } from "./utils/maps/shape.js";
+import { kindColor as B } from "./utils/maps/pin.js";
+import { mapKindTokens as w } from "./utils/maps/kinds.js";
+import { configureMap as R, configuredMapStyle as T, defaultMapStyle as W } from "./utils/maps/useMapInstance.js";
+import { bboxOfGeometry as I, bboxToPolygon as K, withinArea as V } from "./utils/maps/geo.js";
+import { parseWkt as q, toWkt as z } from "./utils/maps/wkt.js";
+import { default as H } from "./components/maps/MapAreaFilter/MapAreaFilter.vue.js";
+import { default as N } from "./components/maps/GeometryEditor/GeometryEditor.vue.js";
+import { default as U } from "./components/maps/MapLayerRail/MapLayerRail.vue.js";
+import { default as Y } from "./components/maps/MapLayerFilters/MapLayerFilters.vue.js";
+import { layerFilterProblem as _, restrictLayerFilter as $ } from "./utils/maps/layerFilters.js";
 export {
-  H as GeometryEditor,
-  z as MapAreaFilter,
-  U as MapLayerFilters,
-  N as MapLayerRail,
+  N as GeometryEditor,
+  H as MapAreaFilter,
+  Y as MapLayerFilters,
+  U as MapLayerRail,
   o as MapView,
   a as allLayers,
-  y as bandGeometry,
-  d as bandedRadius,
-  M as bboxOf,
-  W as bboxOfGeometry,
-  E as bboxToPolygon,
-  w as configureMap,
-  A as configuredMapStyle,
-  R as defaultMapStyle,
-  l as groupByCoordinate,
-  i as groupByParentId,
-  m as groupByProperty,
-  F as kindColor,
-  Y as layerFilterProblem,
+  n as bandGeometry,
+  u as bandedRadius,
+  L as bboxOf,
+  I as bboxOfGeometry,
+  K as bboxToPolygon,
+  R as configureMap,
+  T as configuredMapStyle,
+  W as defaultMapStyle,
+  i as groupByCoordinate,
+  s as groupByParentId,
+  x as groupByProperty,
+  B as kindColor,
+  _ as layerFilterProblem,
   p as leafLayers,
-  B as mapKindTokens,
-  L as parseShape,
-  V as parseWkt,
-  h as polygonsOf,
-  P as rectangle,
-  b as resolveClustering,
-  s as resolveGroups,
-  Z as restrictLayerFilter,
-  S as shapeLimits,
-  c as simplifyShape,
-  n as tallestPin,
-  j as toWkt,
-  k as validateShape,
-  v as vertexCount,
-  I as withinArea
+  w as mapKindTokens,
+  l as mapSymbolPaths,
+  P as parseShape,
+  q as parseWkt,
+  S as polygonsOf,
+  c as rectangle,
+  M as resolveClustering,
+  y as resolveGroups,
+  $ as restrictLayerFilter,
+  k as shapeLimits,
+  v as simplifyShape,
+  b as tallestPin,
+  z as toWkt,
+  C as validateShape,
+  F as vertexCount,
+  V as withinArea
 };

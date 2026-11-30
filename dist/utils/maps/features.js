@@ -6,7 +6,7 @@ function m(e) {
 }
 function I(e) {
   return e.map((t) => {
-    const i = g(t), a = i ? y(t.geometry) : [t.lng, t.lat, t.lng, t.lat];
+    const i = g(t), s = i ? y(t.geometry) : [t.lng, t.lat, t.lng, t.lat];
     return {
       source: t,
       id: t.id,
@@ -15,35 +15,35 @@ function I(e) {
       label: t.label,
       haystack: m(t.label),
       isShape: i,
-      position: i ? b(a) : [t.lng, t.lat],
-      bbox: a
+      position: i ? b(s) : [t.lng, t.lat],
+      bbox: s
     };
   });
 }
 const u = (e, t) => `${e}:${t}`;
-function F(e, t, i) {
-  const a = [];
-  for (const o of i) {
-    const r = u(e, o.id), l = o.state === "dimmed" || o.state === "stale" || o.state === "inactive" || void 0, c = o.geometry, d = c.type !== "Point", n = d ? { id: r, label: o.title, kind: t, geometry: c, dimmed: l, properties: o.properties } : { id: r, label: o.title, kind: t, lng: c.coordinates[0], lat: c.coordinates[1], dimmed: l, properties: o.properties }, s = d ? y(c) : [n.lng, n.lat, n.lng, n.lat];
-    a.push({
-      source: n,
+function F(e, t, i, s) {
+  const c = [];
+  for (const n of i) {
+    const r = u(e, n.id), p = n.state === "dimmed" || n.state === "stale" || n.state === "inactive" || void 0, l = n.geometry, o = l.type !== "Point", a = o ? { id: r, label: n.title, kind: t, geometry: l, dimmed: p, properties: n.properties } : { id: r, label: n.title, kind: t, lng: l.coordinates[0], lat: l.coordinates[1], initial: s, dimmed: p, properties: n.properties }, d = o ? y(l) : [a.lng, a.lat, a.lng, a.lat];
+    c.push({
+      source: a,
       id: r,
       layerId: e,
-      recordId: o.id,
-      parentId: o.parentId,
-      titleLang: o.titleLang,
-      state: o.state,
-      label: o.title,
-      haystack: m(o.title),
-      isShape: d,
-      position: d ? b(s) : [n.lng, n.lat],
-      bbox: s
+      recordId: n.id,
+      parentId: n.parentId,
+      titleLang: n.titleLang,
+      state: n.state,
+      label: n.title,
+      haystack: m(n.title),
+      isShape: o,
+      position: o ? b(d) : [a.lng, a.lat],
+      bbox: d
     });
   }
-  return a;
+  return c;
 }
 function S(e, t) {
-  const { source: i } = e, a = !e.isShape;
+  const { source: i } = e, s = !e.isShape;
   return {
     layerId: e.layerId,
     id: e.recordId,
@@ -51,29 +51,29 @@ function S(e, t) {
     titleLang: e.titleLang,
     kind: i.kind ?? t,
     properties: i.properties ?? {},
-    geometry: a ? { type: "Point", coordinates: [i.lng, i.lat] } : i.geometry,
+    geometry: s ? { type: "Point", coordinates: [i.lng, i.lat] } : i.geometry,
     parentId: e.parentId,
     state: e.state ?? (i.dimmed ? "dimmed" : void 0)
   };
 }
 function v(e, t, i = {}) {
-  const a = [], o = [];
-  for (const r of e) {
-    const { source: l, id: c, isShape: d } = r, n = { id: c };
-    if (i.withLayer && (n.layer = r.layerId), l.kind && (n.kind = l.kind), l.dimmed && (n.dimmed = !0), d) {
-      l.kind && (n.color = t.shape(l.kind));
-      const s = i.style?.(r);
-      s?.color && h(s.color) && (n.color = s.color), (s?.state === "dimmed" || s?.state === "inactive") && (n.dimmed = !0), o.push({ type: "Feature", geometry: l.geometry, properties: n });
+  const s = [], c = [];
+  for (const n of e) {
+    const { source: r, id: p, isShape: l } = n, o = { id: p };
+    if (i.withLayer && (o.layer = n.layerId), r.kind && (o.kind = r.kind), r.dimmed && (o.dimmed = !0), l) {
+      r.kind && (o.color = t.shape(r.kind));
+      const a = i.style?.(n);
+      a?.color && h(a.color) && (o.color = a.color), (a?.state === "dimmed" || a?.state === "inactive") && (o.dimmed = !0), c.push({ type: "Feature", geometry: r.geometry, properties: o });
     } else {
-      const s = l;
-      s.kind && (n.color = t.pin(s.kind));
-      const p = i.style?.(r);
-      p?.color && (n.color = p.color), p?.state && (n.state = p.state), (p?.state === "dimmed" || p?.state === "inactive") && (n.dimmed = !0), p?.label && (n.label = p.label), p?.bearing !== void 0 && (n.bearing = p.bearing);
-      const f = s.initial ?? (s.kind ? t.initial(s.kind) : void 0);
-      f && (n.initial = f), a.push({ type: "Feature", geometry: { type: "Point", coordinates: [s.lng, s.lat] }, properties: n });
+      const a = r;
+      a.kind && (o.color = t.pin(a.kind));
+      const d = i.style?.(n);
+      d?.color && (o.color = d.color), d?.state && (o.state = d.state), (d?.state === "dimmed" || d?.state === "inactive") && (o.dimmed = !0), d?.label && (o.label = d.label), d?.bearing !== void 0 && (o.bearing = d.bearing);
+      const f = a.initial ?? (a.kind ? t.initial(a.kind) : void 0);
+      f && (o.initial = f), s.push({ type: "Feature", geometry: { type: "Point", coordinates: [a.lng, a.lat] }, properties: o });
     }
   }
-  return { points: { type: "FeatureCollection", features: a }, shapes: { type: "FeatureCollection", features: o } };
+  return { points: { type: "FeatureCollection", features: s }, shapes: { type: "FeatureCollection", features: c } };
 }
 function L(e) {
   let t;
@@ -81,20 +81,20 @@ function L(e) {
     t = t ? [Math.min(t[0], i[0]), Math.min(t[1], i[1]), Math.max(t[2], i[2]), Math.max(t[3], i[3])] : [...i];
   return t;
 }
-function O([e, t], [i, a, o, r]) {
-  return e >= i && e <= o && t >= a && t <= r;
+function O([e, t], [i, s, c, n]) {
+  return e >= i && e <= c && t >= s && t <= n;
 }
-function B([e, t], [i, a]) {
-  return (e - i) ** 2 + (t - a) ** 2;
+function B([e, t], [i, s]) {
+  return (e - i) ** 2 + (t - s) ** 2;
 }
 function M(e, t, i) {
-  const a = m(t.trim()), o = [], r = [];
-  for (const d of e) {
-    const n = d.haystack.indexOf(a);
-    n === 0 ? o.push(d) : n > 0 && r.push(d);
+  const s = m(t.trim()), c = [], n = [];
+  for (const l of e) {
+    const o = l.haystack.indexOf(s);
+    o === 0 ? c.push(l) : o > 0 && n.push(l);
   }
-  const l = (d, n) => d.label.localeCompare(n.label), c = [...o.sort(l), ...r.sort(l)];
-  return { items: c.slice(0, i), total: c.length };
+  const r = (l, o) => l.label.localeCompare(o.label), p = [...c.sort(r), ...n.sort(r)];
+  return { items: p.slice(0, i), total: p.length };
 }
 export {
   v as collectionsOf,

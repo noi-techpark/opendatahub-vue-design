@@ -14,6 +14,8 @@ export interface LayerInfo {
 export interface LiveSet {
     layerId: string;
     kind: string;
+    /** The layer's own glyph, a symbol, over the letter its kind gives. */
+    initial?: string;
     features: SceneFeature[];
     /** Set only when the source asks for callouts, with the zoom from which pills are drawn. */
     callout?: {

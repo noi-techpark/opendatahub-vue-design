@@ -8,8 +8,8 @@ import { default as n } from "./components/forms/RemovableChip/RemovableChip.vue
 import { default as C } from "./components/feedback/Alert/Alert.vue.js";
 import { default as g } from "./domain/account/TierCard/TierCard.vue.js";
 import { default as T } from "./components/forms/Select/Select.vue.js";
-import { default as k } from "./components/forms/SegmentedControl/SegmentedControl.vue.js";
-import { default as B } from "./components/feedback/EmptyState/EmptyState.vue.js";
+import { default as P } from "./components/forms/SegmentedControl/SegmentedControl.vue.js";
+import { default as v } from "./components/feedback/EmptyState/EmptyState.vue.js";
 import { default as y } from "./components/feedback/NotificationList/NotificationList.vue.js";
 import { default as F } from "./components/overlays/Drawer/Drawer.vue.js";
 import { default as D } from "./components/data-display/Tag/Tag.vue.js";
@@ -35,8 +35,8 @@ import { default as ne } from "./components/actions/CopyButton/CopyButton.vue.js
 import { default as Ce } from "./components/layout/FilterLayout/FilterLayout.vue.js";
 import { default as ge } from "./components/forms/ChoiceChip/ChoiceChip.vue.js";
 import { default as Te } from "./components/forms/ChoiceChipGroup/ChoiceChipGroup.vue.js";
-import { default as ke } from "./components/data-display/Avatar/Avatar.vue.js";
-import { default as Be } from "./components/forms/SearchBar/SearchBar.vue.js";
+import { default as Pe } from "./components/data-display/Avatar/Avatar.vue.js";
+import { default as ve } from "./components/forms/SearchBar/SearchBar.vue.js";
 import { default as ye } from "./components/forms/ChoiceCard/ChoiceCard.vue.js";
 import { default as Fe } from "./components/feedback/ConfirmationPanel/ConfirmationPanel.vue.js";
 import { default as De } from "./components/navigation/Pagination/Pagination.vue.js";
@@ -62,8 +62,8 @@ import { default as nt } from "./components/data-display/UseCaseCard/UseCaseCard
 import { default as Ct } from "./components/data-display/ProductCard/ProductCard.vue.js";
 import { default as gt } from "./components/layout/CallToAction/CallToAction.vue.js";
 import { default as Tt } from "./components/navigation/SiteFooter/SiteFooter.vue.js";
-import { default as kt } from "./domain/catalog/DatasetRowList/DatasetRowList.vue.js";
-import { default as Bt } from "./domain/catalog/LocationCard/LocationCard.vue.js";
+import { default as Pt } from "./domain/catalog/DatasetRowList/DatasetRowList.vue.js";
+import { default as vt } from "./domain/catalog/LocationCard/LocationCard.vue.js";
 import { default as yt } from "./domain/catalog/MapPanel/MapPanel.vue.js";
 import { default as Ft } from "./domain/catalog/DatasetPreview/DatasetPreview.vue.js";
 import { default as Dt } from "./domain/catalog/DatasetTable/DatasetTable.vue.js";
@@ -89,8 +89,8 @@ import { default as na } from "./domain/dataset/QualityScore/QualityScore.vue.js
 import { default as Ca } from "./components/data-display/IntervalChart/IntervalChart.vue.js";
 import { default as ga } from "./domain/dataset/StatusStrip/StatusStrip.vue.js";
 import { default as Ta } from "./domain/dataset/MetadataBlock/MetadataBlock.vue.js";
-import { default as ka } from "./components/data-display/CodePanel/CodePanel.vue.js";
-import { default as Ba } from "./domain/dataset/DatasetHeader/DatasetHeader.vue.js";
+import { default as Pa } from "./components/data-display/CodePanel/CodePanel.vue.js";
+import { default as va } from "./domain/dataset/DatasetHeader/DatasetHeader.vue.js";
 import { default as ya } from "./domain/dataset/DistributionHeader/DistributionHeader.vue.js";
 import { default as Fa } from "./domain/dataset/BookmarkActions/BookmarkActions.vue.js";
 import { default as Da } from "./domain/dataset/NotificationChooser/NotificationChooser.vue.js";
@@ -112,6 +112,9 @@ import { default as xo } from "./components/data-display/TextBlock/TextBlock.vue
 import { default as no } from "./components/actions/LinkBlock/LinkBlock.vue.js";
 import { default as Co } from "./components/actions/CardButton/CardButton.vue.js";
 import { default as go } from "./components/dashboard/ReorderList/ReorderList.vue.js";
+import { default as To } from "./components/data-display/SeriesChart/SeriesChart.vue.js";
+import { provideChartCursor as Po, useChartCursor as ko } from "./components/data-display/SeriesChart/composables/useChartCursor.js";
+import { defaultSeriesChartLabels as Bo } from "./components/data-display/SeriesChart/model/text.js";
 export {
   Me as AccountNav,
   l as AccountShell,
@@ -124,7 +127,7 @@ export {
   xe as AppHeader,
   Nt as AppShell,
   Ne as AuthLayout,
-  ke as Avatar,
+  Pe as Avatar,
   ea as Banner,
   Fa as BookmarkActions,
   Ye as Breadcrumb,
@@ -137,19 +140,19 @@ export {
   ye as ChoiceCard,
   ge as ChoiceChip,
   Te as ChoiceChipGroup,
-  ka as CodePanel,
+  Pa as CodePanel,
   Fe as ConfirmationPanel,
   ne as CopyButton,
   pe as DataTable,
   de as DatasetCard,
-  Ba as DatasetHeader,
+  va as DatasetHeader,
   Ft as DatasetPreview,
-  kt as DatasetRowList,
+  Pt as DatasetRowList,
   Dt as DatasetTable,
   Ka as DateRangePicker,
   ya as DistributionHeader,
   F as Drawer,
-  B as EmptyState,
+  v as EmptyState,
   Ut as EnvironmentTag,
   Gt as ErrorPage,
   Ia as ExploreTable,
@@ -168,7 +171,7 @@ export {
   Ca as IntervalChart,
   zt as LanguagePicker,
   no as LinkBlock,
-  Bt as LocationCard,
+  vt as LocationCard,
   yt as MapPanel,
   Ta as MetadataBlock,
   je as Modal,
@@ -190,11 +193,12 @@ export {
   go as ReorderList,
   Vt as SaveFailedNotice,
   Ga as SchemaTable,
-  Be as SearchBar,
+  ve as SearchBar,
   at as SectionHeading,
   _e as SectionNav,
-  k as SegmentedControl,
+  P as SegmentedControl,
   T as Select,
+  To as SeriesChart,
   Kt as SessionExpired,
   Tt as SiteFooter,
   It as SiteShell,
@@ -225,11 +229,14 @@ export {
   po as WidgetFrame,
   Va as container,
   Xa as containerPadding,
+  Bo as defaultSeriesChartLabels,
   Ya as focusRing,
   za as highlightLanguages,
   $a as isExternalHref,
+  Po as provideChartCursor,
   eo as provideLinkComponent,
   Za as touchTarget,
+  ko as useChartCursor,
   to as useLinkComponent,
   oo as useMediaQuery
 };

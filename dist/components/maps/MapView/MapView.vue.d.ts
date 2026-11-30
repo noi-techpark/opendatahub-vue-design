@@ -262,9 +262,9 @@ declare const __VLS_base: import('vue').DefineComponent<__VLS_PublicProps, {
     error: (event: MapErrorEvent) => any;
     "update:selected": (value: string | undefined) => any;
     state: (event: MapStateEvent) => any;
-    hover: (event: MapHoverEvent) => any;
     ready: (map: MapLibreMap) => any;
     boundschange: (bounds: Bbox) => any;
+    hover: (event: MapHoverEvent) => any;
     selectcluster: (event: MapClusterEvent) => any;
     selectgroup: (event: MapGroupEvent) => any;
     "update:visible": (value: string[] | undefined) => any;
@@ -274,9 +274,9 @@ declare const __VLS_base: import('vue').DefineComponent<__VLS_PublicProps, {
     onError?: ((event: MapErrorEvent) => any) | undefined;
     "onUpdate:selected"?: ((value: string | undefined) => any) | undefined;
     onState?: ((event: MapStateEvent) => any) | undefined;
-    onHover?: ((event: MapHoverEvent) => any) | undefined;
     onReady?: ((map: MapLibreMap) => any) | undefined;
     onBoundschange?: ((bounds: Bbox) => any) | undefined;
+    onHover?: ((event: MapHoverEvent) => any) | undefined;
     onSelectcluster?: ((event: MapClusterEvent) => any) | undefined;
     onSelectgroup?: ((event: MapGroupEvent) => any) | undefined;
     "onUpdate:visible"?: ((value: string[] | undefined) => any) | undefined;
@@ -287,11 +287,11 @@ declare const __VLS_base: import('vue').DefineComponent<__VLS_PublicProps, {
     shape: string;
     labels: Partial<MapViewLabels>;
     tiles: MapTileSource | MapTileSource[];
-    zoom: number;
-    bounds: Bbox;
     features: MapFeature[];
+    zoom: number;
     layers: MapLayerSpec[];
     kinds: MapKinds;
+    bounds: Bbox;
     attribution: AttributionOption;
     minZoom: number;
     clusterRadius: number;

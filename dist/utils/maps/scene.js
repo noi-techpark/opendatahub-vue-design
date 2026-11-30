@@ -132,12 +132,12 @@ function un(c, I, M, ee) {
           shape: i.kind && !l ? t.shape(i.kind) : "",
           initial: i.initial ?? (i.kind && !l ? t.initial(i.kind) : void 0) ?? "",
           kind: l ? void 0 : i.kind,
-          keys: l ? i.keys.map((y) => ({ key: y.id, color: t.pin(y.kind), shape: t.shape(y.kind), initial: t.initial(y.kind) ?? "" })) : void 0
+          keys: l ? i.keys.map((y) => ({ key: y.id, color: t.pin(y.kind), shape: t.shape(y.kind), initial: y.initial ?? t.initial(y.kind) ?? "" })) : void 0
         };
         let f;
         if (l) {
           const y = {
-            layers: i.keys.filter((u) => !u.hidden).map((u) => ({ id: u.id, letter: t.initial(u.kind) ?? "", color: t.pin(u.kind) })),
+            layers: i.keys.filter((u) => !u.hidden).map((u) => ({ id: u.id, letter: u.initial ?? t.initial(u.kind) ?? "", color: t.pin(u.kind) })),
             maxBands: o.maxBands,
             bandHeight: o.bandHeight
           };
@@ -304,20 +304,20 @@ function un(c, I, M, ee) {
         return c.addSource(ue, { type: "geojson", data: { type: "FeatureCollection", features: [] }, promoteId: "id" }), c.addSource(Oe, { type: "geojson", data: { type: "FeatureCollection", features: [] } }), c.addLayer(xo(), w.pins), c.addLayer(it(q()), w.pins), C(bo(a.context), w.actives), C(Fe(a.context, e.activeId), w.live), c.removeLayer(ct), c.addLayer(it(q()), w.actives), { key: l, sources: [ue, Oe], layers: [wo, ct, L(a.context).pins, L(a.context).active] };
       }
     }), e.live.forEach((a, f) => {
-      const y = a.features.length > Xo, u = JSON.stringify([a.layerId, a.kind, e.kinds?.[a.kind], y, i, o.radius, o.clientMaxZoom, ...a.callout ? [a.callout] : []]), h = `${fe}-${f}`;
+      const y = a.features.length > Xo, u = JSON.stringify([a.layerId, a.kind, a.initial, e.kinds?.[a.kind], y, i, o.radius, o.clientMaxZoom, ...a.callout ? [a.callout] : []]), h = `${fe}-${f}`;
       n.push({
         name: `live:${a.layerId}`,
         key: u,
         add: () => {
           c.addSource(h, { type: "geojson", data: { type: "FeatureCollection", features: [] }, promoteId: "id", cluster: y, clusterRadius: o.radius, clusterMaxZoom: o.clientMaxZoom });
-          const v = Po({ id: h, source: h, color: t.pin(a.kind), initial: t.initial(a.kind) ?? "", palette: q(), clustered: y, callout: a.callout });
+          const v = Po({ id: h, source: h, color: t.pin(a.kind), initial: a.initial ?? t.initial(a.kind) ?? "", palette: q(), clustered: y, callout: a.callout });
           for (const g of v) C(g, Lo(g.id));
           return oe.delete(a.layerId), { key: u, sources: [h], layers: v.map((g) => g.id) };
         }
       });
     });
     for (const a of e.tiles) {
-      const f = a.keys?.length ? [o.maxBands, o.bandHeight] : [], y = JSON.stringify([{ ...a, filter: void 0, keys: a.keys?.map(({ id: h, kind: v }) => ({ id: h, kind: v })) }, e.tileRadius(a), i, f, s]), u = Go(a, e);
+      const f = a.keys?.length ? [o.maxBands, o.bandHeight] : [], y = JSON.stringify([{ ...a, filter: void 0, keys: a.keys?.map(({ id: h, kind: v, initial: g }) => ({ id: h, kind: v, initial: g })) }, e.tileRadius(a), i, f, s]), u = Go(a, e);
       n.push({
         name: `tile:${a.id}`,
         key: y,

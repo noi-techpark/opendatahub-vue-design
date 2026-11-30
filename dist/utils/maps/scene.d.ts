@@ -39,6 +39,7 @@ export interface TileSpec {
         id: string;
         kind: string;
         hidden: boolean;
+        initial?: string;
     }>;
 }
 /** A group to draw: the keys (selection ids) of its member points, and its parent's key when it has one. */

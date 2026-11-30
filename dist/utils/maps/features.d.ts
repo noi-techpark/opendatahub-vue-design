@@ -27,7 +27,7 @@ export declare function fold(value: string): string;
 export declare function sceneFeatures(list: readonly MapFeature[]): SceneFeature[];
 export declare const layerKey: (layerId: string, recordId: string) => string;
 /** The features of one layer: the page's inputs as the map's own internal features. */
-export declare function layerSceneFeatures(layerId: string, kind: string, inputs: readonly MapFeatureInput[]): SceneFeature[];
+export declare function layerSceneFeatures(layerId: string, kind: string, inputs: readonly MapFeatureInput[], initial?: string): SceneFeature[];
 /** The feature as events and slots hand it back. */
 export declare function recordOfScene(feature: SceneFeature, layerKind?: string): MapLayerFeature;
 /** How a kind looks, resolved once per update: the page's choice for it or the hash, and its default letter. */
