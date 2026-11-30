@@ -14,7 +14,7 @@ SPDX-License-Identifier: AGPL-3.0-or-later
   >
     <p class="font-semibold tabular-nums">{{ time }}</p>
     <p v-for="entry in entries" :key="entry.key" class="flex min-w-0 items-center gap-1.5" data-testid="chart-tooltip-reading">
-      <ChartSwatch :entry="entry" />
+      <SeriesSwatch :kind="entry.kind" :look="entry.style" />
       <span class="min-w-0 truncate">{{ entry.text.label }}</span>
       <span class="shrink-0 whitespace-nowrap">{{
         entry.text.detail
@@ -30,7 +30,7 @@ SPDX-License-Identifier: AGPL-3.0-or-later
 
 <script setup lang="ts">
 import { fill } from '../model/text'
-import ChartSwatch from './ChartSwatch.vue'
+import SeriesSwatch from '../../SeriesSwatch/SeriesSwatch.vue'
 import type { LegendEntry } from '../model/entries'
 
 defineProps<{

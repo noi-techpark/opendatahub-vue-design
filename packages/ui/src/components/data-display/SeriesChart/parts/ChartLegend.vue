@@ -16,7 +16,7 @@ and nothing runs past the chart's edge -->
         :title="entry.text.title"
         data-testid="chart-legend-item"
       >
-        <ChartSwatch :entry="entry" />
+        <SeriesSwatch :kind="entry.kind" :look="entry.style" />
         <b class="min-w-0 font-semibold break-words">{{ entry.text.label }}</b>
         <span v-if="entry.text.detail" class="min-w-0 break-words text-ink-muted" data-testid="chart-legend-detail"
           >· {{ entry.text.detail }}</span
@@ -28,7 +28,7 @@ and nothing runs past the chart's edge -->
       <template v-if="time != null">
         <b class="font-semibold tabular-nums">{{ time }}</b>
         <span v-for="entry in entries" :key="entry.key" class="flex items-center gap-1 tabular-nums" data-testid="chart-readout-value">
-          <ChartSwatch :entry="entry" />{{ readings[entry.key] }}
+          <SeriesSwatch :kind="entry.kind" :look="entry.style" />{{ readings[entry.key] }}
         </span>
       </template>
       <span v-else class="text-ink-muted">{{ hint }}</span>
@@ -37,7 +37,7 @@ and nothing runs past the chart's edge -->
 </template>
 
 <script setup lang="ts">
-import ChartSwatch from './ChartSwatch.vue'
+import SeriesSwatch from '../../SeriesSwatch/SeriesSwatch.vue'
 import type { LegendEntry } from '../model/entries'
 
 withDefaults(
