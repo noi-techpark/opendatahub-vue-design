@@ -27,6 +27,7 @@ export type {
   MapHoverEvent,
   MapInView,
   MapLayerFeature,
+  MapLayerMarker,
   MapLayerSource,
   MapLayerSpec,
   MapLiveSource,
@@ -38,6 +39,8 @@ export type {
   MapTilesSource,
   MarkerShape,
 } from './utils/maps/contract'
+export { mapSymbolPaths } from './utils/maps/symbols'
+export type { MapSymbol } from './utils/maps/symbols'
 export { groupByCoordinate, groupByParentId, groupByProperty, resolveGroups } from './utils/maps/grouping'
 export { bandedRadius, bandGeometry, tallestPin } from './utils/maps/bands'
 export { resolveClustering } from './utils/maps/clustering'

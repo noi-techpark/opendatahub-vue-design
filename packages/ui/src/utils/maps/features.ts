@@ -57,7 +57,7 @@ export function sceneFeatures(list: readonly MapFeature[]): SceneFeature[] {
 export const layerKey = (layerId: string, recordId: string) => `${layerId}:${recordId}`
 
 /** The features of one layer: the page's inputs as the map's own internal features. */
-export function layerSceneFeatures(layerId: string, kind: string, inputs: readonly MapFeatureInput[]): SceneFeature[] {
+export function layerSceneFeatures(layerId: string, kind: string, inputs: readonly MapFeatureInput[], initial?: string): SceneFeature[] {
   const out: SceneFeature[] = []
   for (const input of inputs) {
     const id = layerKey(layerId, input.id)
@@ -66,7 +66,7 @@ export function layerSceneFeatures(layerId: string, kind: string, inputs: readon
     const shape = geometry.type !== 'Point'
     const source: MapFeature = shape
       ? { id, label: input.title, kind, geometry: geometry as MapShape['geometry'], dimmed, properties: input.properties }
-      : { id, label: input.title, kind, lng: (geometry as { coordinates: Position }).coordinates[0], lat: (geometry as { coordinates: Position }).coordinates[1], dimmed, properties: input.properties }
+      : { id, label: input.title, kind, lng: (geometry as { coordinates: Position }).coordinates[0], lat: (geometry as { coordinates: Position }).coordinates[1], initial, dimmed, properties: input.properties }
     const bbox: Bbox = shape ? bboxOfShape(geometry as MapShape['geometry']) : [(source as MapPoint).lng, (source as MapPoint).lat, (source as MapPoint).lng, (source as MapPoint).lat]
     out.push({
       source,

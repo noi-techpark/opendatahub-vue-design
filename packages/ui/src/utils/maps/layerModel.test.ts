@@ -6,6 +6,7 @@ import { describe, expect, it, vi } from 'vitest'
 import type { MapFeatureInput, MapLayerSpec, MapLiveSource } from './contract'
 import { allLayers, leafLayers } from './contract'
 import { compileLayers, compileLegacy } from './layerModel'
+import { symbolGlyph } from './symbols'
 
 vi.mock('maplibre-gl', async () => await import('./maplibre.fake'))
 
@@ -65,7 +66,7 @@ describe('compileLayers', () => {
     expect(none.tiles).toEqual([])
     expect(none.layers.map((layer) => layer.id)).toEqual(['vehicles'])
     const one = compileLayers(sample, ['sta', 'sta.gtfs'], undefined)
-    expect(one.tiles[0]!.keys).toEqual([{ id: 'sta.gtfs', kind: 'sta.gtfs', hidden: false }, { id: 'sta.netex', kind: 'sta.netex', hidden: true }])
+    expect(one.tiles[0]!.keys).toEqual([{ id: 'sta.gtfs', kind: 'sta.gtfs', hidden: false, initial: undefined }, { id: 'sta.netex', kind: 'sta.netex', hidden: true, initial: undefined }])
     expect(one.layers.map((layer) => layer.id)).toEqual(['sta.gtfs'])
     expect(compileLayers(sample, ['sta'], undefined).tiles).toEqual([])
   })
@@ -92,6 +93,50 @@ describe('compileLayers', () => {
   it('splits shapes from points and keeps their geometry', () => {
     const compiled = compileLayers([{ id: 'r', title: 'Routes', source: { type: 'features', features: [place('p'), line] } }], undefined, undefined)
     expect(compiled.features.map((feature) => feature.isShape)).toEqual([false, true])
+  })
+})
+
+describe('layer marker symbols', () => {
+  const transit: MapLayerSpec[] = [
+    { id: 'routes', title: 'Routes', kind: 'feed', source: { type: 'tiles', url: 'u', layers: ['shapes'] } },
+    { id: 'stops', title: 'Stops', kind: 'feed-stops', marker: { symbol: 'stop' }, source: { type: 'tiles', url: 'u', layers: ['stops'] } },
+  ]
+
+  it('gives a tile layer its glyph in place of its letter, and leaves a layer without a symbol as it was', () => {
+    const compiled = compileLayers(transit, undefined, undefined)
+    expect(compiled.tiles.map((tile) => tile.initial)).toEqual([undefined, symbolGlyph('stop')])
+    expect(compiled.layers.map((layer) => layer.initial)).toEqual(['R', symbolGlyph('stop')])
+  })
+
+  it('beats the letter the layer or its kind names', () => {
+    const compiled = compileLayers([{ ...transit[1]!, initial: 'S' }], undefined, { 'feed-stops': { initial: 'K' } })
+    expect(compiled.layers[0]!.initial).toBe(symbolGlyph('stop'))
+  })
+
+  it('puts the glyph on the points of a features layer, and keeps another layer of the same kind to its letter', () => {
+    const features = [place('a')]
+    const compiled = compileLayers(
+      [
+        { id: 'stops', title: 'Stops', kind: 'feed', marker: { symbol: 'station' }, source: { type: 'features', features } },
+        { id: 'plain', title: 'Plain', kind: 'feed', source: { type: 'features', features } },
+      ],
+      undefined,
+      undefined,
+    )
+    expect(compiled.features.map((feature) => (feature.source as { initial?: string }).initial)).toEqual([symbolGlyph('station'), undefined])
+  })
+
+  it('passes the glyph of a live layer and of a child of a keyed tile layer on', () => {
+    const compiled = compileLayers(
+      [
+        { id: 'buses', title: 'Buses', marker: { symbol: 'stop' }, source: { type: 'live', features: [place('v')] } },
+        { id: 'feed', title: 'Feed', source: { type: 'tiles', url: 'u', layers: ['stops'] }, children: [{ id: 'feed.a', title: 'A', marker: { symbol: 'station' } }, { id: 'feed.b', title: 'B' }] },
+      ],
+      undefined,
+      undefined,
+    )
+    expect(compiled.live[0]!.initial).toBe(symbolGlyph('stop'))
+    expect(compiled.tiles[0]!.keys!.map((key) => key.initial)).toEqual([symbolGlyph('station'), undefined])
   })
 })
 

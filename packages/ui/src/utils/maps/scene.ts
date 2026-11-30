@@ -115,7 +115,7 @@ export interface TileSpec {
   /** Set on the source's URL with `setTiles`, so a change keeps the source and its layers. */
   filter?: LayerFilter
   /** The layers a multi-key tile source draws, by key. */
-  keys?: Array<{ id: string; kind: string; hidden: boolean }>
+  keys?: Array<{ id: string; kind: string; hidden: boolean; initial?: string }>
 }
 
 /** A group to draw: the keys (selection ids) of its member points, and its parent's key when it has one. */
@@ -451,12 +451,12 @@ export function createScene(map: MapLibreMap, options: () => SceneOptions, callb
           shape: tile.kind && !keyed ? looks.shape(tile.kind) : '',
           initial: tile.initial ?? (tile.kind && !keyed ? looks.initial(tile.kind) : undefined) ?? '',
           kind: keyed ? undefined : tile.kind,
-          keys: keyed ? tile.keys!.map((key) => ({ key: key.id, color: looks.pin(key.kind), shape: looks.shape(key.kind), initial: looks.initial(key.kind) ?? '' })) : undefined,
+          keys: keyed ? tile.keys!.map((key) => ({ key: key.id, color: looks.pin(key.kind), shape: looks.shape(key.kind), initial: key.initial ?? looks.initial(key.kind) ?? '' })) : undefined,
         }
         let tileBandsKey: string | undefined
         if (keyed) {
           const set: BandSet = {
-            layers: tile.keys!.filter((key) => !key.hidden).map((key) => ({ id: key.id, letter: looks.initial(key.kind) ?? '', color: looks.pin(key.kind) })),
+            layers: tile.keys!.filter((key) => !key.hidden).map((key) => ({ id: key.id, letter: key.initial ?? looks.initial(key.kind) ?? '', color: looks.pin(key.kind) })),
             maxBands: settings.maxBands,
             bandHeight: settings.bandHeight,
           }
@@ -728,14 +728,14 @@ export function createScene(map: MapLibreMap, options: () => SceneOptions, callb
 
     current.live.forEach((live, index) => {
       const clustered = live.features.length > LIVE_CLUSTER_ABOVE
-      const key = JSON.stringify([live.layerId, live.kind, current.kinds?.[live.kind], clustered, markerKey, settings.radius, settings.clientMaxZoom, ...(live.callout ? [live.callout] : [])])
+      const key = JSON.stringify([live.layerId, live.kind, live.initial, current.kinds?.[live.kind], clustered, markerKey, settings.radius, settings.clientMaxZoom, ...(live.callout ? [live.callout] : [])])
       const source = `${LIVE}-${index}`
       wanted.push({
         name: `live:${live.layerId}`,
         key,
         add: () => {
           map.addSource(source, { type: 'geojson', data: { type: 'FeatureCollection', features: [] }, promoteId: 'id', cluster: clustered, clusterRadius: settings.radius, clusterMaxZoom: settings.clientMaxZoom })
-          const specs = liveLayerSpecs({ id: source, source, color: looks.pin(live.kind), initial: looks.initial(live.kind) ?? '', palette: palette(), clustered, callout: live.callout })
+          const specs = liveLayerSpecs({ id: source, source, color: looks.pin(live.kind), initial: live.initial ?? looks.initial(live.kind) ?? '', palette: palette(), clustered, callout: live.callout })
           for (const spec of specs) addBefore(spec, liveAnchorOf(spec.id))
           liveUploaded.delete(live.layerId)
           return { key, sources: [source], layers: specs.map((spec) => spec.id) }
@@ -746,7 +746,7 @@ export function createScene(map: MapLibreMap, options: () => SceneOptions, callb
     for (const tile of current.tiles) {
       // Only a multi-key source draws bands, so only it follows their settings; none follows the strategy or which keys are on.
       const bandKey = tile.keys?.length ? [settings.maxBands, settings.bandHeight] : []
-      const key = JSON.stringify([{ ...tile, filter: undefined, keys: tile.keys?.map(({ id, kind }) => ({ id, kind })) }, current.tileRadius(tile), markerKey, bandKey, kindsKey])
+      const key = JSON.stringify([{ ...tile, filter: undefined, keys: tile.keys?.map(({ id, kind, initial }) => ({ id, kind, initial })) }, current.tileRadius(tile), markerKey, bandKey, kindsKey])
       const url = tileUrlOf(tile, current)
       wanted.push({
         name: `tile:${tile.id}`,

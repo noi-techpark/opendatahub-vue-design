@@ -660,6 +660,31 @@ describe('MapView with layers', () => {
     })
   })
 
+  describe('marker symbols', () => {
+    const glyph = '\uE000stop'
+    const stops = (id: string, extra: Partial<MapLayerSpec> = {}) => tileLayer(id, { kind: `${id}-kind`, marker: { symbol: 'stop' }, ...extra })
+
+    it('names the symbol in the pin image of a tile layer that has one, and keeps the letter of the layer beside it', async () => {
+      const { map } = await mountMap({ layers: [tileLayer('routes'), stops('stops')] })
+      expect(JSON.stringify(pinsLayer(map, 'mapview-tiles-stops|points').layout['icon-image'])).toContain(glyph)
+      const routes = JSON.stringify(pinsLayer(map, 'mapview-tiles-routes|points').layout['icon-image'])
+      expect(routes).not.toContain('\uE000')
+      expect(routes).toContain('ROUTES'[0])
+    })
+
+    it('carries the glyph on the places of a features layer and not on those of another', async () => {
+      const { map } = await mountMap({ layers: [layer('a', 2, { marker: { symbol: 'stop' } }), layer('b', 2)] })
+      expect(data(map, 'mapview-points').features.map((f) => f.properties.initial)).toEqual([glyph, glyph, 'B', 'B'])
+    })
+
+    it('draws the symbol, then the count, when MapLibre asks for the pin of a cluster of such places', async () => {
+      const texts = stubCanvas()
+      const { map } = await mountMap({ layers: [stops('stops')] })
+      await map.resolver!(`pin|normal||${glyph}|12`)
+      expect(texts).toEqual(['12'])
+    })
+  })
+
   describe('the features list (TS-01)', () => {
     it('lists records only, with one summary line for what sits in clusters, and no cluster rows', async () => {
       const { wrapper, map } = await mountMap({ layers: [tileLayer('t', { title: 'Accommodation' })] })

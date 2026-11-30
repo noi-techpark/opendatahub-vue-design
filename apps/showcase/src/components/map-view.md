@@ -22,7 +22,7 @@ Places on a MapLibre map: points, lines and areas, from data the page holds, fro
 
 ## Layers
 
-`layers` is the contract. A layer has an `id`, a `title`, a `kind` (it sets the colour and the letter; the layer's id by default), optionally a `color` and `initial`, a `description`, a `recordCount`, `children` (sub-layers a rail groups), an opaque `meta` the component returns untouched in every event and slot, and one `source`:
+`layers` is the contract. A layer has an `id`, a `title`, a `kind` (it sets the colour and the letter; the layer's id by default), optionally a `color`, an `initial` and a `marker`, a `description`, a `recordCount`, `children` (sub-layers a rail groups), an opaque `meta` the component returns untouched in every event and slot, and one `source`:
 
 | `source.type` | The page gives | The component does |
 |---|---|---|
@@ -58,6 +58,12 @@ A tile feature is known by its tile id (`idProperty`, default `id`). When that i
 The slots are `detail` (the feature, its `record`, its `layer`, `close`, `back`, and `gone` for a live place its feed no longer reports), `cluster`, `group`, `actions` (buttons under the details, the same context), `header` (above the list of features in view), `status`, `empty`, `legend` and `toolbar`. Without a `detail` slot a map with `layers` shows the title, the kind and the scalar properties as labelled rows (`detailFields` orders, renames and formats them); everything is text, only `http:` and `https:` addresses become links. The component never parses a string as markup; what a slot renders is the page's own responsibility.
 
 Methods, through a template ref: `featuresInView()` (every record, group and cluster in view with its screen position and the pixels its marker covers), `select(layerId, id)` (false when not known), `clearSelection()`, `fitTo(bbox)`, `flyTo({ center, zoom })`, `highlight(keys)`, `setLayerVisibility(ids)`, `setFeatures(layerId, features)` (replaces one layer's features until the page passes `layers` again) and `setArea(wkt)`. The component has no search: a page puts its field in the `header` slot and drives the map with these.
+
+## Symbols in place of the letter
+
+`marker: { symbol: 'stop' }` on a layer draws a symbol in the disc of its pins in place of the letter: `stop` (a round sign on a post) or `station` (a gabled building). A cluster of the layer shows the symbol in the disc and the count in the white patch below, as a letter would be, and in the banded pin of a merged cluster the layer's band holds the symbol with its count beside it; with the `dot` marker the symbol sits small in the dot of a place and a cluster is the bubble with its count, as for a letter; with `compact` a cluster shows its count alone, as it does for a letter. A symbol wins over `initial`, the kind's letter and the first letter of the title. The symbols are drawn in the letter colour (`map-letter`), so they read as well as a letter does.
+
+The option is per layer, so a transit feed's two source layers become two entries in the rail: routes (lines, which draw no pin and ignore `marker`) and stops (points with `marker.symbol: 'stop'`). Give the stops a `color` or a `kind` of their own: the disc keeps the colour of the layer's kind, and two layers of one kind share it. The symbol is a second cue beside the colour, so a stop cluster is not read as a pin of the route, and the accessible names do not change: the keyboard list, the cluster details and the features list name places by their titles and clusters by their counts, never by the symbol. `mapSymbolPaths` (from `opendatahub-vue-design/map`) holds the path of each symbol in a 24 by 24 box, for a legend or rail swatch of your own that draws the same symbol.
 
 ## Clustering and the banded pin
 

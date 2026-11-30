@@ -178,3 +178,17 @@ export { default as LinkBlock } from './components/actions/LinkBlock/LinkBlock.v
 export { default as CardButton } from './components/actions/CardButton/CardButton.vue'
 export { default as ReorderList } from './components/dashboard/ReorderList/ReorderList.vue'
 export type { ReorderItem } from './components/dashboard/ReorderList/ReorderList.vue'
+
+export { default as SeriesChart } from './components/data-display/SeriesChart/SeriesChart.vue'
+export { provideChartCursor, useChartCursor } from './components/data-display/SeriesChart/composables/useChartCursor'
+export type { ChartCursor } from './components/data-display/SeriesChart/composables/useChartCursor'
+export { defaultSeriesChartLabels } from './components/data-display/SeriesChart/model/text'
+export type { SeriesChartLabels } from './components/data-display/SeriesChart/model/text'
+export type {
+  ChartRange,
+  ChartSeries,
+  NumberPoint,
+  NumberSeries,
+  StringPoint,
+  StringSeries,
+} from './components/data-display/SeriesChart/model/types'

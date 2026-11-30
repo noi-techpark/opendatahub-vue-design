@@ -203,6 +203,35 @@ export const FiveLayers: Story = {
   render: withDetails,
 }
 
+/** One route, its stops along it and a few stations, as three layers of one transit feed. */
+function transitSpecs(): MapLayerSpec[] {
+  const route: [number, number][] = [[11.31, 46.46], [11.335, 46.482], [11.355, 46.498], [11.385, 46.512], [11.42, 46.525], [11.46, 46.53]]
+  const along = (count: number, offset: number): MapFeatureInput[] =>
+    Array.from({ length: count }, (_, i) => {
+      const at = (i / (count - 1)) * (route.length - 1)
+      const [a, b] = [route[Math.floor(at)]!, route[Math.min(route.length - 1, Math.floor(at) + 1)]!]
+      const t = at - Math.floor(at)
+      return { id: `stop-${offset}-${i}`, title: `Stop ${i + 1}`, geometry: { type: 'Point', coordinates: [a[0] + (b[0] - a[0]) * t + (i % 3) * 0.002 * offset, a[1] + (b[1] - a[1]) * t + (i % 2) * 0.0015 * offset] } }
+    })
+  return [
+    { id: 'routes', title: 'Routes', kind: 'transit-route', color: 'map-kind-2', source: { type: 'features', features: [{ id: 'line-1', title: 'Line 1', geometry: { type: 'LineString', coordinates: route } }] } },
+    { id: 'stops', title: 'Stops', kind: 'transit-stop', color: 'map-kind-4', marker: { symbol: 'stop' }, source: { type: 'features', features: [...along(36, 1), ...along(24, -1)] } },
+    { id: 'stations', title: 'Stations', kind: 'transit-station', color: 'map-kind-5', marker: { symbol: 'station' }, source: { type: 'features', features: along(5, 0).map((feature, i) => ({ ...feature, id: `station-${i}`, title: `Station ${i + 1}` })) } },
+  ]
+}
+
+/** A transit feed split into three layers: its routes (lines), its stops and its stations. `marker.symbol` puts a symbol in a layer's pins in place of the letter, and above the count in a cluster; where stops and stations share a cluster the banded pin shows each symbol with its count. The stops take a colour of their own, so a stop cluster is never read as a pin of the route. */
+export const TransitSymbols: Story = {
+  args: { points: [], layers: transitSpecs(), fit: true, clusterAbove: 5 },
+  render: withDetails,
+}
+
+/** The dot marker draws the symbol small inside the dot, where a letter would be; a cluster is a bubble with its count. */
+export const TransitSymbolsDot: Story = {
+  args: { points: [], layers: transitSpecs(), fit: true, clusterAbove: 5, marker: { shape: 'dot' } },
+  render: withDetails,
+}
+
 /** Six layers with `maxBands` 3: the three largest layers get a band and the rest share one grey "+N" band on top, so the pin is as tall as four bands need. */
 export const MaxBands: Story = {
   args: { points: [], layers: labSpecs(6), fit: true, clustering: { maxBands: 3 } },

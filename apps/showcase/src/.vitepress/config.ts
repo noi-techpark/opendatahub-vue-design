@@ -91,7 +91,6 @@ export default defineConfig({
     resolve: {
       alias: [
         { find: /^@odh\/design-system$/, replacement: ui('index.ts') },
-        { find: 'opendatahub-vue-design/charts', replacement: ui('charts.ts') },
         { find: 'opendatahub-vue-design/map.css', replacement: ui('styles/map.css') },
         { find: 'opendatahub-vue-design/map', replacement: ui('map.ts') },
         { find: 'opendatahub-vue-design/tokens.css', replacement: ui('styles/tokens.css') },
@@ -99,7 +98,7 @@ export default defineConfig({
       ],
       dedupe: ['vue'],
     },
-    optimizeDeps: { include: ['reka-ui', '@lucide/vue', '@internationalized/date', 'chart.js', 'chartjs-plugin-zoom'] },
+    optimizeDeps: { include: ['reka-ui', '@lucide/vue', '@internationalized/date'] },
     css: { postcss: root },
     server: { fs: { allow: [fileURLToPath(new URL('../../../..', import.meta.url))] } },
     define: { __PLATFORM_URL__: JSON.stringify(platformUrl) },

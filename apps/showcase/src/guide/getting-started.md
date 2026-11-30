@@ -33,7 +33,7 @@ Their dependencies are optional peers: install them only when you import the ent
 
 | Import | Install |
 |---|---|
-| `opendatahub-vue-design/charts` (`TimeSeriesChart`) | `chart.js`, plus `chartjs-plugin-zoom` for zoomable charts |
+| `opendatahub-vue-design/map` (`MapView`, `MapLayerRail`, …) | `maplibre-gl`, plus `terra-draw` and `terra-draw-maplibre-gl-adapter` for drawing an area |
 
 ## Tailwind
 

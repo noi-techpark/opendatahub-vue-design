@@ -52,9 +52,20 @@ than as a rainbow.
 - Colour never carries identity alone: legends are labelled buttons, the tooltip names every series
   and each chart has a table alternative.
 - Beyond eight series, split the data into several charts rather than adding hues.
-- Canvas drawing cannot read Tailwind classes, so `TimeSeriesChart` reads the variables from the DOM
-  when it mounts. Use `bg-chart-3` or `rgb(var(--color-chart-3))` anywhere else, for example a legend
-  swatch in your own markup.
+- `SeriesChart` draws with the `chart-*` classes. Use `bg-chart-3` or `rgb(var(--color-chart-3))`
+  anywhere else, for example a legend swatch in your own markup.
+
+## Chart state bands
+
+A text series (a state such as `LOW`, `MEDIUM`, `HIGH`) is drawn as a lane of coloured spans, not as a line. `--color-band-1` to
+`--color-band-8` are the pale tints of those spans and `--color-band-ink-1` to `--color-band-ink-8` the ink drawn on
+each: the state's name and the edge where a span starts.
+
+- Tints are told apart by name, not by rank: the same set of states gets the same tints whatever order they appear in.
+- Every ink is at least 7:1 on its own tint, and every pair of tints is at least 10 apart (CIE76 ΔE) under normal vision
+  and under simulated protanopia, deuteranopia and tritanopia, which `palette.test.ts` checks on the tokens.
+- The tints are pale so that they never read as a line colour. A span names its state in text when it is wide enough,
+  and always in its title, so colour is never the only cue.
 
 ## Map kinds
 

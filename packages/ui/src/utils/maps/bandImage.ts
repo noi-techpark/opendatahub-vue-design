@@ -6,9 +6,10 @@
 // the cluster's `icon-image` expression names the image from the counts the source carries, and the
 // scene draws it when MapLibre asks for it.
 import { abbreviate, bandGeometry, bandRows, bandsFor, bandText, discCenterX, discCenterY, discRadius, splitY, headTop, defaultBandHeight, defaultMaxBands } from './bands'
-import type { BandEntry } from './bands'
+import type { BandEntry, BandRow } from './bands'
 import { countPatch, drawPin, outline, pinHeight, pinWidth, shadowed } from './pinImage'
 import type { PinTheme } from './pinImage'
+import { drawSymbol, symbolOf } from './symbols'
 import { MAX_JSON } from './tiles'
 
 const SEAM = 0.4
@@ -110,6 +111,24 @@ export function drawRing(extra: number, theme: PinTheme, ratio: number): ImageDa
   return ctx.getImageData(0, 0, canvas.width, canvas.height)
 }
 
+/** A band's text centred on `x`: the layer's letter and count, or, for a layer with a symbol, the symbol and the count beside it. */
+function drawBandText(ctx: CanvasRenderingContext2D, row: BandRow, x: number, middle: number, font: number) {
+  ctx.textBaseline = 'middle'
+  const symbol = row.more ? undefined : symbolOf(row.entry!.letter)
+  if (!symbol) {
+    ctx.textAlign = 'center'
+    ctx.fillText(bandText(row), x, middle + 0.5)
+    return
+  }
+  const count = abbreviate(row.entry!.count)
+  const size = font + 2
+  const gap = 2
+  const left = x - (size + gap + ctx.measureText(count).width) / 2
+  drawSymbol(ctx, symbol, left + size / 2, middle, size)
+  ctx.textAlign = 'left'
+  ctx.fillText(count, left + size + gap, middle + 0.5)
+}
+
 /** Height beyond today's pin that a banded pin of these entries has. */
 export function extraOf(entries: readonly BandEntry[], maxBands = defaultMaxBands, bandHeight = defaultBandHeight) {
   const layers = entries.filter((entry) => entry.count > 0).length
@@ -144,9 +163,7 @@ export function drawBands(entries: readonly BandEntry[], theme: PinTheme, ratio:
         }
         ctx.fillStyle = theme.letter
         ctx.font = `700 ${font}px ${theme.font}`
-        ctx.textAlign = 'center'
-        ctx.textBaseline = 'middle'
-        ctx.fillText(bandText(row), pinWidth / 2, y + band / 2 + 0.5)
+        drawBandText(ctx, row, pinWidth / 2, y + band / 2, font)
       })
       ctx.restore()
       ctx.save()

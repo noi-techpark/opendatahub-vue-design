@@ -44,7 +44,6 @@ export default defineConfig({
     lib: {
       entry: {
         index: fileURLToPath(new URL('./src/index.ts', import.meta.url)),
-        charts: fileURLToPath(new URL('./src/charts.ts', import.meta.url)),
         map: fileURLToPath(new URL('./src/map.ts', import.meta.url)),
         shape: fileURLToPath(new URL('./src/shape.ts', import.meta.url)),
         'url-state': fileURLToPath(new URL('./src/url-state.ts', import.meta.url)),
@@ -54,7 +53,7 @@ export default defineConfig({
     },
     cssCodeSplit: false,
     rollupOptions: {
-      external: ['vue', 'reka-ui', '@lucide/vue', '@internationalized/date', /^highlight\.js(\/|$)/, 'chart.js', /^chart\.js\//, 'chartjs-plugin-zoom', /^maplibre-gl(\/|$)/, /^terra-draw/],
+      external: ['vue', 'reka-ui', '@lucide/vue', '@internationalized/date', /^highlight\.js(\/|$)/, /^maplibre-gl(\/|$)/, /^terra-draw/],
       // One file per component keeps class strings findable by the consumer's Tailwind
       // content glob and lets bundlers drop unused components.
       output: { preserveModules: true, preserveModulesRoot: 'src', entryFileNames: '[name].js' },

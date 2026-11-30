@@ -4,6 +4,7 @@
 
 import { afterEach, describe, expect, it, vi } from 'vitest'
 import { contrastRatio, parseColor } from './colors'
+import { symbolGlyph } from './symbols'
 import { calloutDotImageId, calloutImageId, calloutStretch, calloutTint, dotImageId, drawCallout, drawCalloutDot, drawDot, drawPin, parseCalloutImageId, parseDotImageId, parsePinImageId, pinImageId, pinTheme, pinHeight, pinWidth } from './pinImage'
 
 const theme = { surface: 'S', ink: 'I', letter: 'L', neutral: 'N', dimmed: 'D', focus: 'F', font: 'Sans' }
@@ -13,13 +14,18 @@ function stubCanvas() {
   const strokes: unknown[] = []
   const texts: string[] = []
   const textColors: unknown[] = []
+  const symbols: Array<{ path: string; color: unknown }> = []
   const context = {
     fillStyle: '',
     strokeStyle: '',
     scale: vi.fn(),
-    fill() {
-      fills.push(this.fillStyle)
+    fill(path?: { d?: string }, rule?: string) {
+      if (rule === 'evenodd') symbols.push({ path: path?.d ?? '', color: this.fillStyle })
+      else fills.push(this.fillStyle)
     },
+    save: vi.fn(),
+    restore: vi.fn(),
+    translate: vi.fn(),
     stroke() {
       strokes.push(this.strokeStyle)
     },
@@ -36,9 +42,14 @@ function stubCanvas() {
     drawImage: vi.fn(),
     getImageData: (_x: number, _y: number, w: number, h: number) => ({ width: w, height: h }),
   }
-  vi.stubGlobal('Path2D', class {})
+  vi.stubGlobal(
+    'Path2D',
+    class {
+      constructor(public d?: string) {}
+    },
+  )
   vi.spyOn(HTMLCanvasElement.prototype, 'getContext').mockReturnValue(context as never)
-  return { fills, strokes, texts, textColors }
+  return { fills, strokes, texts, textColors, symbols }
 }
 
 describe('pin image', () => {
@@ -59,6 +70,31 @@ describe('pin image', () => {
     expect(calls.fills).toEqual(['S', 'hsl(9, 100%, 75%)', 'S'])
     expect(calls.texts).toEqual(['P', '1'])
     expect(calls.textColors).toEqual(['L', 'I'])
+  })
+
+  it('draws the symbol of a layer in the disc in the letter colour, with the count below it, and no letter', () => {
+    const calls = stubCanvas()
+    drawPin({ state: 'normal', color: 'C', initial: symbolGlyph('stop'), count: '12' }, theme, 1)
+    expect(calls.symbols).toEqual([{ path: expect.stringContaining('M12 1.5'), color: 'L' }])
+    expect(calls.texts).toEqual(['12'])
+    expect(calls.textColors).toEqual(['I'])
+  })
+
+  it('names the image of a symbol pin with its glyph and reads it back', () => {
+    const spec = { state: 'normal' as const, color: 'C', initial: symbolGlyph('station'), count: '3' }
+    expect(parsePinImageId(pinImageId(spec))).toEqual(spec)
+    expect(parseDotImageId(dotImageId({ ...spec, count: '' }))).toEqual({ ...spec, count: '' })
+  })
+
+  it('draws the symbol small in the dot of a place and the count alone in a bubble', () => {
+    const place = stubCanvas()
+    drawDot({ state: 'normal', color: 'C', initial: symbolGlyph('stop'), count: '' }, theme, 1)
+    expect(place.symbols).toHaveLength(1)
+    expect(place.texts).toEqual([])
+    const bubble = stubCanvas()
+    drawDot({ state: 'normal', color: 'C', initial: symbolGlyph('stop'), count: '25' }, theme, 1)
+    expect(bubble.symbols).toEqual([])
+    expect(bubble.texts).toEqual(['25'])
   })
 
   it('draws the count of a compact cluster in the disc in the letter colour', () => {

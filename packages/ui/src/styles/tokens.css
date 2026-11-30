@@ -73,6 +73,25 @@
   --color-chart-7: 182 63 105;
   --color-chart-8: 111 78 0;
 
+  /* State bands of a chart's text series: pale tints apart from the line colours and from each other under
+     normal, deutan, protan and tritan vision, each with an ink that is at least 7:1 on it (palette.test.ts). */
+  --color-band-1: 194 232 252;
+  --color-band-ink-1: 0 67 89;
+  --color-band-2: 224 187 143;
+  --color-band-ink-2: 63 39 0;
+  --color-band-3: 222 230 200;
+  --color-band-ink-3: 55 65 33;
+  --color-band-4: 143 199 242;
+  --color-band-ink-4: 0 48 71;
+  --color-band-5: 164 201 185;
+  --color-band-ink-5: 3 51 36;
+  --color-band-6: 246 225 173;
+  --color-band-ink-6: 75 60 0;
+  --color-band-7: 205 187 214;
+  --color-band-ink-7: 55 37 65;
+  --color-band-8: 161 242 225;
+  --color-band-ink-8: 15 69 61;
+
   /* Syntax highlighting of code blocks; every slot is at least 4.5:1 on surface-sunken and surface-muted. */
   --color-syntax-comment: 96 100 110;
   --color-syntax-keyword: 111 88 176;

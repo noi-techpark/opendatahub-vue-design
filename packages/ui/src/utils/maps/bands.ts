@@ -7,6 +7,7 @@
 // grows only in height, by a straight section at the head's widest line, so the tip stays on the
 // coordinate and a taller pin grows upward.
 import { pinHeight, pinWidth } from './pinImage'
+import { glyphName } from './symbols'
 
 /** Where the head begins and ends, and where the count patch starts, in pin units. */
 export const headTop = 6
@@ -96,7 +97,7 @@ export function bandRows(entries: readonly BandEntry[], maxBands = defaultMaxBan
 export const bandText = (row: BandRow) => (row.more ? `+${row.more}` : `${row.entry!.letter} ${abbreviate(row.entry!.count)}`)
 
 /** The screen-reader name of a cluster: every layer's share, not only the bands. */
-export const bandsLabel = (entries: readonly BandEntry[], names: (entry: BandEntry) => string = (entry) => entry.letter) =>
+export const bandsLabel = (entries: readonly BandEntry[], names: (entry: BandEntry) => string = (entry) => glyphName(entry.letter)) =>
   entries
     .filter((entry) => entry.count > 0)
     .sort((a, b) => b.count - a.count)

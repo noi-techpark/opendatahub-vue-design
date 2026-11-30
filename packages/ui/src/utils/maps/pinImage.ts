@@ -6,6 +6,7 @@
 // MarkerIcon (69x76) drawn on a canvas. Colours are read from the design tokens when an image is
 // made, so nothing is hard-coded; the count is a text layer, because it differs per feature.
 import { contrastRatio, parseColor, tokenCss, tokenExists } from './colors'
+import { drawSymbol, symbolOf } from './symbols'
 
 export const outline =
   'M54.8432 53.2249C61.0773 47.6404 65 39.5283 65 30.5C65 13.6553 51.3447 0 34.5 0C17.6553 0 4 13.6553 4 30.5C4 39.5283 7.92275 47.6404 14.1568 53.2249C14.1776 53.246 14.1984 53.2669 14.2194 53.2879L24.591 63.6595C30.0636 69.1321 38.9364 69.1321 44.409 63.6595L54.7806 53.2879C54.8016 53.2669 54.8224 53.246 54.8432 53.2249Z'
@@ -99,7 +100,11 @@ function drawBody(ctx: CanvasRenderingContext2D, spec: PinSpec, theme: PinTheme)
   ctx.fill(new Path2D(disc))
   // A compact cluster puts its count where the letter would be, at the size that reads at 58 %.
   const label = spec.compact && spec.count && spec.count !== '1' ? spec.count : spec.initial
-  if (label) {
+  const symbol = label === spec.initial ? symbolOf(label) : undefined
+  if (symbol) {
+    ctx.fillStyle = theme.letter
+    drawSymbol(ctx, symbol, pinWidth / 2, pinHeight * 0.33, 28)
+  } else if (label) {
     ctx.fillStyle = theme.letter
     ctx.font = `700 ${spec.compact && label === spec.count ? (label.length <= 2 ? 22 : label.length === 3 ? 20 : 17) : 18}px ${theme.font}`
     ctx.textAlign = 'center'
@@ -202,6 +207,11 @@ export function drawDot(spec: PinSpec, theme: PinTheme, ratio: number): ImageDat
       const text = diameter > 16 ? spec.count : spec.initial
       if (!text) return
       ctx.fillStyle = theme.letter
+      const symbol = diameter > 16 ? undefined : symbolOf(text)
+      if (symbol) {
+        drawSymbol(ctx, symbol, centre, centre, 11)
+        return
+      }
       ctx.font = `700 ${diameter > 16 ? 12 : 10}px ${theme.font}`
       ctx.textAlign = 'center'
       ctx.textBaseline = 'middle'

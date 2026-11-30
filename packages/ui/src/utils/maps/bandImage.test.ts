@@ -6,16 +6,20 @@ import { afterEach, describe, expect, it, vi } from 'vitest'
 import { MAX_COUNTS, bandsImageId, drawBands, drawRing, extraOf, parseBandsImageId } from './bandImage'
 import type { BandSet } from './bandImage'
 import type { BandEntry } from './bands'
+import { symbolGlyph } from './symbols'
 
 const theme = { surface: 'S', ink: 'I', letter: 'L', neutral: 'N', dimmed: 'D', focus: 'F', font: 'Sans' }
 
 function stubCanvas() {
   const texts: Array<[string, number, number]> = []
   const rects: Array<{ fill: string; y: number; h: number }> = []
+  const symbols: Array<{ path: string; color: string }> = []
   const context = new Proxy(
     { fillStyle: '', strokeStyle: '', font: '' } as Record<string, unknown>,
     {
       get(target, name: string) {
+        if (name === 'measureText') return (text: string) => ({ width: text.length * 6 })
+        if (name === 'fill') return (path?: { d?: string }, rule?: string) => rule === 'evenodd' && symbols.push({ path: path?.d ?? '', color: String(target.fillStyle) })
         if (name === 'fillText') return (text: string, x: number, y: number) => texts.push([text, x, y])
         if (name === 'fillRect') return (_x: number, y: number, _w: number, h: number) => rects.push({ fill: String(target.fillStyle), y, h })
         if (name === 'getImageData') return (_x: number, _y: number, w: number, h: number) => ({ width: w, height: h })
@@ -28,9 +32,17 @@ function stubCanvas() {
       },
     },
   )
-  vi.stubGlobal('Path2D', class { addPath() {} arc() {} closePath() {} })
+  vi.stubGlobal(
+    'Path2D',
+    class {
+      constructor(public d?: string) {}
+      addPath() {}
+      arc() {}
+      closePath() {}
+    },
+  )
   vi.spyOn(HTMLCanvasElement.prototype, 'getContext').mockReturnValue(context as never)
-  return { texts, rects }
+  return { texts, rects, symbols }
 }
 
 const entry = (letter: string, count: number): BandEntry => ({ letter, color: `c${letter}`, count })
@@ -82,6 +94,14 @@ describe('drawBands (TS-21)', () => {
     const calls = stubCanvas()
     drawBands(['A', 'P', 'B', 'T', 'H', 'S'].map((letter, i) => entry(letter, 100 - i * 10)), theme, 2)
     expect(calls.texts.map(([text]) => text)).toEqual(['+2', 'T 70', 'B 80', 'P 90', 'A 100', '450'])
+  })
+
+  it('draws the symbol of a layer beside its count in its band, and the letters of the others as text', () => {
+    const calls = stubCanvas()
+    drawBands([entry(symbolGlyph('stop'), 40), entry('P', 12), entry(symbolGlyph('station'), 3)], theme, 2)
+    expect(calls.symbols).toHaveLength(2)
+    expect(calls.symbols.every((s) => s.color === 'L')).toBe(true)
+    expect(calls.texts.map(([text]) => text)).toEqual(['3', 'P 12', '40', '55'])
   })
 
   it('draws the neutral pin with the cluster\'s own total when no known layer is among the counts', () => {

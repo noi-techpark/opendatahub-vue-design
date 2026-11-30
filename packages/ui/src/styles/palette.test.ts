@@ -18,6 +18,15 @@ const chart = Array.from({ length: 8 }, (_, i) => {
   return found.slice(1).map(Number) as Rgb
 })
 
+const band = Array.from({ length: 8 }, (_, i) => {
+  const read = (name: string) => {
+    const found = new RegExp(`--color-${name}: (\\d+) (\\d+) (\\d+);`).exec(tokens)
+    if (!found) throw new Error(`--color-${name} is missing`)
+    return found.slice(1).map(Number) as Rgb
+  }
+  return { fill: read(`band-${i + 1}`), ink: read(`band-ink-${i + 1}`) }
+})
+
 const visions: Record<string, Matrix | undefined> = {
   normal: undefined,
   protanopia: [
@@ -53,6 +62,11 @@ function lab(rgb: Rgb, matrix: Matrix | undefined): Rgb {
 }
 
 const deltaE = (a: Rgb, b: Rgb) => Math.hypot(a[0] - b[0], a[1] - b[1], a[2] - b[2])
+const luminance = (rgb: Rgb) => 0.2126 * linear(rgb[0]) + 0.7152 * linear(rgb[1]) + 0.0722 * linear(rgb[2])
+const contrast = (a: Rgb, b: Rgb) => {
+  const [hi, lo] = [luminance(a), luminance(b)].sort((x, y) => y - x)
+  return (hi! + 0.05) / (lo! + 0.05)
+}
 const contrastOnWhite = (rgb: Rgb) => 1.05 / (0.2126 * linear(rgb[0]) + 0.7152 * linear(rgb[1]) + 0.0722 * linear(rgb[2]) + 0.05)
 
 describe('chart palette', () => {
@@ -75,5 +89,23 @@ describe('chart palette', () => {
   it('measures as the published simulation does', () => {
     // The pair the databrowser found indistinguishable before the palette changed: violet and blue under deuteranopia.
     expect(deltaE(lab([47, 109, 176], visions.deuteranopia), lab([111, 88, 176], visions.deuteranopia))).toBeCloseTo(0.29, 1)
+  })
+})
+
+describe('band palette', () => {
+  it.each(Object.keys(visions))('keeps every pair of state tints at least 10 ΔE apart under %s', (vision) => {
+    const labs = band.map(({ fill }) => lab(fill, visions[vision]))
+    const close: string[] = []
+    for (let i = 0; i < labs.length; i++) {
+      for (let j = i + 1; j < labs.length; j++) {
+        const d = deltaE(labs[i]!, labs[j]!)
+        if (d < 10) close.push(`band-${i + 1}/band-${j + 1}: ${d.toFixed(1)}`)
+      }
+    }
+    expect(close).toEqual([])
+  })
+
+  it('keeps every ink at least 7:1 on its own tint', () => {
+    expect(band.map(({ fill, ink }, i) => [i + 1, contrast(ink, fill)] as const).filter(([, ratio]) => ratio < 7)).toEqual([])
   })
 })

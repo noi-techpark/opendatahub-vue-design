@@ -53,6 +53,22 @@ const usage: Record<string, string> = {
   'chart-6': 'Series 6: teal.',
   'chart-7': 'Series 7: rose.',
   'chart-8': 'Series 8: ochre.',
+  'band-1': 'State span tint 1 of a chart lane.',
+  'band-ink-1': 'Text and edge on band tint 1.',
+  'band-2': 'State span tint 2 of a chart lane.',
+  'band-ink-2': 'Text and edge on band tint 2.',
+  'band-3': 'State span tint 3 of a chart lane.',
+  'band-ink-3': 'Text and edge on band tint 3.',
+  'band-4': 'State span tint 4 of a chart lane.',
+  'band-ink-4': 'Text and edge on band tint 4.',
+  'band-5': 'State span tint 5 of a chart lane.',
+  'band-ink-5': 'Text and edge on band tint 5.',
+  'band-6': 'State span tint 6 of a chart lane.',
+  'band-ink-6': 'Text and edge on band tint 6.',
+  'band-7': 'State span tint 7 of a chart lane.',
+  'band-ink-7': 'Text and edge on band tint 7.',
+  'band-8': 'State span tint 8 of a chart lane.',
+  'band-ink-8': 'Text and edge on band tint 8.',
 }
 
 const groups: [string, string[]][] = [
@@ -60,6 +76,7 @@ const groups: [string, string[]][] = [
   ['Surface and line', ['surface', 'surface-sunken', 'surface-muted', 'line', 'line-strong']],
   ['Brand', ['primary', 'primary-on', 'accent', 'accent-strong', 'accent-on', 'focus']],
   ['Chart series', ['chart-1', 'chart-2', 'chart-3', 'chart-4', 'chart-5', 'chart-6', 'chart-7', 'chart-8']],
+  ['Chart state bands', ['band-1', 'band-2', 'band-3', 'band-4', 'band-5', 'band-6', 'band-7', 'band-8', 'band-ink-1', 'band-ink-2', 'band-ink-3', 'band-ink-4', 'band-ink-5', 'band-ink-6', 'band-ink-7', 'band-ink-8']],
   ['Map pins', ['map-pin', 'map-pin-dimmed', 'map-kind-1', 'map-kind-2', 'map-kind-3', 'map-kind-4', 'map-kind-5', 'map-kind-6', 'map-kind-7', 'map-kind-8']],
   ['Status', ['success', 'success-soft', 'warning', 'warning-soft', 'warning-dot', 'danger', 'danger-soft']],
 ]

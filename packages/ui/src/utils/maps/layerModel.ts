@@ -11,6 +11,7 @@ import type { MapFeatureInput, MapLayerSpec, MapLiveSource, MapTilesSource } fro
 import { layerSceneFeatures, sceneFeatures } from './features'
 import type { SceneFeature } from './features'
 import type { TileSpec } from './scene'
+import { symbolGlyph } from './symbols'
 
 /** A layer that is on, as the pins and the legend need it. */
 export interface LayerInfo {
@@ -25,6 +26,8 @@ export interface LayerInfo {
 export interface LiveSet {
   layerId: string
   kind: string
+  /** The layer's own glyph, a symbol, over the letter its kind gives. */
+  initial?: string
   features: SceneFeature[]
   /** Set only when the source asks for callouts, with the zoom from which pills are drawn. */
   callout?: { minZoom: number }
@@ -44,19 +47,22 @@ export interface Compiled {
 // A page that replaces one layer's array (a live update) does not make the others convert again.
 const converted = new WeakMap<readonly MapFeatureInput[], Map<string, SceneFeature[]>>()
 
-function featuresOf(layerId: string, kind: string, inputs: readonly MapFeatureInput[]): SceneFeature[] {
+function featuresOf(layerId: string, kind: string, inputs: readonly MapFeatureInput[], initial: string | undefined): SceneFeature[] {
   const raw = toRaw(inputs)
   const byKey = converted.get(raw) ?? new Map<string, SceneFeature[]>()
   converted.set(raw, byKey)
-  const key = `${layerId}\u0000${kind}`
+  const key = `${layerId}\u0000${kind}\u0000${initial ?? ''}`
   const found = byKey.get(key)
   if (found) return found
-  const made = layerSceneFeatures(layerId, kind, inputs)
+  const made = layerSceneFeatures(layerId, kind, inputs, initial)
   byKey.set(key, made)
   return made
 }
 
 const firstLetter = (title: string) => (title.trim()[0] ?? '').toUpperCase()
+
+/** The glyph a layer's marker puts in place of the letter, when it names a symbol. */
+const glyphOf = (spec: MapLayerSpec): string | undefined => (spec.marker?.symbol ? symbolGlyph(spec.marker.symbol) : undefined)
 
 /** The kind's colour, letter and name as the layers state them, over what the page's `kinds` says. */
 function kindsOf(specs: readonly MapLayerSpec[], kinds: MapKinds | undefined): MapKinds {
@@ -83,6 +89,7 @@ function tileSpecOf(spec: MapLayerSpec, source: MapTilesSource, keys: MapLayerSp
     maxzoom: source.maxzoom,
     bounds: source.bounds,
     kind,
+    ...(glyphOf(spec) ? { initial: glyphOf(spec) } : {}),
     idProperty: source.idProperty ?? 'id',
     ...(source.recordIdProperty ? { recordIdProperty: source.recordIdProperty } : {}),
     labelProperty: source.titleProperty,
@@ -91,7 +98,7 @@ function tileSpecOf(spec: MapLayerSpec, source: MapTilesSource, keys: MapLayerSp
     sendClustering: !!source.serverClustering,
     tileProps: source.tileProperties,
     filter: source.filter,
-    keys: keys.map((key) => ({ id: key.id, kind: key.kind ?? key.id, hidden: hidden.has(key.id) })),
+    keys: keys.map((key) => ({ id: key.id, kind: key.kind ?? key.id, hidden: hidden.has(key.id), initial: glyphOf(key) })),
   }
 }
 
@@ -102,7 +109,7 @@ export function compileLayers(specs: readonly MapLayerSpec[], visible: readonly 
   const compiled: Compiled = { features: [], parts: [], live: [], tiles: [], kinds: kindsOf(tree, kinds), layers: [], specs: new Map(tree.map((spec) => [spec.id, spec])) }
   const info = (spec: MapLayerSpec, source: LayerInfo['source']): LayerInfo => {
     const kind = spec.kind ?? spec.id
-    return { id: spec.id, kind, title: spec.title, initial: compiled.kinds[kind]?.initial ?? firstLetter(spec.title), source }
+    return { id: spec.id, kind, title: spec.title, initial: glyphOf(spec) ?? compiled.kinds[kind]?.initial ?? firstLetter(spec.title), source }
   }
   for (const spec of tree) {
     const source = spec.source
@@ -117,9 +124,9 @@ export function compileLayers(specs: readonly MapLayerSpec[], visible: readonly 
       continue
     }
     const kind = spec.kind ?? spec.id
-    const features = featuresOf(spec.id, kind, overrides?.get(spec.id) ?? (source as { features: readonly MapFeatureInput[] }).features)
+    const features = featuresOf(spec.id, kind, overrides?.get(spec.id) ?? (source as { features: readonly MapFeatureInput[] }).features, glyphOf(spec))
     compiled.layers.push(info(spec, source.type))
-    if (source.type === 'live') compiled.live.push({ layerId: spec.id, kind, features, ...(source.marker === 'callout' ? { callout: { minZoom: source.calloutMinZoom ?? defaultCalloutMinZoom } } : {}) })
+    if (source.type === 'live') compiled.live.push({ layerId: spec.id, kind, features, initial: glyphOf(spec), ...(source.marker === 'callout' ? { callout: { minZoom: source.calloutMinZoom ?? defaultCalloutMinZoom } } : {}) })
     else {
       compiled.features.push(...features)
       ;(compiled.parts as Array<readonly SceneFeature[]>).push(features)
