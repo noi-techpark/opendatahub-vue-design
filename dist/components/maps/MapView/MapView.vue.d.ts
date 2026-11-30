@@ -117,8 +117,10 @@ export interface MapViewLabels {
     groupHere: string;
     /** Announced politely after a click on a cluster zoomed to its places; `{count}` is replaced. */
     zoomed: string;
-    /** Shown while a layer's tiles start at a zoom level the map has not reached; `{layer}` is replaced. */
-    zoomTo: string;
+    /** Shown once while tile layers start at a zoom level the map has not reached; `{layers}` is replaced by their titles as one phrase ("Routes and Stops"). */
+    zoomToLayers: string;
+    /** The last item of that phrase when more than three layers wait: the first two are named and this counts the rest ("Routes, Stops and 2 more"); `{count}` is replaced. */
+    moreLayers: string;
     /** Heading of the places per layer in a cluster's panel. */
     perLayer: string;
     /** Button that opens the places of the cluster that was just zoomed into; `{count}` is replaced. */
@@ -184,6 +186,8 @@ type __VLS_Props = {
     listLimit?: number;
     /** Strings of the component; any key left out keeps its English default. Pass translations. */
     labels?: Partial<MapViewLabels>;
+    /** Language tag (`it`, `de-CH`) of the numbers and of the list of layer titles the map writes; the browser's when left out. */
+    locale?: string;
     /** Strings of MapLibre's own zoom and attribution controls, keyed like MapLibre's `locale` option (`NavigationControl.ZoomIn`). */
     controlLabels?: Record<string, string>;
 };
@@ -287,6 +291,7 @@ declare const __VLS_base: import('vue').DefineComponent<__VLS_PublicProps, {
     shape: string;
     labels: Partial<MapViewLabels>;
     tiles: MapTileSource | MapTileSource[];
+    locale: string;
     features: MapFeature[];
     zoom: number;
     layers: MapLayerSpec[];
