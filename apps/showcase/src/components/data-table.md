@@ -29,3 +29,5 @@ The layout is chosen in script on `(min-width: 768px)` (`md`), so only one is in
   - `field`: a labelled row (label above value). Keep to two.
   - `hidden`: left out of the card, still shown in the table.
 - **Default**: without `mobile` (and without the older `primary`), the first column is the title and every other column a `field`. That keeps every value reachable but makes tall cards, so set `mobile` explicitly on every real table: one title, one meta line, at most two fields, the rest hidden.
+
+Long unbreakable values (a bitstring, a URL, an id) wrap anywhere inside their cell, so no cell can push a row out of its column; the full text stays visible and selectable. The table frame scrolls sideways only.

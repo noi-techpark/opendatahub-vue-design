@@ -50,4 +50,37 @@ describe('Tabs', () => {
     expect(classes).toContain('py-2')
     expect(classes.some((c) => /^p[tb]-/.test(c))).toBe(false)
   })
+
+  // `overflow-x-auto` alone makes the vertical axis scrollable too: any pixel a child sticks out
+  // under the strip (the old `-mb-px` underline) became a vertical scrollbar thumb.
+  describe('scrolling strip', () => {
+    const mounted = () =>
+      mount(Tabs, { props: { tabs, label: 'Bookmarks', modelValue: 'datasets' }, slots: { datasets: '<p>A</p>' } })
+
+    it('never scrolls vertically and draws no native scrollbar', () => {
+      const classes = mounted().get('[role="tablist"]').classes()
+      expect(classes).toContain('overflow-x-auto')
+      expect(classes).toContain('overflow-y-hidden')
+      expect(classes).toContain('[scrollbar-width:none]')
+      expect(classes).toContain('[&::-webkit-scrollbar]:hidden')
+    })
+
+    it('keeps every tab inside the strip: no negative margin, no outer border', () => {
+      const wrapper = mounted()
+      expect(wrapper.get('[role="tablist"]').classes()).not.toContain('border-b')
+      for (const tab of wrapper.findAll('[role="tab"]')) {
+        expect(tab.classes().some((c) => c.startsWith('-m'))).toBe(false)
+      }
+    })
+
+    it('draws its focus ring inside the tab, where the strip cannot clip it', () => {
+      const classes = mounted().get('[role="tab"]').classes()
+      expect(classes).toContain('focus-visible:-outline-offset-2')
+      expect(classes).not.toContain('focus-visible:outline-offset-2')
+    })
+
+    it('says that it fits while nothing overflows', () => {
+      expect(mounted().get('[role="tablist"]').attributes('data-overflow')).toBe('none')
+    })
+  })
 })

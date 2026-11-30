@@ -21,3 +21,5 @@ A page without a field inspector sets `inspectable` to false, which removes the 
 ## Responsive
 
 The table has a minimum width of 760px and scrolls sideways inside its frame in a narrower container; columns keep their proportions otherwise.
+
+Long unbreakable values (a bitstring, a URL, an id) wrap anywhere inside their cell, so no cell can push a row out of its column; the full text stays visible and selectable. The table frame scrolls sideways only.

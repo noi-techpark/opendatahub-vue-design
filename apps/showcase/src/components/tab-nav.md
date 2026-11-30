@@ -16,4 +16,4 @@ SPDX-License-Identifier: CC0-1.0
 
 ## Responsive
 
-No breakpoint classes: the tabs never wrap, so when they are wider than the container the strip scrolls sideways, and the current tab is scrolled into view on mount.
+No breakpoint classes: the tabs never wrap, so when they are wider than the container the strip scrolls sideways only: it never scrolls vertically and draws no native scrollbar, so it is as tall with overflow as without. A fade on the edge that still hides tabs says that it scrolls (`data-overflow`). The current tab is scrolled into view on mount.

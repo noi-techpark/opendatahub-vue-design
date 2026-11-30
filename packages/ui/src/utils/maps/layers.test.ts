@@ -3,7 +3,7 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
 
 import { describe, expect, it } from 'vitest'
-import { activeFilter, anchors, iconImage, layerIds, liveAnchorOf, liveLayerSpecs, pinLayer, shapeLayers } from './layers'
+import { activeFilter, anchors, iconImage, layerIds, lineFilter, liveAnchorOf, liveLayerSpecs, pinFilter, pinLayer, polygonFilter, shapeLayers } from './layers'
 import type { LayerContext, LiveContext } from './layers'
 
 const palette = { ink: 'ink', neutral: 'neutral', dimmed: 'dimmed', focus: 'focus' }
@@ -55,6 +55,34 @@ describe('layers', () => {
     expect(activeFilter(tile, 'a')).toEqual(['all', expect.anything(), ['has', 'key'], ['==', ['to-string', ['get', 'key']], 'a']])
     expect(activeFilter(tile, ['a/0', 'a/1'])).toEqual(['all', expect.anything(), ['has', 'key'], ['in', ['to-string', ['get', 'key']], ['literal', ['a/0', 'a/1']]]])
     expect(activeFilter(tile, [])).toEqual(['==', ['geometry-type'], 'None'])
+  })
+
+  // MAP-200: a route shape of a GTFS tile carries no count, but a source that sent one on a line must
+  // still never get a cluster pin: pins read points only, shapes read neither `cluster` nor `count`.
+  describe('lines and areas never cluster', () => {
+    const points = ['in', ['geometry-type'], ['literal', ['Point', 'MultiPoint']]]
+
+    it.each([
+      ['a client source', client],
+      ['a tile source', tile],
+    ])('draws pins of %s for points only, clusters included', (_name, context) => {
+      expect(pinFilter(context)).toEqual(points)
+      expect((pinLayer(context) as { filter?: unknown }).filter).toEqual(points)
+      expect(activeFilter(context, 'a')).toEqual(expect.arrayContaining([points]))
+    })
+
+    it('reads the cluster flag and the count only on points', () => {
+      const image = iconImage(tile, 'normal') as unknown[]
+      const countCase = image[image.length - 1] as unknown[]
+      expect(countCase[0]).toBe('case')
+      expect(countCase[1]).toEqual(['all', points, expect.anything()])
+    })
+
+    it('draws lines and areas from their own layers, which know nothing of clusters', () => {
+      expect(lineFilter(tile)).toEqual(['in', ['geometry-type'], ['literal', ['LineString', 'MultiLineString']]])
+      expect(polygonFilter(tile)).toEqual(['in', ['geometry-type'], ['literal', ['Polygon', 'MultiPolygon']]])
+      for (const layer of shapeLayers(tile)) expect(JSON.stringify(layer)).not.toMatch(/cluster|count|point_count/)
+    })
   })
 
   describe('live callouts', () => {

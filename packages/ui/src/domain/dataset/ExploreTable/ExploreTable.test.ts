@@ -47,4 +47,9 @@ describe('ExploreTable', () => {
     const wrapper = mount(ExploreTable, { props: { columns, rows: [], rowKey: 'scode', caption: 'Records' }, slots: { empty: 'No record matches' } })
     expect(wrapper.text()).toContain('No record matches')
   })
+
+  it('lets an unbreakable value wrap anywhere inside its cell, so it cannot widen its column', () => {
+    const wrapper = mount(ExploreTable, { props: { columns, rows: [{ scode: '0'.repeat(400), capacity: 1 }], rowKey: 'capacity', caption: 'Records' } })
+    expect(wrapper.get('table').classes()).toContain('[overflow-wrap:anywhere]')
+  })
 })

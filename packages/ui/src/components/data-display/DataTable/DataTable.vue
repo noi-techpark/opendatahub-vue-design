@@ -6,7 +6,7 @@ SPDX-License-Identifier: AGPL-3.0-or-later
 
 <script setup lang="ts" generic="Row extends Record<string, unknown>">
 import { computed, onBeforeUnmount, onMounted, ref, watch } from 'vue'
-import { focusRing } from '../../../utils/classes'
+import { focusRing, wrapAnywhere } from '../../../utils/classes'
 import { useMediaQuery } from '../../../utils/useMediaQuery'
 
 /**
@@ -132,7 +132,7 @@ function hasContent(column: DataTableColumn, row: Row) {
 <template>
   <div
     ref="frame"
-    :class="['overflow-x-auto rounded-control border border-line bg-surface', focusRing]"
+    :class="['overflow-x-auto overflow-y-hidden rounded-control border border-line bg-surface', focusRing]"
     :role="scrolls ? 'region' : undefined"
     :aria-label="scrolls ? caption : undefined"
     :tabindex="scrolls ? 0 : undefined"
@@ -140,7 +140,7 @@ function hasContent(column: DataTableColumn, row: Row) {
     <table
       v-if="isWide"
       ref="table"
-      :class="['w-full table-fixed border-collapse text-left', minWidth, dense ? 'text-body-sm' : 'text-body']"
+      :class="['w-full table-fixed border-collapse text-left', wrapAnywhere, minWidth, dense ? 'text-body-sm' : 'text-body']"
     >
       <caption class="sr-only">
         {{ caption }}

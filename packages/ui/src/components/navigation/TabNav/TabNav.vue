@@ -6,7 +6,8 @@ SPDX-License-Identifier: AGPL-3.0-or-later
 
 <script setup lang="ts">
 import { onMounted, useTemplateRef } from 'vue'
-import { focusRing } from '../../../utils/classes'
+import { insetFocusRing, scrollStrip, scrollStripFade, tabRule } from '../../../utils/classes'
+import { useScrollOverflow } from '../../../utils/useScrollOverflow'
 
 export interface TabNavItem {
   /** Visible tab text; read together with `count` as the link's name. */
@@ -27,6 +28,7 @@ defineProps<{
 }>()
 
 const list = useTemplateRef<HTMLUListElement>('list')
+const { overflow } = useScrollOverflow(list)
 
 // On a narrow screen the current tab may sit outside the scrolled strip.
 onMounted(() => {
@@ -41,7 +43,8 @@ onMounted(() => {
   <nav :aria-label="label">
     <ul
       ref="list"
-      class="flex gap-x-8 overflow-x-auto border-b border-line"
+      :data-overflow="overflow"
+      :class="['flex gap-x-8', tabRule, scrollStrip, scrollStripFade]"
     >
       <li
         v-for="item in items"
@@ -52,11 +55,11 @@ onMounted(() => {
           :href="item.href"
           :aria-current="item.current ? 'page' : undefined"
           :class="[
-            '-mb-px inline-flex min-h-touch items-center gap-1.5 whitespace-nowrap border-b-2 py-2 text-ui font-semibold',
+            'inline-flex min-h-touch items-center gap-1.5 whitespace-nowrap border-b-2 py-2 text-ui font-semibold',
             item.current
               ? 'border-accent text-ink'
               : 'border-transparent text-ink-muted hover:text-ink',
-            focusRing,
+            insetFocusRing,
           ]"
         >
           {{ item.label }}

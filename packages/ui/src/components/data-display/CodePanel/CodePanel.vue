@@ -136,7 +136,7 @@ const colours = [
         role="region"
         :aria-label="block.label"
         tabindex="0"
-        :class="['overflow-x-auto py-4', focusRing]"
+        :class="['overflow-x-auto overflow-y-hidden py-4', focusRing]"
       >
         <ol :class="['m-0 min-w-max list-none p-0 font-mono text-body-sm leading-relaxed', colours]">
           <li

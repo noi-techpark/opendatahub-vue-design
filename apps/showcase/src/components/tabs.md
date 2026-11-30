@@ -16,4 +16,4 @@ SPDX-License-Identifier: CC0-1.0
 
 ## Responsive
 
-No breakpoint classes: the tabs never wrap, so when they are wider than the container the tab list scrolls sideways.
+No breakpoint classes: the tabs never wrap, so when they are wider than the container the tab list scrolls sideways only: it never scrolls vertically and draws no native scrollbar, so it is as tall with overflow as without. A fade on the edge that still hides tabs says that it scrolls (`data-overflow` on the list is `none`, `start`, `end` or `both`). The underline sits inside the strip and the focus ring inside the tab, so neither is clipped or adds a scrollable pixel.

@@ -7,7 +7,7 @@ SPDX-License-Identifier: AGPL-3.0-or-later
 <script setup lang="ts">
 import { ChevronDown, ChevronRight } from '@lucide/vue'
 import { computed, ref, watch } from 'vue'
-import { focusRing } from '../../../utils/classes'
+import { focusRing, wrapAnywhere } from '../../../utils/classes'
 import Button from '../../../components/actions/Button/Button.vue'
 import TypeBadge from '../TypeBadge/TypeBadge.vue'
 
@@ -124,12 +124,12 @@ function setInspected(id: string, on: boolean) {
 <template>
   <div class="overflow-hidden rounded-control border border-line bg-surface">
     <div
-      class="overflow-x-auto"
+      class="overflow-x-auto overflow-y-hidden"
       role="region"
       tabindex="0"
       :aria-label="caption"
     >
-      <table class="w-full min-w-[760px] table-fixed border-collapse text-left">
+      <table :class="['w-full min-w-[760px] table-fixed border-collapse text-left', wrapAnywhere]">
         <caption class="sr-only">
           {{ caption }}
         </caption>

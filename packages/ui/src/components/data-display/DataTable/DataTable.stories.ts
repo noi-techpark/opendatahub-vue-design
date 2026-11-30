@@ -104,3 +104,24 @@ export const MobileRealistic: Story = {
       </DataTable>`,
   }),
 }
+
+/** A 420 character bitstring in a cell wraps inside its column; below `md` it wraps inside its card. */
+export const UnbreakableText: Story = {
+  args: {
+    columns: [
+      { key: 'name', label: 'Name', class: 'w-[20%]' },
+      { key: 'created', label: 'Created', class: 'w-[20%]' },
+      { key: 'permission', label: 'Valid days' },
+    ],
+    rows: [
+      { id: 'a', name: 'Calendar 1', created: '12.10.2026', permission: '0000011'.repeat(60) },
+      { id: 'b', name: 'Calendar 2', created: '04.03.2026', permission: '1' },
+    ],
+  },
+  render: (args) => ({
+    components: { DataTable: DataTable as unknown as ConcreteComponent },
+    setup: () => ({ args }),
+    template: '<DataTable v-bind="args" />',
+  }),
+  globals: { viewport: { value: 'desktop', isRotated: false } },
+}

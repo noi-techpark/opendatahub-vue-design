@@ -6,7 +6,9 @@ SPDX-License-Identifier: AGPL-3.0-or-later
 
 <script setup lang="ts">
 import { TabsContent, TabsList, TabsRoot, TabsTrigger } from 'reka-ui'
-import { focusRing } from '../../../utils/classes'
+import { useTemplateRef } from 'vue'
+import { focusRing, insetFocusRing, scrollStrip, scrollStripFade, tabRule } from '../../../utils/classes'
+import { useScrollOverflow } from '../../../utils/useScrollOverflow'
 
 export interface TabItem {
   /** Identifier written to the model; it is also the name of the slot holding this tab's panel. */
@@ -31,6 +33,9 @@ defineSlots<{
   /** Panel content of the tab whose `value` equals the slot name; only the active panel is mounted. */
   [tabValue: string]: () => unknown
 }>()
+
+const list = useTemplateRef('list')
+const { overflow } = useScrollOverflow(list)
 </script>
 
 <template>
@@ -39,16 +44,18 @@ defineSlots<{
     class="min-w-0"
   >
     <TabsList
+      ref="list"
       :aria-label="label"
-      class="flex gap-x-8 overflow-x-auto border-b border-line"
+      :data-overflow="overflow"
+      :class="['flex gap-x-8', tabRule, scrollStrip, scrollStripFade]"
     >
       <TabsTrigger
         v-for="tab in tabs"
         :key="tab.value"
         :value="tab.value"
         :class="[
-          '-mb-px inline-flex min-h-touch shrink-0 items-center gap-1.5 border-b-2 border-transparent py-2 text-ui text-ink-muted hover:text-ink data-[state=active]:border-accent data-[state=active]:font-bold data-[state=active]:text-ink',
-          focusRing,
+          'inline-flex min-h-touch shrink-0 items-center gap-1.5 border-b-2 border-transparent py-2 text-ui text-ink-muted hover:text-ink data-[state=active]:border-accent data-[state=active]:font-bold data-[state=active]:text-ink',
+          insetFocusRing,
         ]"
       >
         {{ tab.label }}

@@ -36,5 +36,15 @@ export const WithCounts: Story = {
   },
 }
 
-/** Below 640px the strip scrolls and the current tab is brought into view. */
+/** Two tabs that fit: the strip is not a scrolling area, so it has no thumb and no fade. */
+export const Fitting: Story = {
+  args: {
+    items: [
+      { label: 'Overview', href: '#overview', current: true },
+      { label: 'Map', href: '#map' },
+    ],
+  },
+}
+
+/** Below 640px the strip scrolls and the current tab is brought into view; no native scrollbar is drawn, so the strip is as tall as when it fits, and a fade marks the edge that hides tabs. */
 export const Scrolling: Story = { parameters: { viewport: { defaultViewport: 'mobile' } } }

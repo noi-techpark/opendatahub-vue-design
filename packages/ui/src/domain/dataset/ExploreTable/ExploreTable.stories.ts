@@ -43,3 +43,20 @@ export const Empty: Story = { args: { rows: [] } }
 
 /** Below 1024px the table scrolls sideways and the first column stays in place. */
 export const Narrow: Story = { parameters: { viewport: { defaultViewport: 'mobile' } } }
+
+/** A 420 character NeTEx `valid days` bitstring in one cell: it wraps inside its column; the row stays in the table. */
+export const UnbreakableValue: Story = {
+  args: {
+    columns: [
+      { key: 'id', label: 'id', type: 'string', summary: '3 distinct', mono: true },
+      { key: 'validDays', label: 'valid days', type: 'string', summary: '3 distinct', mono: true },
+      { key: 'mode', label: 'mode', type: 'string', summary: '2 distinct' },
+    ],
+    rowKey: 'id',
+    rows: [
+      { id: 'dc-1', validDays: '0000011'.repeat(60), mode: 'bus' },
+      { id: 'dc-2', validDays: '1111100'.repeat(60), mode: 'rail' },
+      { id: 'dc-3', validDays: '1', mode: 'bus' },
+    ],
+  },
+}

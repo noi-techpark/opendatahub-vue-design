@@ -18,3 +18,5 @@ SPDX-License-Identifier: CC0-1.0
 ## Responsive
 
 The table has a minimum width of 860px. In a narrower container (a phone, or a column beside a sidebar) it scrolls sideways inside its bordered frame while the first column stays pinned on the left.
+
+Long unbreakable values (a bitstring, a URL, an id) wrap anywhere inside their cell, so no cell can push a row out of its column; the full text stays visible and selectable. The table frame scrolls sideways only.

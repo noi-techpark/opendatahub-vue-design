@@ -30,9 +30,25 @@ describe('TabNav', () => {
     expect(wrapper.findAll('a')[1]!.text()).toBe('Schema 14')
   })
 
-  it('scrolls sideways instead of wrapping', () => {
+  // `overflow-x-auto` alone makes the vertical axis scrollable too: a pixel a child sticks out under
+  // the strip became a vertical scrollbar thumb.
+  it('scrolls sideways only, with no native scrollbar to change its height', () => {
     const wrapper = mount(TabNav, { props: { items, label: 'Sections' } })
-    expect(wrapper.get('ul').classes()).toContain('overflow-x-auto')
+    const classes = wrapper.get('ul').classes()
+    expect(classes).toContain('overflow-x-auto')
+    expect(classes).toContain('overflow-y-hidden')
+    expect(classes).toContain('[scrollbar-width:none]')
+    expect(classes).toContain('[&::-webkit-scrollbar]:hidden')
+    expect(classes).not.toContain('border-b')
+    expect(wrapper.get('ul').attributes('data-overflow')).toBe('none')
+  })
+
+  it('keeps every tab inside the strip and its focus ring inside the tab', () => {
+    const wrapper = mount(TabNav, { props: { items, label: 'Sections' } })
+    for (const link of wrapper.findAll('a')) {
+      expect(link.classes().some((c) => c.startsWith('-m'))).toBe(false)
+      expect(link.classes()).toContain('focus-visible:-outline-offset-2')
+    }
   })
 
   it('pads the label equally above and below, so the underline does not push it off centre', () => {

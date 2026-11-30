@@ -111,4 +111,9 @@ describe('SchemaTable', () => {
     expect(heading.text()).toContain('Field')
     expect(heading.find('button').exists()).toBe(true)
   })
+
+  it('lets an unbreakable value wrap anywhere inside its cell', () => {
+    const wrapper = mount(SchemaTable, { props: { fields } })
+    expect(wrapper.get('table').classes()).toContain('[overflow-wrap:anywhere]')
+  })
 })

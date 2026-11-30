@@ -8,7 +8,7 @@ SPDX-License-Identifier: AGPL-3.0-or-later
 import { ChevronDown } from '@lucide/vue'
 import { AccordionContent, AccordionHeader, AccordionItem, AccordionRoot, AccordionTrigger } from 'reka-ui'
 import { computed } from 'vue'
-import { focusRing } from '../../../utils/classes'
+import { focusRing, wrapAnywhere } from '../../../utils/classes'
 import Histogram from '../../../components/data-display/Histogram/Histogram.vue'
 import RemovableChip from '../../../components/forms/RemovableChip/RemovableChip.vue'
 import Select from '../../../components/forms/Select/Select.vue'
@@ -161,9 +161,9 @@ const adding = computed({
           </div>
           <div
             v-if="field.values?.length"
-            class="mt-4 overflow-x-auto"
+            class="mt-4 overflow-x-auto overflow-y-hidden"
           >
-            <table class="w-full min-w-[420px] border-collapse text-left text-body-sm">
+            <table :class="['w-full min-w-[420px] border-collapse text-left text-body-sm', wrapAnywhere]">
               <thead>
                 <tr class="border-b border-line">
                   <th

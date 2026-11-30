@@ -61,6 +61,8 @@ responsive patterns.
   `DataTableColumn.mobile` is `title` (heading), `meta` (unlabelled, joined with ` · ` on one line),
   `field` (label above value) or `hidden`. Every use sets it explicitly: one title, one meta line, at
   most two fields, one primary action beside the title and the rest in an overflow menu.
+- Sideways scroll containers set their vertical axis too: `overflow-x-auto` alone makes `overflow-y` `auto`, so any pixel a child sticks out (a `-mb-px` underline) shows a vertical scrollbar thumb. A strip of tabs uses `scrollStrip` (`overflow-y-hidden`, no native scrollbar, so it is as tall with overflow as without), `scrollStripFade` and `useScrollOverflow` (`data-overflow` on the strip), with its rule drawn inside (`tabRule`) and its focus ring inset (`insetFocusRing`). A wide table's frame is `overflow-x-auto overflow-y-hidden` and keeps its native horizontal scrollbar. `utils/scrollContainers.test.ts` fails on a source that sets `overflow-x-auto` without `overflow-y-*`.
+- Table cells never overflow their column: every table sets `wrapAnywhere` (`overflow-wrap: anywhere`), so an unbreakable value (a bitstring, a URL, an id) wraps anywhere inside its cell instead of being clamped, and its full text stays readable and selectable. `anywhere`, unlike `break-words`, lowers the cell's minimum width, which keeps an auto-layout column from growing to the word. Give auto-layout columns a `min-w-*` so the wrapping value cannot squeeze the others, and prefer `table-fixed`.
 - Full screens live in the apps that use the library, not in stories; check them at 1920, 1280, 768 and 375.
 
 ## Vue

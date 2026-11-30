@@ -189,4 +189,18 @@ describe('DataTable', () => {
       expect(wrapper.get('div').attributes('tabindex')).toBe('0')
     })
   })
+
+  it('lets an unbreakable value wrap anywhere inside its cell, so it cannot push the row out of the table', () => {
+    mockViewport(true)
+    const wrapper = mount(DataTable, { props: { ...props, rows: [{ id: 'a', name: '0'.repeat(400), expires: 'x' }] } })
+    expect(wrapper.get('table').classes()).toContain('[overflow-wrap:anywhere]')
+    expect(wrapper.get('table').classes()).toContain('table-fixed')
+  })
+
+  it('never scrolls vertically', () => {
+    mockViewport(true)
+    const classes = mount(DataTable, { props }).classes()
+    expect(classes).toContain('overflow-x-auto')
+    expect(classes).toContain('overflow-y-hidden')
+  })
 })

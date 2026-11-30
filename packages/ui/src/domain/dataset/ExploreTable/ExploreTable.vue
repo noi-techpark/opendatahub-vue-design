@@ -5,6 +5,7 @@ SPDX-License-Identifier: AGPL-3.0-or-later
 -->
 
 <script setup lang="ts" generic="Row extends Record<string, unknown>">
+import { wrapAnywhere } from '../../../utils/classes'
 import Histogram from '../../../components/data-display/Histogram/Histogram.vue'
 import TypeBadge from '../TypeBadge/TypeBadge.vue'
 
@@ -49,12 +50,12 @@ defineSlots<{
 <template>
   <div class="overflow-hidden rounded-control border border-line bg-surface">
     <div
-      class="overflow-x-auto"
+      class="overflow-x-auto overflow-y-hidden"
       tabindex="0"
       role="region"
       :aria-label="caption"
     >
-      <table class="w-full min-w-[860px] border-collapse text-left">
+      <table :class="['w-full min-w-[860px] border-collapse text-left', wrapAnywhere]">
         <caption class="sr-only">
           {{ caption }}
         </caption>
