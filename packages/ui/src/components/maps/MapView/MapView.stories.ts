@@ -573,3 +573,18 @@ export const TilesByRecordId: Story = {
 </div>`,
   }),
 }
+
+/** Four tile layers, two titled Routes and two Stops (two distributions of one dataset), all starting above the map's zoom: one notice names each title once ("Zoom in to see Routes and Stops") and its button goes to the lowest `minzoom`, 10. A list of more than three titles keeps the first two and counts the rest ("Routes, Stops and 2 more"); `locale` sets the conjunction, and `labels.zoomToLayers` and `labels.moreLayers` translate the sentence. The tiles are a local stand-in, so no network is needed. */
+export const ZoomNotice: Story = {
+  args: {
+    points: [],
+    center: [11.42, 46.44],
+    zoom: 6,
+    layers: [
+      { id: 'gtfs.routes', title: 'Routes', initial: 'R', color: 'map-kind-4', source: { type: 'tiles', url: 'stub://tiles/layer/gtfs-routes/{z}/{x}/{y}.pbf', layers: ['points'], minzoom: 12, maxzoom: 14 } },
+      { id: 'gtfs.stops', title: 'Stops', initial: 'S', color: 'map-kind-2', source: { type: 'tiles', url: 'stub://tiles/layer/gtfs-stops/{z}/{x}/{y}.pbf', layers: ['points'], minzoom: 10, maxzoom: 14 } },
+      { id: 'netex.routes', title: 'Routes', initial: 'R', color: 'map-kind-5', source: { type: 'tiles', url: 'stub://tiles/layer/netex-routes/{z}/{x}/{y}.pbf', layers: ['points'], minzoom: 12, maxzoom: 14 } },
+      { id: 'netex.stops', title: 'Stops', initial: 'S', color: 'map-kind-1', source: { type: 'tiles', url: 'stub://tiles/layer/netex-stops/{z}/{x}/{y}.pbf', layers: ['points'], minzoom: 11, maxzoom: 14 } },
+    ],
+  },
+}

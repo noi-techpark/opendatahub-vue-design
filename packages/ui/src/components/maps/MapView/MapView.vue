@@ -45,6 +45,7 @@ import { CLUSTER_MAX_ZOOM, createScene } from '../../../utils/maps/scene'
 import type { GroupSpec, RingShape, Scene, SceneItem, TileSpec } from '../../../utils/maps/scene'
 import { configuredMapStyle, useElementWidth, useMapInstance } from '../../../utils/maps/useMapInstance'
 import type { Bbox, MapShapeGeometry, Position } from '../../../utils/maps/types'
+import { layersPhrase, zoomNotice } from '../../../utils/maps/zoomNotice'
 import Button from '../../actions/Button/Button.vue'
 import MapClusterList from './MapClusterList.vue'
 import type { ClusterMember } from './MapClusterList.vue'
@@ -170,8 +171,10 @@ export interface MapViewLabels {
   groupHere: string
   /** Announced politely after a click on a cluster zoomed to its places; `{count}` is replaced. */
   zoomed: string
-  /** Shown while a layer's tiles start at a zoom level the map has not reached; `{layer}` is replaced. */
-  zoomTo: string
+  /** Shown once while tile layers start at a zoom level the map has not reached; `{layers}` is replaced by their titles as one phrase ("Routes and Stops"). */
+  zoomToLayers: string
+  /** The last item of that phrase when more than three layers wait: the first two are named and this counts the rest ("Routes, Stops and 2 more"); `{count}` is replaced. */
+  moreLayers: string
   /** Heading of the places per layer in a cluster's panel. */
   perLayer: string
   /** Button that opens the places of the cluster that was just zoomed into; `{count}` is replaced. */
@@ -236,6 +239,8 @@ const props = withDefaults(
     listLimit?: number
     /** Strings of the component; any key left out keeps its English default. Pass translations. */
     labels?: Partial<MapViewLabels>
+    /** Language tag (`it`, `de-CH`) of the numbers and of the list of layer titles the map writes; the browser's when left out. */
+    locale?: string
     /** Strings of MapLibre's own zoom and attribution controls, keyed like MapLibre's `locale` option (`NavigationControl.ZoomIn`). */
     controlLabels?: Record<string, string>
   }>(),
@@ -268,6 +273,7 @@ const props = withDefaults(
     showList: true,
     listLimit: 50,
     labels: () => ({}),
+    locale: undefined,
     controlLabels: undefined,
   },
 )
@@ -373,7 +379,8 @@ const text = computed<MapViewLabels>(() => ({
   noLongerReported: 'No longer reported',
   groupHere: '{count} places here',
   zoomed: 'Zoomed to {count} places',
-  zoomTo: 'Zoom in to see {layer}',
+  zoomToLayers: 'Zoom in to see {layers}',
+  moreLayers: '{count} more',
   perLayer: 'Places per layer',
   showPlaces: 'Show {count} places',
   ...props.labels,
@@ -381,7 +388,7 @@ const text = computed<MapViewLabels>(() => ({
 const fill = (template: string, values: Record<string, string | number>) =>
   template.replace(/\{(\w+)\}/g, (match, key: string) => {
     const value = values[key]
-    return value === undefined ? match : typeof value === 'number' ? new Intl.NumberFormat().format(value) : value
+    return value === undefined ? match : typeof value === 'number' ? new Intl.NumberFormat(props.locale).format(value) : value
   })
 
 const slots = useSlots()
@@ -1286,13 +1293,15 @@ function onEscape() {
   } else if (selected.value !== undefined || cluster.value || groupState.value) close()
 }
 
-// A tile layer whose first zoom level has not been reached draws nothing: say so, and offer the zoom.
-const zoomNotes = computed(() => {
+// Tile layers whose first zoom level has not been reached draw nothing: say so once for all of them, and offer the zoom that reveals the first.
+const zoomNote = computed(() => {
   const zoom = view.value?.zoom
-  if (zoom === undefined) return []
-  return tileSpecs.value.flatMap((tile) => ((tile.minzoom ?? 0) > zoom ? [{ id: tile.layerId, title: layerTitle(tile.layerId), minzoom: tile.minzoom! }] : []))
+  const notice = zoom === undefined ? undefined : zoomNotice(tileSpecs.value, zoom, layerTitle)
+  if (!notice) return undefined
+  const layers = layersPhrase(notice.titles, props.locale, (count) => fill(text.value.moreLayers, { count }))
+  return { text: fill(text.value.zoomToLayers, { layers }), minzoom: notice.minzoom }
 })
-function zoomToLayer(minzoom: number) {
+function zoomToNote(minzoom: number) {
   map.value?.easeTo({ zoom: minzoom, duration: duration(600) })
 }
 
@@ -1537,14 +1546,13 @@ onBeforeUnmount(() => {
         </slot>
       </div>
       <div
-        v-for="note in zoomNotes"
-        :key="note.id"
+        v-if="zoomNote"
         class="pointer-events-auto flex items-center gap-2 rounded-control border border-line bg-surface px-3 py-1.5 text-ink"
       >
-        {{ fill(text.zoomTo, { layer: note.title }) }}
+        {{ zoomNote.text }}
         <Button
           size="xs"
-          @click="zoomToLayer(note.minzoom)"
+          @click="zoomToNote(zoomNote.minzoom)"
         >
           {{ text.zoomIn }}
         </Button>

@@ -255,6 +255,36 @@ describe('MapView with layers', () => {
       expect(map.calls.find(([name]) => name === 'easeTo')![1]).toMatchObject({ zoom: 13 })
     })
 
+    it('shows one notice for every tile layer below its minzoom, naming each title once, and zooms to the lowest minzoom', async () => {
+      const tiles = (id: string, title: string, minzoom: number) => tileLayer(id, { title, source: { type: 'tiles', url: 'u', layers: ['points'], minzoom } })
+      const { wrapper, map } = await mountMap({ layers: [tiles('a', 'Routes', 12), tiles('b', 'Stops', 10), tiles('c', 'Routes', 11), tiles('d', 'Stops', 14)] })
+      map.fire('moveend')
+      await flushPromises()
+      expect(wrapper.text().match(/Zoom in to see/g)).toHaveLength(1)
+      expect(wrapper.text()).toContain('Zoom in to see Routes and Stops')
+      const buttons = wrapper.findAll('button').filter((b) => b.text() === 'Zoom in')
+      expect(buttons).toHaveLength(1)
+      await buttons[0]!.trigger('click')
+      expect(map.calls.filter(([name]) => name === 'easeTo')).toHaveLength(1)
+      expect(map.calls.find(([name]) => name === 'easeTo')![1]).toMatchObject({ zoom: 10 })
+    })
+
+    it('caps the titles of the notice and counts the rest, in the labels and the language of the page', async () => {
+      const titles = ['Routes', 'Stops', 'Bikes', 'Parking', 'Lifts']
+      const layers = titles.map((title, i) => tileLayer(`t${i}`, { title, source: { type: 'tiles', url: 'u', layers: ['points'], minzoom: 13 } }))
+      const { wrapper, map } = await mountMap({ layers, locale: 'it', labels: { zoomToLayers: 'Ingrandisci per vedere {layers}', moreLayers: '{count} altri' } })
+      map.fire('moveend')
+      await flushPromises()
+      expect(wrapper.text()).toContain('Ingrandisci per vedere Routes, Stops e 3 altri')
+    })
+
+    it('shows no notice once the view has reached the lowest minzoom of every tile layer', async () => {
+      const { wrapper, map } = await mountMap({ layers: [tileLayer('bike', { title: 'Bike sharing', source: { type: 'tiles', url: 'u', layers: ['points'], minzoom: 1 } })] })
+      map.fire('moveend')
+      await flushPromises()
+      expect(wrapper.text()).not.toContain('Zoom in to see')
+    })
+
     it('emits state once the view or the selection has settled, with the ids of the layers on', async () => {
       const { wrapper, map } = await mountMap({ layers: [layer('a'), layer('b')], visible: ['a'] })
       map.fire('moveend')
