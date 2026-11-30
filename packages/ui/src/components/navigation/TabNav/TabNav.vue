@@ -8,11 +8,12 @@ SPDX-License-Identifier: AGPL-3.0-or-later
 import { onMounted, useTemplateRef } from 'vue'
 import { insetFocusRing, scrollStrip, scrollStripFade, tabRule } from '../../../utils/classes'
 import { useScrollOverflow } from '../../../utils/useScrollOverflow'
+import SmartLink from '../../actions/SmartLink/SmartLink.vue'
 
 export interface TabNavItem {
   /** Visible tab text; read together with `count` as the link's name. */
   label: string
-  /** Destination URL, also the item's key; each tab is a full page navigation. */
+  /** Destination, also the item's key; an internal path goes through the app's link component (`provideLinkComponent`), anything else is a plain anchor. */
   href: string
   /** Marks the page being viewed with `aria-current` and an accent underline; set it on one item. */
   current?: boolean
@@ -51,7 +52,7 @@ onMounted(() => {
         :key="item.href"
         class="shrink-0"
       >
-        <a
+        <SmartLink
           :href="item.href"
           :aria-current="item.current ? 'page' : undefined"
           :class="[
@@ -67,7 +68,7 @@ onMounted(() => {
             v-if="item.count !== undefined"
             class="font-normal text-ink-muted"
           >{{ item.count }}</span>
-        </a>
+        </SmartLink>
       </li>
     </ul>
   </nav>

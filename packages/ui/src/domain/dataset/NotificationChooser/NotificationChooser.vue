@@ -6,6 +6,7 @@ SPDX-License-Identifier: AGPL-3.0-or-later
 
 <script setup lang="ts">
 import Button from '../../../components/actions/Button/Button.vue'
+import SmartLink from '../../../components/actions/SmartLink/SmartLink.vue'
 import Checkbox from '../../../components/forms/Checkbox/Checkbox.vue'
 import ChoiceChip from '../../../components/forms/ChoiceChip/ChoiceChip.vue'
 
@@ -141,10 +142,10 @@ function toggle(list: string[], id: string, on: boolean) {
       >
         {{ saveLabel }}
       </Button>
-      <a
+      <SmartLink
         :href="manageHref"
         class="text-body font-bold underline underline-offset-2 hover:text-ink-muted"
-      >{{ manageLabel }}</a>
+      >{{ manageLabel }}</SmartLink>
     </div>
   </div>
 </template>

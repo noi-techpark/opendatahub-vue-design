@@ -11,6 +11,7 @@ SPDX-License-Identifier: CC0-1.0
 ## Accessibility
 
 - Renders a `<header>` whose title is the page's `<h1>`; use it once per page.
+- The `tabs` are a `TabNav`: an internal `href` navigates through the link component the app registers with `provideLinkComponent`, without a page load.
 - The breadcrumb, badges and actions are slots and carry no landmark of their own: pass a real `Breadcrumb` (its own `<nav>`) and buttons with their own names.
 
 ## Responsive

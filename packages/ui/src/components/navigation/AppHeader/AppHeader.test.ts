@@ -9,16 +9,18 @@ import AppHeader from './AppHeader.vue'
 const user = { name: 'Anna Bauer', initials: 'AB' }
 
 describe('AppHeader logo and position', () => {
-  it('links the logo to opendatahub.com in the same tab, named by its alt text', () => {
-    const wrapper = mount(AppHeader, { props: { productName: 'Data / Platform', logoAlt: 'Open Data Hub' } })
-    const link = wrapper.get('a[href="https://opendatahub.com"]')
+  it('links the logo to the given destination in the same tab, named by its alt text', () => {
+    const wrapper = mount(AppHeader, { props: { productName: 'Data / Platform', logoAlt: 'Open Data Hub', logoHref: 'https://example.org' } })
+    const link = wrapper.get('a[href="https://example.org"]')
     expect(link.get('img').attributes('alt')).toBe('Open Data Hub')
     expect(link.attributes('target')).toBeUndefined()
   })
 
-  it('takes another destination for the logo', () => {
-    const wrapper = mount(AppHeader, { props: { productName: 'Data / Platform', logoHref: 'https://example.org' } })
-    expect(wrapper.find('a[href="https://example.org"] img').exists()).toBe(true)
+  it('carries no production host: without logoHref the logo is an image, not a link', () => {
+    const wrapper = mount(AppHeader, { props: { productName: 'Data / Platform', logoAlt: 'Open Data Hub' } })
+    expect(wrapper.html()).not.toContain('opendatahub.com')
+    const logo = wrapper.get('img[alt="Open Data Hub"]')
+    expect(logo.element.closest('a')).toBeNull()
   })
 
   it('is pinned to the top, above the page and below overlays', () => {

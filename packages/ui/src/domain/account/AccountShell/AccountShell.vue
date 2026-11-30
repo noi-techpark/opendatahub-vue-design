@@ -48,7 +48,7 @@ const props = withDefaults(
     menuLabel?: string
     /** Alt text of the logo mark in the header, which is also the name of its link; pass a translation. */
     logoAlt?: string
-    /** Where the logo mark in the header leads, in the same tab; defaults to the Open Data Hub site. */
+    /** Where the logo mark in the header leads, in the same tab; without it the logo is an image and not a link. */
     logoHref?: string
     /** Text of the link that jumps to the main content; pass a translation. */
     skipLabel?: string

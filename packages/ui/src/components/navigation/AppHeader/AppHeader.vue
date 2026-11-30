@@ -61,7 +61,7 @@ const props = withDefaults(
     homeTo?: string
     /** Alt text of the logo mark at the right edge, which is also the name of its link; pass a translation. */
     logoAlt?: string
-    /** Where the logo mark at the right edge leads, in the same tab. */
+    /** Where the logo mark at the right edge leads, in the same tab; the library has no default, so without it the logo is an image and not a link. */
     logoHref?: string
     /** Name of the small-screen menu button and the title of the drawer it opens; pass a translation. */
     menuLabel?: string
@@ -92,7 +92,6 @@ const props = withDefaults(
     navItems: () => [],
     homeHref: '/',
     logoAlt: 'Open Data Hub',
-    logoHref: 'https://opendatahub.com',
     menuLabel: 'Menu',
     navLabel: 'Main',
     notificationCount: 0,
@@ -303,6 +302,7 @@ function linkAttrs(item: NavItem) {
           />
         </IconButton>
         <SmartLink
+          v-if="logoHref"
           :href="logoHref"
           :class="['shrink-0 rounded-[2px]', focusRing]"
         >
@@ -313,6 +313,14 @@ function linkAttrs(item: NavItem) {
             height="35"
           >
         </SmartLink>
+        <img
+          v-else
+          :src="logoSrc"
+          :alt="logoAlt"
+          width="35"
+          height="35"
+          class="shrink-0"
+        >
       </div>
 
       <Drawer

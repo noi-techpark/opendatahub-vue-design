@@ -11,6 +11,7 @@ SPDX-License-Identifier: CC0-1.0
 ## Accessibility
 
 - Same skip link, landmarks and menu button as `AppShell`, which it is built on; every label is a prop.
+- `logoHref` is the destination of the logo in the header. The library has no default (it carries no production host): without it the logo is an image and not a link.
 - `main` has no width of its own: each page chooses its container, as the discovery pages do.
 - Log in and Register are links when given a destination and buttons that emit `signIn` and `register` otherwise.
 

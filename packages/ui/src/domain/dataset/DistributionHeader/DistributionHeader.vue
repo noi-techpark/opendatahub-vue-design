@@ -8,6 +8,7 @@ SPDX-License-Identifier: AGPL-3.0-or-later
 import { ArrowLeft, ChevronDown } from '@lucide/vue'
 import { DropdownMenuContent, DropdownMenuItem, DropdownMenuPortal, DropdownMenuRoot, DropdownMenuTrigger } from 'reka-ui'
 import { focusRing } from '../../../utils/classes'
+import SmartLink from '../../../components/actions/SmartLink/SmartLink.vue'
 import TabNav from '../../../components/navigation/TabNav/TabNav.vue'
 import type { TabNavItem } from '../../../components/navigation/TabNav/TabNav.vue'
 
@@ -87,7 +88,7 @@ defineSlots<{
           {{ description }}
         </p>
         <div class="mt-4 flex flex-wrap items-center gap-x-5 gap-y-2 text-body">
-          <a
+          <SmartLink
             :href="datasetHref"
             :class="['inline-flex items-center gap-2 font-bold underline-offset-2 hover:underline', focusRing]"
           >
@@ -96,7 +97,7 @@ defineSlots<{
               aria-hidden="true"
             />
             {{ datasetTitle }}
-          </a>
+          </SmartLink>
           <DropdownMenuRoot v-if="siblings.length">
             <DropdownMenuTrigger
               :class="[
@@ -121,7 +122,7 @@ defineSlots<{
                   :key="sibling.href"
                   as-child
                 >
-                  <a
+                  <SmartLink
                     :href="sibling.href"
                     :aria-current="sibling.current ? 'page' : undefined"
                     :class="[
@@ -134,7 +135,7 @@ defineSlots<{
                       v-if="sibling.aside"
                       class="text-body-sm font-normal text-ink-muted"
                     >{{ sibling.aside }}</span>
-                  </a>
+                  </SmartLink>
                 </DropdownMenuItem>
               </DropdownMenuContent>
             </DropdownMenuPortal>

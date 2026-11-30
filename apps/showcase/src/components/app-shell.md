@@ -12,6 +12,7 @@ SPDX-License-Identifier: CC0-1.0
 
 - The skip link is the first focusable element and jumps to `<main id="main" tabindex="-1">`, so focus lands in the page. Its text is `skipLabel`.
 - The header is an `AppHeader`: a `<header>` with a `<nav>` named by `navLabel`, the wordmark link named by `productName`, and a menu button named by `menuLabel`.
+- `logoHref` is the destination of the logo in the header. The library has no default (it carries no production host): without it the logo is an image and not a link.
 - The `actions` slot is rendered twice, once for the bar and once for the small-screen menu, so the content must work in both. The shell holds no text of its own; every label is a prop.
 
 ## Responsive

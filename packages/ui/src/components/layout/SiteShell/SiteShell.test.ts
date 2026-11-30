@@ -84,7 +84,7 @@ describe('SiteShell', () => {
   })
 
   it('has no link to the organisation site beside the buttons; the logo carries it', () => {
-    const wrapper = mount(SiteShell, { props })
+    const wrapper = mount(SiteShell, { props: { ...props, logoHref: 'https://opendatahub.com' } })
     const links = wrapper.findAll('header a[href="https://opendatahub.com"]')
     expect(links).toHaveLength(1)
     expect(links[0]!.find('img').exists()).toBe(true)

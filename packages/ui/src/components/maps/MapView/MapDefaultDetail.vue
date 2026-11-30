@@ -9,6 +9,7 @@ SPDX-License-Identifier: AGPL-3.0-or-later
 // scalar properties as labelled rows. Part of MapView, not exported. Everything is text; a URL is a
 // link only when it is http or https.
 import { computed } from 'vue'
+import SmartLink from '../../actions/SmartLink/SmartLink.vue'
 
 export interface DetailField {
   /** Property to show. */
@@ -83,13 +84,13 @@ const rows = computed(() => {
           {{ row.label }}
         </dt>
         <dd class="min-w-0 break-words">
-          <a
+          <SmartLink
             v-if="row.href"
             :href="row.href"
             target="_blank"
             rel="noopener noreferrer"
             class="underline underline-offset-2"
-          >{{ row.value }}</a>
+          >{{ row.value }}</SmartLink>
           <template v-else>
             {{ row.value }}
           </template>

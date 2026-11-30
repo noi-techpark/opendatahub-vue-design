@@ -32,3 +32,23 @@ export default meta
 type Story = StoryObj<typeof meta>
 
 export const Default: Story = {}
+
+export const WithListedRows: Story = {
+  args: {
+    summary: '4 distributions · 3 on the map',
+    layers: [
+      { id: 'inventory', label: 'Parking stations, inventory', description: 'Static', color: 'map-kind-1' },
+      { id: 'facilities', label: 'Parking facilities, inventory', description: 'Static', color: 'map-kind-2' },
+      { id: 'gtfs', label: 'GTFS static', description: 'Static', color: 'map-kind-3' },
+      {
+        kind: 'listed',
+        id: 'occupancy',
+        label: 'Occupancy history',
+        meta: 'parking-stations.bolzano.occupancy',
+        note: 'Not on the map',
+        href: '/datasets/parking-stations/occupancy',
+        linkLabel: 'Open page',
+      },
+    ],
+  },
+}
