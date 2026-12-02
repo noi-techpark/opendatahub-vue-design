@@ -43,3 +43,20 @@ export const BottomSheet: Story = { args: { side: 'bottom', title: 'Preview' } }
 export const HeaderlessWithOwnClose: Story = {
   args: { side: 'right', size: 'lg', headerless: true, title: 'Preview' },
 }
+
+export const NonModalMinimizable: Story = {
+  args: { side: 'right', title: 'Add widget', modal: false, minimizable: true },
+  render: (args) => ({
+    components: { Drawer, Button },
+    setup: () => ({ args, open: ref(false), minimized: ref(false) }),
+    template: `
+      <div class="flex flex-col gap-3">
+        <Button @click="open = true">Open drawer</Button>
+        <p class="text-body">The page stays usable and keeps its layout while the drawer floats over its edge.</p>
+        <Drawer v-bind="args" v-model:open="open" v-model:minimized="minimized">
+          <p class="p-4 text-body">Minimize folds the drawer into a tab at its edge; the tab restores it with its content as it was.</p>
+          <template #tab>Add widget: Time series chart</template>
+        </Drawer>
+      </div>`,
+  }),
+}

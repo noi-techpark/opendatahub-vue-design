@@ -53,4 +53,65 @@ describe('Drawer', () => {
     expect(wrapper.emitted('update:open')?.[0]).toEqual([false])
     wrapper.unmount()
   })
+
+  describe('non-modal', () => {
+    const tab = () => document.body.querySelector<HTMLButtonElement>('[data-drawer-tab]')
+
+    it('floats below the header without an overlay, and a click on the page leaves it open', async () => {
+      const wrapper = await open({ modal: false })
+      expect(dialog().className).toContain('top-[var(--odh-header-height,65px)]')
+      expect(document.body.querySelector('.bg-ink\\/40')).toBeNull()
+      document.body.dispatchEvent(new PointerEvent('pointerdown', { bubbles: true }))
+      await wrapper.vm.$nextTick()
+      expect(wrapper.emitted('update:open')).toBeUndefined()
+      wrapper.unmount()
+    })
+
+    it('leaves Esc pressed on the page to the page, and closes on Esc pressed inside', async () => {
+      const wrapper = await open({ modal: false })
+      const outside = document.createElement('input')
+      document.body.append(outside)
+      outside.focus()
+      outside.dispatchEvent(new KeyboardEvent('keydown', { key: 'Escape', bubbles: true, cancelable: true }))
+      await wrapper.vm.$nextTick()
+      expect(wrapper.emitted('update:open')).toBeUndefined()
+      dialog().querySelector<HTMLButtonElement>('button[aria-label="Close"]')!.focus()
+      dialog().dispatchEvent(new KeyboardEvent('keydown', { key: 'Escape', bubbles: true, cancelable: true }))
+      await wrapper.vm.$nextTick()
+      expect(wrapper.emitted('update:open')?.[0]).toEqual([false])
+      wrapper.unmount()
+    })
+
+    it('lets the consumer keep it open on Esc', async () => {
+      const wrapper = await open({ modal: false, onEscapeKeyDown: (event: KeyboardEvent) => event.preventDefault() })
+      dialog().querySelector<HTMLButtonElement>('button[aria-label="Close"]')!.focus()
+      dialog().dispatchEvent(new KeyboardEvent('keydown', { key: 'Escape', bubbles: true, cancelable: true }))
+      await wrapper.vm.$nextTick()
+      expect(wrapper.emitted('escapeKeyDown')).toHaveLength(1)
+      expect(wrapper.emitted('update:open')).toBeUndefined()
+      wrapper.unmount()
+    })
+
+    it('folds into a tab that keeps the content and restores it', async () => {
+      const wrapper = await open({ modal: false, minimizable: true, minimizeLabel: 'Minimize' })
+      dialog().querySelector<HTMLButtonElement>('button[aria-label="Minimize"]')!.click()
+      await wrapper.vm.$nextTick()
+      expect(wrapper.emitted('update:minimized')?.[0]).toEqual([true])
+      await wrapper.setProps({ minimized: true })
+      expect(dialog().className).toContain('hidden')
+      expect(dialog().textContent).toContain('Body')
+      expect(tab()?.textContent).toContain('Preview')
+      tab()!.click()
+      expect(wrapper.emitted('update:minimized')?.[1]).toEqual([false])
+      wrapper.unmount()
+    })
+
+    it('has no minimize button and no tab while modal', async () => {
+      const wrapper = await open({ minimizable: true, minimized: true })
+      expect(dialog().querySelector('[data-drawer-minimize]')).toBeNull()
+      expect(dialog().className).not.toContain('hidden')
+      expect(tab()).toBeNull()
+      wrapper.unmount()
+    })
+  })
 })
