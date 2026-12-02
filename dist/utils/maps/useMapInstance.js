@@ -1,71 +1,73 @@
-import { ref as p, onMounted as z, onBeforeUnmount as M, shallowRef as C } from "vue";
-import { attributionPlan as j, escapeText as A, hasOsmCredit as q, osmCredit as B } from "./attribution.js";
-const F = "https://tiles.openfreemap.org/styles/positron", d = {};
-function P(n) {
+import { ref as p, onMounted as M, onBeforeUnmount as O, shallowRef as A } from "vue";
+import { attributionPlan as j, keepLinksInTab as B, escapeText as z, hasOsmCredit as F, osmCredit as H } from "./attribution.js";
+const N = "https://tiles.openfreemap.org/styles/positron", d = {};
+function J(n) {
   Object.assign(d, n);
 }
-function D() {
-  return d.styleUrl ?? F;
+function K() {
+  return d.styleUrl ?? N;
 }
-function G(n, i) {
-  const e = C(), a = C(), c = p("loading"), m = p(), b = [];
-  let u = !1, y = !1, v;
-  function O(r) {
-    b.push(r), u && e.value && a.value && r(e.value, a.value);
+function Q(n, a) {
+  const e = A(), i = A(), c = p("loading"), m = p(), b = [];
+  let u = !1, y = !1, v, g;
+  function R(t) {
+    b.push(t), u && e.value && i.value && t(e.value, i.value);
   }
-  function R(r) {
-    e.value && (u = !1, e.value.setStyle(r));
+  function x(t) {
+    e.value && (u = !1, e.value.setStyle(t));
   }
-  return z(async () => {
-    const r = n.value;
-    if (r)
+  return M(async () => {
+    const t = n.value;
+    if (t)
       try {
-        const t = await import("maplibre-gl");
-        if (d.workerUrl && t.setWorkerUrl(d.workerUrl), y) return;
-        const { style: x, center: U, zoom: k, minZoom: L, maxZoom: T, locale: W, attribution: E } = i(), s = j(E), o = new t.Map({ container: r, style: x, center: U ?? [10, 30], zoom: k ?? 1, minZoom: L, maxZoom: T, locale: W, attributionControl: !1 });
-        o.addControl(new t.NavigationControl({ showCompass: !1 }), "top-right"), o.on("style.load", () => {
+        const o = await import("maplibre-gl");
+        if (d.workerUrl && o.setWorkerUrl(d.workerUrl), y) return;
+        const { style: L, center: U, zoom: T, minZoom: W, maxZoom: q, locale: E, attribution: I } = a(), s = j(I), r = new o.Map({ container: t, style: L, center: U ?? [10, 30], zoom: T ?? 1, minZoom: W, maxZoom: q, locale: E, attributionControl: !1 });
+        r.addControl(new o.NavigationControl({ showCompass: !1 }), "top-right");
+        const h = t.querySelector(".maplibregl-control-container");
+        h && (g = B(h)), r.on("style.load", () => {
           u = !0, c.value = "ready";
-          for (const l of b) l(o, t);
-        }), o.on("error", (l) => {
+          for (const l of b) l(r, o);
+        }), r.on("error", (l) => {
           u || c.value === "error" || (c.value = "error", m.value = l.error?.message);
         });
-        let f = new t.AttributionControl({ compact: s.compact, customAttribution: s.custom ? A(s.custom) : void 0 });
-        o.addControl(f, "bottom-right");
-        const g = () => {
-          const l = S(r);
+        let f = new o.AttributionControl({ compact: s.compact, customAttribution: s.custom ? z(s.custom) : void 0 });
+        r.addControl(f, "bottom-right");
+        const w = () => {
+          const l = k(t);
           l?.classList.remove("maplibregl-compact-show"), l?.removeAttribute("open");
         };
-        let h;
-        const w = () => {
-          s.foldedAtStart && g(), s.foldAfter && !h && (h = setTimeout(g, s.foldAfter));
+        let C;
+        const S = () => {
+          s.foldedAtStart && w(), s.foldAfter && !C && (C = setTimeout(w, s.foldAfter));
         };
-        w();
+        S();
         const Z = () => {
-          const l = S(r);
-          l && !q(l) && (o.removeControl(f), f = new t.AttributionControl({ compact: s.compact, customAttribution: [...s.custom ? [A(s.custom)] : [], B] }), o.addControl(f, "bottom-right")), w();
+          const l = k(t);
+          l && !F(l) && (r.removeControl(f), f = new o.AttributionControl({ compact: s.compact, customAttribution: [...s.custom ? [z(s.custom)] : [], H] }), r.addControl(f, "bottom-right")), S();
         };
-        o.on("style.load", () => o.once("idle", Z)), a.value = t, e.value = o, typeof ResizeObserver < "u" && (v = new ResizeObserver(() => o.resize()), v.observe(r));
-      } catch (t) {
-        c.value = "error", m.value = t instanceof Error ? t.message : String(t);
+        r.on("style.load", () => r.once("idle", Z)), i.value = o, e.value = r, typeof ResizeObserver < "u" && (v = new ResizeObserver(() => r.resize()), v.observe(t));
+      } catch (o) {
+        c.value = "error", m.value = o instanceof Error ? o.message : String(o);
       }
-  }), M(() => {
-    y = !0, v?.disconnect(), e.value?.remove(), e.value = void 0;
-  }), { map: e, maplibre: a, status: c, failure: m, onStyleLoad: O, setStyle: R };
+  }), O(() => {
+    y = !0, v?.disconnect(), g?.(), e.value?.remove(), e.value = void 0;
+  }), { map: e, maplibre: i, status: c, failure: m, onStyleLoad: R, setStyle: x };
 }
-function J(n) {
-  const i = p(0);
+function V(n) {
+  const a = p(0);
   let e;
-  return z(() => {
-    !n.value || typeof ResizeObserver > "u" || (i.value = n.value.clientWidth, e = new ResizeObserver(([a]) => {
-      i.value = a?.contentRect.width ?? 0;
+  return M(() => {
+    !n.value || typeof ResizeObserver > "u" || (a.value = n.value.clientWidth, e = new ResizeObserver(([i]) => {
+      a.value = i?.contentRect.width ?? 0;
     }), e.observe(n.value));
-  }), M(() => e?.disconnect()), i;
+  }), O(() => e?.disconnect()), a;
 }
-const S = (n) => n.querySelector(".maplibregl-ctrl-attrib");
+const k = (n) => n.querySelector(".maplibregl-ctrl-attrib");
 export {
-  P as configureMap,
-  D as configuredMapStyle,
-  F as defaultMapStyle,
-  J as useElementWidth,
-  G as useMapInstance
+  J as configureMap,
+  K as configuredMapStyle,
+  N as defaultMapStyle,
+  V as useElementWidth,
+  Q as useMapInstance
 };

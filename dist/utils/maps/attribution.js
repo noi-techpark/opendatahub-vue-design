@@ -1,4 +1,4 @@
-const s = 5e3;
+const a = 5e3;
 function n(t) {
   if (t === void 0 || t === "auto") return { compact: !0, foldedAtStart: !1 };
   if (t === "full") return { compact: !1, foldedAtStart: !1 };
@@ -11,16 +11,25 @@ function n(t) {
     custom: t.custom
   };
 }
-const c = "https://www.openstreetmap.org/copyright", l = `<a href="${c}">© OpenStreetMap contributors</a>`, a = { "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }, u = (t) => t.replace(/[&<>"']/g, (e) => a[e]);
-function p(t) {
+const c = "https://www.openstreetmap.org/copyright", u = `<a href="${c}">© OpenStreetMap contributors</a>`, s = { "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }, l = (t) => t.replace(/[&<>"']/g, (e) => s[e]);
+function i(t) {
   const e = /openstreetmap/i.test(t.textContent ?? ""), r = [...t.querySelectorAll("a")].some((o) => (o.getAttribute("href") ?? "").includes("openstreetmap.org/copyright"));
   return e && r;
 }
+function f(t) {
+  const e = () => {
+    for (const o of t.querySelectorAll("a[target]")) o.removeAttribute("target");
+  };
+  e();
+  const r = new MutationObserver(e);
+  return r.observe(t, { childList: !0, subtree: !0, attributes: !0, attributeFilter: ["target"] }), () => r.disconnect();
+}
 export {
-  s as FOLD_AFTER_MS,
+  a as FOLD_AFTER_MS,
   n as attributionPlan,
-  u as escapeText,
-  p as hasOsmCredit,
+  l as escapeText,
+  i as hasOsmCredit,
+  f as keepLinksInTab,
   c as osmCopyright,
-  l as osmCredit
+  u as osmCredit
 };

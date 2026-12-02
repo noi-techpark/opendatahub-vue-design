@@ -21,3 +21,10 @@ export declare const osmCredit = "<a href=\"https://www.openstreetmap.org/copyri
 export declare const escapeText: (value: string) => string;
 /** Whether the rendered attribution names OpenStreetMap and links its licence. */
 export declare function hasOsmCredit(container: Element): boolean;
+/**
+ * Keeps every link under `root` in the same tab: a style's attribution HTML is rendered as given, and
+ * the OpenFreeMap, OpenMapTiles and OpenStreetMap credits of the default style carry a `target`.
+ * The control redraws its HTML on style and source changes, so the links are cleared whenever it does.
+ * Returns the function that stops watching.
+ */
+export declare function keepLinksInTab(root: Element): () => void;
