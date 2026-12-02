@@ -5,7 +5,7 @@
 import { onBeforeUnmount, onMounted, ref, shallowRef } from 'vue'
 import type { Ref } from 'vue'
 import type { Map as MapLibreMap } from 'maplibre-gl'
-import { attributionPlan, escapeText, hasOsmCredit, osmCredit } from './attribution'
+import { attributionPlan, escapeText, hasOsmCredit, keepLinksInTab, osmCredit } from './attribution'
 import type { AttributionOption } from './attribution'
 import type { Position } from './types'
 
@@ -67,6 +67,7 @@ export function useMapInstance(container: Ref<HTMLElement | undefined>, options:
   let styleLoaded = false
   let disposed = false
   let observer: ResizeObserver | undefined
+  let releaseLinks: (() => void) | undefined
 
   /** Runs `handler` after every style load, now included when the style is already there: `setStyle` drops sources and layers. */
   function onStyleLoad(handler: (map: MapLibreMap, maplibre: MapLibreModule) => void) {
@@ -91,6 +92,8 @@ export function useMapInstance(container: Ref<HTMLElement | undefined>, options:
       const plan = attributionPlan(attribution)
       const instance = new module.Map({ container: element, style, center: center ?? [10, 30], zoom: zoom ?? 1, minZoom, maxZoom, locale, attributionControl: false })
       instance.addControl(new module.NavigationControl({ showCompass: false }), 'top-right')
+      const controls = element.querySelector('.maplibregl-control-container')
+      if (controls) releaseLinks = keepLinksInTab(controls)
       instance.on('style.load', () => {
         styleLoaded = true
         status.value = 'ready'
@@ -143,6 +146,7 @@ export function useMapInstance(container: Ref<HTMLElement | undefined>, options:
   onBeforeUnmount(() => {
     disposed = true
     observer?.disconnect()
+    releaseLinks?.()
     map.value?.remove()
     map.value = undefined
   })

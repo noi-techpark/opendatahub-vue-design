@@ -4,7 +4,7 @@
 
 import { describe, expect, it } from 'vitest'
 import type { AttributionOption } from './attribution'
-import { FOLD_AFTER_MS, attributionPlan, escapeText, hasOsmCredit, osmCredit } from './attribution'
+import { FOLD_AFTER_MS, attributionPlan, escapeText, hasOsmCredit, keepLinksInTab, osmCredit } from './attribution'
 
 describe('attributionPlan', () => {
   it('is the compact control, expanded at the start, by default', () => {
@@ -53,5 +53,41 @@ describe('the OpenStreetMap credit', () => {
 
   it('escapes the text a page gives', () => {
     expect(escapeText('<img src=x onerror="a">&\'')).toBe('&lt;img src=x onerror=&quot;a&quot;&gt;&amp;&#39;')
+  })
+})
+
+describe('keepLinksInTab', () => {
+  const credits =
+    '<a href="https://openfreemap.org" target="_blank">OpenFreeMap</a> <a href="https://www.openmaptiles.org/" target="_blank">© OpenMapTiles</a> Data from <a href="https://www.openstreetmap.org/copyright" target="_blank">OpenStreetMap</a>'
+  const targets = (root: Element) => [...root.querySelectorAll('a')].map((anchor) => anchor.getAttribute('target'))
+  const settled = () => new Promise((resolve) => setTimeout(resolve))
+
+  it('opens the credits a style gives in the same tab', () => {
+    const root = Object.assign(document.createElement('div'), { innerHTML: credits })
+    keepLinksInTab(root)
+    expect(targets(root)).toEqual([null, null, null])
+    expect(hasOsmCredit(root)).toBe(true)
+  })
+
+  it('opens them in the same tab again when the control redraws them', async () => {
+    const root = document.createElement('div')
+    keepLinksInTab(root)
+    const control = document.createElement('div')
+    control.innerHTML = credits
+    root.append(control)
+    await settled()
+    expect(targets(root)).toEqual([null, null, null])
+    control.innerHTML = credits
+    control.querySelector('a')!.setAttribute('target', '_blank')
+    await settled()
+    expect(targets(root)).toEqual([null, null, null])
+  })
+
+  it('stops watching once released', async () => {
+    const root = document.createElement('div')
+    keepLinksInTab(root)()
+    root.innerHTML = credits
+    await settled()
+    expect(targets(root)).toEqual(['_blank', '_blank', '_blank'])
   })
 })

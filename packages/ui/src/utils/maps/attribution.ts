@@ -51,3 +51,19 @@ export function hasOsmCredit(container: Element): boolean {
   const linked = [...container.querySelectorAll('a')].some((anchor) => (anchor.getAttribute('href') ?? '').includes('openstreetmap.org/copyright'))
   return named && linked
 }
+
+/**
+ * Keeps every link under `root` in the same tab: a style's attribution HTML is rendered as given, and
+ * the OpenFreeMap, OpenMapTiles and OpenStreetMap credits of the default style carry a `target`.
+ * The control redraws its HTML on style and source changes, so the links are cleared whenever it does.
+ * Returns the function that stops watching.
+ */
+export function keepLinksInTab(root: Element): () => void {
+  const clear = () => {
+    for (const anchor of root.querySelectorAll('a[target]')) anchor.removeAttribute('target')
+  }
+  clear()
+  const observer = new MutationObserver(clear)
+  observer.observe(root, { childList: true, subtree: true, attributes: true, attributeFilter: ['target'] })
+  return () => observer.disconnect()
+}
