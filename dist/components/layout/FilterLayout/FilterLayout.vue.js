@@ -1,12 +1,12 @@
-import { defineComponent as v, ref as k, openBlock as o, createElementBlock as d, unref as i, normalizeClass as y, createElementVNode as f, renderSlot as u, createCommentVNode as c, createVNode as m, withCtx as a, createTextVNode as p, toDisplayString as b, createBlock as C } from "vue";
-import { SlidersHorizontal as L } from "@lucide/vue";
-import { useMediaQuery as h } from "../../../utils/useMediaQuery.js";
-import x from "../../actions/Button/Button.vue.js";
-import $ from "../../overlays/Drawer/Drawer.vue.js";
-const w = { class: "flex w-full" }, g = ["aria-label"], B = { class: "flex flex-col gap-6" }, z = { class: "min-w-0 flex-1" }, N = {
+import { defineComponent as y, ref as k, openBlock as i, createElementBlock as f, normalizeClass as d, unref as o, createElementVNode as u, renderSlot as c, createCommentVNode as m, createVNode as p, withCtx as a, createTextVNode as x, toDisplayString as b, createBlock as h } from "vue";
+import { SlidersHorizontal as C } from "@lucide/vue";
+import { useMediaQuery as L } from "../../../utils/useMediaQuery.js";
+import v from "../../actions/Button/Button.vue.js";
+import w from "../../overlays/Drawer/Drawer.vue.js";
+const $ = ["aria-label"], g = { class: "flex flex-col gap-6" }, B = {
   key: 0,
-  class: "px-4 pt-4 sm:px-6"
-}, S = { class: "flex flex-col gap-6 p-4" }, M = /* @__PURE__ */ v({
+  class: "shrink-0 px-4 pt-4 sm:px-6"
+}, z = { class: "flex flex-col gap-6 p-4" }, E = /* @__PURE__ */ y({
   __name: "FilterLayout",
   props: {
     filterCount: { default: 0 },
@@ -14,43 +14,52 @@ const w = { class: "flex w-full" }, g = ["aria-label"], B = { class: "flex flex-
     applyLabel: { default: "Show results" },
     closeLabel: { default: "Close" },
     compact: { type: Boolean },
-    filtersHidden: { type: Boolean }
+    filtersHidden: { type: Boolean },
+    fill: { type: Boolean }
   },
   setup(e) {
-    const s = h("(min-width: 1024px)"), t = k(!1);
-    return (r, l) => (o(), d("div", w, [
-      i(s) && !e.filtersHidden ? (o(), d("aside", {
+    const r = L("(min-width: 1024px)"), t = k(!1);
+    return (s, l) => (i(), f("div", {
+      class: d(["flex w-full", e.fill && "min-h-0 flex-1"])
+    }, [
+      o(r) && !e.filtersHidden ? (i(), f("aside", {
         key: 0,
         "aria-label": e.filtersLabel,
-        class: y(["shrink-0 border-r border-line p-6", e.compact ? "w-[220px]" : "w-[300px]"])
-      }, [
-        f("div", B, [
-          u(r.$slots, "filters")
+        class: d([
+          "shrink-0 border-r border-line p-6",
+          e.compact ? "w-[220px]" : "w-[300px]",
+          e.fill && "relative overflow-y-auto"
         ])
-      ], 10, g)) : c("", !0),
-      f("div", z, [
-        i(s) ? c("", !0) : (o(), d("div", N, [
-          m(x, {
+      }, [
+        u("div", g, [
+          c(s.$slots, "filters")
+        ])
+      ], 10, $)) : m("", !0),
+      u("div", {
+        class: d(["min-w-0 flex-1", e.fill && "flex min-h-0 flex-col"])
+      }, [
+        o(r) ? m("", !0) : (i(), f("div", B, [
+          p(v, {
             class: "pointer-coarse:min-h-touch",
             "aria-haspopup": "dialog",
             "aria-expanded": t.value,
             onClick: l[0] || (l[0] = (n) => t.value = !0)
           }, {
             leading: a(() => [
-              m(i(L), {
+              p(o(C), {
                 class: "size-4",
                 "aria-hidden": "true"
               })
             ]),
             default: a(() => [
-              p(" " + b(e.filterCount > 0 ? `${e.filtersLabel} (${e.filterCount})` : e.filtersLabel), 1)
+              x(" " + b(e.filterCount > 0 ? `${e.filtersLabel} (${e.filterCount})` : e.filtersLabel), 1)
             ]),
             _: 1
           }, 8, ["aria-expanded"])
         ])),
-        u(r.$slots, "default")
-      ]),
-      i(s) ? c("", !0) : (o(), C($, {
+        c(s.$slots, "default")
+      ], 2),
+      o(r) ? m("", !0) : (i(), h(w, {
         key: 1,
         open: t.value,
         "onUpdate:open": l[2] || (l[2] = (n) => t.value = n),
@@ -59,28 +68,28 @@ const w = { class: "flex w-full" }, g = ["aria-label"], B = { class: "flex flex-
         side: "left"
       }, {
         footer: a(() => [
-          m(x, {
+          p(v, {
             variant: "primary",
             size: "lg",
             block: "",
             onClick: l[1] || (l[1] = (n) => t.value = !1)
           }, {
             default: a(() => [
-              p(b(e.applyLabel), 1)
+              x(b(e.applyLabel), 1)
             ]),
             _: 1
           })
         ]),
         default: a(() => [
-          f("div", S, [
-            u(r.$slots, "filters")
+          u("div", z, [
+            c(s.$slots, "filters")
           ])
         ]),
         _: 3
       }, 8, ["open", "title", "close-label"]))
-    ]));
+    ], 2));
   }
 });
 export {
-  M as default
+  E as default
 };

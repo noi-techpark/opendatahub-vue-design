@@ -1,3 +1,4 @@
+type TabPosition = 'start' | 'center' | 'end';
 type __VLS_Props = {
     /** Heading in the header and the dialog's accessible name; kept as a screen-reader-only title when `headerless`. */
     title: string;
@@ -19,6 +20,14 @@ type __VLS_Props = {
     minimizable?: boolean;
     /** Accessible name of the minimize button; pass a translation. */
     minimizeLabel?: string;
+    /**
+     * Where the tab of a minimized drawer sits along its edge: `start` is the top of a side drawer,
+     * just below the app header, or the left of a bottom sheet. Unset, a side drawer's tab sits at
+     * the `end` and a bottom sheet's at the `center`.
+     */
+    tabPosition?: TabPosition;
+    /** `accent` fills the tab with the accent green, for a tab that must not be missed. */
+    tabTone?: 'neutral' | 'accent';
 };
 type __VLS_Slots = {
     /** Scrollable body of the drawer. */
@@ -49,6 +58,7 @@ declare const __VLS_base: import('vue').DefineComponent<__VLS_PublicProps, {}, {
     closeLabel: string;
     modal: boolean;
     minimizeLabel: string;
+    tabTone: "neutral" | "accent";
 }, {}, {}, {}, string, import('vue').ComponentProvideOptions, false, {}, any>;
 declare const __VLS_export: __VLS_WithSlots<typeof __VLS_base, __VLS_Slots>;
 declare const _default: typeof __VLS_export;

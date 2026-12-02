@@ -11,6 +11,11 @@ type __VLS_Props = {
     compact?: boolean;
     /** Drops the sidebar on desktop to give the content the full width, e.g. while a preview is docked. */
     filtersHidden?: boolean;
+    /**
+     * Fills the height of a flex column, such as AppShell's `fill` content: the sidebar scrolls on its
+     * own and the content column is a flex column for a table or a list that scrolls in turn.
+     */
+    fill?: boolean;
 };
 type __VLS_Slots = {
     /** Filter controls; shown in a sidebar on desktop and in a left drawer below 1024px, never both at once. */
