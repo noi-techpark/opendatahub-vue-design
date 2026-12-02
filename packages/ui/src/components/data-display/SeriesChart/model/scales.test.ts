@@ -3,7 +3,7 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
 
 import { describe, expect, it } from 'vitest'
-import { alignedScale, decimalsOf, floorAtZero, groupByUnit, niceScale } from './scales'
+import { alignedScale, decimalsOf, floorAtZero, groupByUnit, niceScale, withHeadroom } from './scales'
 import type { NumberSeries } from './types'
 
 describe('niceScale', () => {
@@ -68,6 +68,25 @@ describe('floorAtZero', () => {
   it('keeps a series far from zero or below it as it is', () => {
     expect(floorAtZero(980, 1020)).toBe(980)
     expect(floorAtZero(-7, 12)).toBe(-7)
+  })
+})
+
+describe('withHeadroom', () => {
+  it('leaves room above the highest and below the lowest value, so a nice scale ends past them', () => {
+    expect(withHeadroom(100, 200)).toEqual({ min: 95, max: 205 })
+    const scale = niceScale(...(Object.values(withHeadroom(0, 240)) as [number, number]), 4)
+    expect(scale.hi).toBeGreaterThan(240)
+  })
+
+  it('never crosses zero', () => {
+    expect(withHeadroom(0, 100)).toEqual({ min: 0, max: 105 })
+    expect(withHeadroom(2, 100).min).toBe(0)
+    expect(withHeadroom(-100, 0)).toEqual({ min: -105, max: 0 })
+    expect(withHeadroom(-10, 10)).toEqual({ min: -11, max: 11 })
+  })
+
+  it('leaves a constant series as it is', () => {
+    expect(withHeadroom(50, 50)).toEqual({ min: 50, max: 50 })
   })
 })
 

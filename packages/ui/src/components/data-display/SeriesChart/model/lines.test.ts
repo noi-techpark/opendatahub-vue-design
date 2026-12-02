@@ -3,7 +3,7 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
 
 import { describe, expect, it, vi } from 'vitest'
-import { clipToRange, countInRange, createArrayMemo, extent, finiteNumbers, gapThreshold, linePath, lineRuns, lowerBound } from './lines'
+import { clipToRange, countInRange, createArrayMemo, extent, finiteNumbers, gapThreshold, interpolate, linePath, lineRuns, lowerBound, stepPath } from './lines'
 import type { NumberPoint } from './types'
 
 const MIN = 60_000
@@ -62,11 +62,12 @@ describe('gapThreshold', () => {
 
 describe('clipToRange', () => {
   const range = { from: 10 * MIN, to: 20 * MIN }
+  const joining = (threshold: number) => ({ threshold, valueBetween: interpolate })
 
   it('interpolates the value at each edge from a near neighbour', () => {
     const points = every5min([0, 10, 20, 30, 40, 50], 2 * MIN)
     // 2, 7, 12, 17, 22, 27 minutes
-    expect(clipToRange(points, range, 15 * MIN)).toEqual([
+    expect(clipToRange(points, range, joining(15 * MIN))).toEqual([
       { t: 10 * MIN, value: 16 },
       { t: 12 * MIN, value: 20 },
       { t: 17 * MIN, value: 30 },
@@ -77,7 +78,7 @@ describe('clipToRange', () => {
   it('leaves out a neighbour beyond the gap threshold', () => {
     // A value of 500 a month before the range, then the range's own
     const points = [{ t: range.from - 30 * DAY, value: 500 }, ...every5min([40, 59, 45], range.from)]
-    const clipped = clipToRange(points, range, 15 * MIN)
+    const clipped = clipToRange(points, range, joining(15 * MIN))
     expect(clipped.map((p) => p.value)).toEqual([40, 59, 45])
     expect(extent(clipped)).toEqual({ min: 40, max: 59 })
   })
@@ -87,11 +88,24 @@ describe('clipToRange', () => {
       { t: 5 * MIN, value: 0 },
       { t: 25 * MIN, value: 20 },
     ]
-    expect(clipToRange(points, range, 30 * MIN)).toEqual([
+    expect(clipToRange(points, range, joining(30 * MIN))).toEqual([
       { t: 10 * MIN, value: 5 },
       { t: 20 * MIN, value: 15 },
     ])
-    expect(clipToRange(points, range, 10 * MIN)).toEqual([])
+    expect(clipToRange(points, range, joining(10 * MIN))).toEqual([])
+  })
+
+  it('carries the value held from outside to the edges', () => {
+    const points = [
+      { t: 5 * MIN, value: 0 },
+      { t: 15 * MIN, value: 7 },
+      { t: 25 * MIN, value: 20 },
+    ]
+    expect(clipToRange(points, range, { threshold: Infinity, valueBetween: (a) => a.value })).toEqual([
+      { t: 10 * MIN, value: 0 },
+      { t: 15 * MIN, value: 7 },
+      { t: 20 * MIN, value: 7 },
+    ])
   })
 })
 
@@ -131,6 +145,23 @@ describe('linePath', () => {
       (v) => 100 - v,
     )
     expect(path).toBe('M0.0 100.0L10.0 90.0M30.0 95.0h0')
+  })
+})
+
+describe('stepPath', () => {
+  it('holds each value flat until the next one, then steps to it', () => {
+    const path = stepPath(
+      [
+        [
+          { t: 0, value: 0 },
+          { t: 1, value: 10 },
+          { t: 3, value: 5 },
+        ],
+      ],
+      (t) => t * 10,
+      (v) => 100 - v,
+    )
+    expect(path).toBe('M0.0 100.0H10.0V90.0H30.0V95.0')
   })
 })
 

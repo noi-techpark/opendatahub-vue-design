@@ -4,7 +4,6 @@
 
 import { computed, type Ref } from 'vue'
 import { segmentAt } from '../model/bands'
-import { numberAt } from '../model/cursor'
 import type { LegendEntry } from '../model/entries'
 import { formatValue, legendText } from '../model/labels'
 import type { ChartLayout } from './useChartLayout'
@@ -35,16 +34,16 @@ export const useChartReadout = (series: ChartSeriesModel, layout: ChartLayout, t
     const at = cursor.value
     if (!inRange(at)) return []
     return lineEntries.value.flatMap((e) => {
-      const point = numberAt(e.series.points, at, e.threshold)
+      const reading = e.policy.read(e.series.points, at)
       const axis = layout.axisFor(e.series.unit)
-      return point == null || axis == null
+      return reading == null || axis == null
         ? []
         : [
             {
               key: e.series.key,
               style: e.style,
-              x: layout.x(point.t),
-              y: axis.y(point.value),
+              x: layout.x(reading.held ? at : reading.point.t),
+              y: axis.y(reading.point.value),
             },
           ]
     })
@@ -61,8 +60,10 @@ export const useChartReadout = (series: ChartSeriesModel, layout: ChartLayout, t
 
   const readingOf = (e: Entry, at: number): string => {
     if (e.series.kind === 'number') {
-      const point = numberAt(e.series.points, at, e.threshold)
-      return point == null ? '–' : formatValue(point.value, e.series.unit, locale.value)
+      const reading = e.policy.read(e.series.points, at)
+      if (reading == null) return '–'
+      const value = formatValue(reading.point.value, e.series.unit, locale.value)
+      return reading.held ? t('heldValue', { value, time: text.value.since(reading.point.t, at) }) : value
     }
     return segmentAt(segmentsOf(e as Entry<StringSeries>), at)?.value ?? '–'
   }

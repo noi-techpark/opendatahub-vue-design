@@ -20,7 +20,7 @@ import { legendText } from './model/labels'
 import type { ChartProps } from './model/props'
 import { createChartText } from './model/text'
 import type { LabelKey, SeriesChartLabels } from './model/text'
-import type { ChartRange, ChartSeries } from './model/types'
+import type { ChartGaps, ChartRange, ChartSeries } from './model/types'
 import ChartBandLanes from './parts/ChartBandLanes.vue'
 import ChartLegend from './parts/ChartLegend.vue'
 import ChartMarker from './parts/ChartMarker.vue'
@@ -41,6 +41,8 @@ const props = withDefaults(
     loading?: boolean
     /** Replaces the chart with this already-worded message, or with the `error` slot. */
     error?: string
+    /** How a line crosses the time between two values: `break` leaves it open past the series' gap threshold, `hold` keeps each value until the next as a step line, `connect` draws a straight segment however long the pause. `hold` and `connect` dot the values on the line while they are few enough for its width and it is not decimated, and state lanes follow the same rule: with `break` a state lasts at most until the gap threshold, otherwise until the next state. */
+    gaps?: ChartGaps
     /** Keeps the line of values under the legend on a desktop too, where the tooltip reads them as well; it is always there on a narrow screen and after a touch. */
     valueRow?: boolean
     /** Strings the chart writes itself; any key left out keeps its English default. Pass translations. */
@@ -50,7 +52,7 @@ const props = withDefaults(
     /** Writes a moment in the readings, the table and the state spans, in place of the locale's short date and time; for a page that writes every date in one fixed form. */
     formatDateTime?: (ms: number) => string
   }>(),
-  { now: undefined, loading: false, error: undefined, valueRow: false, labels: () => ({}), locale: undefined, formatDateTime: undefined },
+  { now: undefined, loading: false, error: undefined, gaps: 'break', valueRow: false, labels: () => ({}), locale: undefined, formatDateTime: undefined },
 )
 
 defineSlots<{
@@ -69,6 +71,9 @@ const t = (key: LabelKey) => text.value.t(key)
 const raw = (key: keyof SeriesChartLabels) => text.value.raw(key)
 
 const clipId = useId()
+// A line on the lowest or highest gridline keeps the half of its stroke and
+// its dots that fall past the plot
+const CLIP_BLEED = 4
 const host = ref<HTMLElement>()
 const hostWidth = useElementWidth(host)
 
@@ -111,6 +116,9 @@ const propsWith = (series: () => ChartProps['series']): ChartProps => ({
   },
   get valueRow() {
     return props.valueRow
+  },
+  get gaps() {
+    return props.gaps
   },
 })
 const allProps = propsWith(() => styled.value)
@@ -254,7 +262,7 @@ const tableHeaders = computed(() => ({
           >
             <defs>
               <clipPath :id="clipId">
-                <rect :x="ml" :y="top" :width="plotW" :height="plotH" />
+                <rect :x="ml" :y="top - CLIP_BLEED" :width="plotW" :height="plotH + 2 * CLIP_BLEED" />
               </clipPath>
             </defs>
 
@@ -281,6 +289,16 @@ const tableHeaders = computed(() => ({
                 stroke-linecap="round"
                 data-testid="series-chart-line"
               />
+              <g
+                v-for="line in drawnLines"
+                :key="`dots-${line.key}`"
+                :class="[line.style.stroke, { 'opacity-15': highlighted != null && line.key !== highlighted }]"
+                class="fill-surface"
+                stroke-width="1.25"
+                data-testid="series-chart-dots"
+              >
+                <circle v-for="(dot, i) in line.dots" :key="i" :cx="dot.x" :cy="dot.y" r="2.25" />
+              </g>
             </g>
 
             <ChartBandLanes :lanes="lanes" :ml="ml" />

@@ -583,3 +583,66 @@ describe('SeriesChart with many series', () => {
     expect(tooltip.get('[data-testid="chart-tooltip-more"]').text()).toBe('and 22 more')
   })
 })
+
+describe('SeriesChart gaps', () => {
+  // On change: 231 at 12:00, 240 at 12:05, then nothing until 18:00
+  const onChange: NumberSeries = {
+    ...line('free', 'spaces'),
+    points: [
+      { t: from, value: 231 },
+      { t: from + 5 * MIN, value: 240 },
+      { t: from + 6 * 60 * MIN, value: 236 },
+    ],
+  }
+  const pathOf = (wrapper: Wrapper) => wrapper.get('[data-testid="series-chart-line"]').attributes('d') ?? ''
+  const dotsOf = (wrapper: Wrapper) => wrapper.findAll('[data-testid="series-chart-dots"] circle')
+
+  it('breaks the line at a pause by default, without dots', () => {
+    const wrapper = mountChart({ series: [onChange] })
+    expect(pathOf(wrapper).match(/M/g)).toHaveLength(2)
+    expect(pathOf(wrapper)).not.toContain('H')
+    expect(dotsOf(wrapper)).toHaveLength(0)
+  })
+
+  it('holds each value until the next as one step line, dotting every value', () => {
+    const wrapper = mountChart({ series: [onChange], gaps: 'hold' })
+    expect(pathOf(wrapper).match(/M/g)).toHaveLength(1)
+    expect(pathOf(wrapper)).toMatch(/H[\d.]+V[\d.]+H[\d.]+V[\d.]+$/)
+    expect(dotsOf(wrapper)).toHaveLength(3)
+  })
+
+  it('connects the values with straight segments, dotting every value', () => {
+    const wrapper = mountChart({ series: [onChange], gaps: 'connect' })
+    expect(pathOf(wrapper).match(/M/g)).toHaveLength(1)
+    expect(pathOf(wrapper)).not.toContain('H')
+    expect(dotsOf(wrapper)).toHaveLength(3)
+  })
+
+  it('dots no line that is drawn decimated', () => {
+    const long: NumberSeries = {
+      ...line('a', '%'),
+      points: Array.from({ length: 1441 }, (_, i) => ({ t: from + i * MIN, value: i % 37 })),
+    }
+    expect(dotsOf(mountChart({ series: [long], gaps: 'hold' }))).toHaveLength(0)
+  })
+
+  it('reads a held value with the time it was measured', async () => {
+    const wrapper = mountChart({ series: [onChange], gaps: 'hold' })
+    await plot(wrapper).trigger('keydown', { key: 'Home' })
+    for (let i = 0; i < 10; i++) await plot(wrapper).trigger('keydown', { key: 'ArrowRight' })
+    expect(wrapper.get('[data-testid="chart-readout-value"]').text()).toBe(`240 spaces · since ${new Date(from + 5 * MIN).toLocaleTimeString('en-GB', { hour: '2-digit', minute: '2-digit' })}`)
+  })
+
+  it('writes only the time of a held value measured that day, even where the page fixes its dates', async () => {
+    const wrapper = mountChart({ series: [onChange], gaps: 'hold', formatDateTime: (ms: number) => `@${ms}` })
+    await plot(wrapper).trigger('keydown', { key: 'Home' })
+    for (let i = 0; i < 10; i++) await plot(wrapper).trigger('keydown', { key: 'ArrowRight' })
+    expect(wrapper.get('[data-testid="chart-readout-value"]').text()).toMatch(/^240 spaces · since \d\d:05$/)
+  })
+
+  it('ends the value axis past the highest value', () => {
+    const wrapper = mountChart({ series: [{ ...onChange, points: [{ t: from, value: 0 }, { t: from + MIN, value: 240 }] }] })
+    const ticks = wrapper.findAll('[data-testid="series-chart-plot"] text').map((t) => Number(t.text().replace(/,/g, '')))
+    expect(Math.max(...ticks.filter(Number.isFinite))).toBeGreaterThan(240)
+  })
+})

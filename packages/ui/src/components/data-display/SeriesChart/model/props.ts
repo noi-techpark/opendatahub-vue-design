@@ -2,7 +2,7 @@
 //
 // SPDX-License-Identifier: AGPL-3.0-or-later
 
-import type { ChartRange, ChartSeries } from './types'
+import type { ChartGaps, ChartRange, ChartSeries } from './types'
 
 /** What a chart is given; the composables of the chart read it. */
 export interface ChartProps {
@@ -12,4 +12,5 @@ export interface ChartProps {
   loading?: boolean
   error?: string
   valueRow?: boolean
+  gaps: ChartGaps
 }

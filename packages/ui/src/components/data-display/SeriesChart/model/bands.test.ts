@@ -4,6 +4,7 @@
 
 import { describe, expect, it } from 'vitest'
 import { bandSegments, bandTintIndex, labelFits, segmentAt } from './bands'
+import { gapThreshold } from './lines'
 import type { StringPoint } from './types'
 
 const MIN = 60_000
@@ -12,11 +13,12 @@ const at = (minutes: number, value: string): StringPoint => ({
   value,
 })
 const range = { from: 0, to: 600 * MIN }
+const segments = (points: StringPoint[]) => bandSegments(points, 1800, range, gapThreshold(points, 1800))
 
 describe('bandSegments', () => {
   it('holds a value until the next one and merges repeated values', () => {
     const points = [at(0, 'LOW'), at(30, 'LOW'), at(60, 'HIGH'), at(90, 'LOW')]
-    expect(bandSegments(points, 1800, range)).toEqual([
+    expect(segments(points)).toEqual([
       { from: 0, to: 60 * MIN, value: 'LOW' },
       { from: 60 * MIN, to: 90 * MIN, value: 'HIGH' },
       { from: 90 * MIN, to: 120 * MIN, value: 'LOW' },
@@ -25,9 +27,18 @@ describe('bandSegments', () => {
 
   it('leaves a gap where values are missing', () => {
     const points = [0, 30, 60, 90, 300, 330].map((m) => at(m, 'LOW'))
-    expect(bandSegments(points, 1800, range)).toEqual([
+    expect(segments(points)).toEqual([
       { from: 0, to: 120 * MIN, value: 'LOW' },
       { from: 300 * MIN, to: 360 * MIN, value: 'LOW' },
+    ])
+  })
+
+  it('holds a value over a pause of any length with an endless threshold', () => {
+    const points = [at(0, 'LOW'), at(30, 'HIGH'), at(300, 'LOW')]
+    expect(bandSegments(points, 1800, range, Infinity)).toEqual([
+      { from: 0, to: 30 * MIN, value: 'LOW' },
+      { from: 30 * MIN, to: 300 * MIN, value: 'HIGH' },
+      { from: 300 * MIN, to: 330 * MIN, value: 'LOW' },
     ])
   })
 
@@ -36,14 +47,14 @@ describe('bandSegments', () => {
       const m = -60 + i * 30
       return at(m, m < 300 ? 'HIGH' : 'LOW')
     })
-    expect(bandSegments(points, 1800, range)).toEqual([
+    expect(segments(points)).toEqual([
       { from: 0, to: 300 * MIN, value: 'HIGH' },
       { from: 300 * MIN, to: 600 * MIN, value: 'LOW' },
     ])
   })
 
   it('is empty without points', () => {
-    expect(bandSegments([], 1800, range)).toEqual([])
+    expect(segments([])).toEqual([])
   })
 })
 

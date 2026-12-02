@@ -5,20 +5,23 @@
 import { computed, type Ref } from 'vue'
 import { bandTintIndex, labelFits } from '../model/bands'
 import { formatTick, unitName } from '../model/labels'
-import { createArrayMemo, extent, linePath, lineRuns } from '../model/lines'
+import { countInRange, createArrayMemo, extent, lineRuns, lowerBound } from '../model/lines'
 import type { LineRuns } from '../model/lines'
 import type { ChartProps } from '../model/props'
-import { alignedScale, floorAtZero, niceScale } from '../model/scales'
+import { alignedScale, floorAtZero, niceScale, withHeadroom } from '../model/scales'
 import { bandTint } from '../model/seriesStyle'
 import type { ChartText, Translate } from '../model/text'
 import { timeTicks } from '../model/timeTicks'
-import type { StringSeries } from '../model/types'
+import type { NumberPoint, NumberSeries, StringSeries } from '../model/types'
 import type { ChartSeriesModel, Entry } from './useChartSeries'
 
 export const LANE_HEIGHT = 20
 const PLOT_HEIGHT = 200
 const LANE_STEP = LANE_HEIGHT + 18
 const PX_PER_BUCKET = 2
+// The values of a line are dotted while they lie at least this far apart on
+// average, so the dots never merge into a second, thicker line
+const PX_PER_DOT = 6
 // Generous widths of a character, so labels never run into each other
 const TICK_CHAR_PX = 7.2
 const SEGMENT_CHAR_PX = 7.5
@@ -31,7 +34,7 @@ const SEGMENT_CHAR_PX = 7.5
 export const useChartLayout = (props: ChartProps, series: ChartSeriesModel, hostWidth: Ref<number>, text: Ref<ChartText>) => {
   const t: Translate = (key, named) => text.value.t(key, named)
   const locale = computed(() => text.value.locale)
-  const { groups, lineEntries, bandEntries, clipped, segmentsOf, rangeKey } = series
+  const { groups, lineEntries, bandEntries, clipped, segmentsOf, drawKey } = series
   const runsMemo = createArrayMemo<LineRuns>()
 
   const width = computed(() => Math.max(240, Math.round(hostWidth.value)))
@@ -48,8 +51,8 @@ export const useChartLayout = (props: ChartProps, series: ChartSeriesModel, host
     return groups.value.units.map((unit, index) => {
       const values = lineEntries.value.filter((e) => e.series.unit === unit).flatMap(clipped)
       const { min, max } = extent(values)
-      const lo = floorAtZero(min, max)
-      const scale = index === 0 ? niceScale(lo, max, tickCount.value) : alignedScale(lo, max, intervals)
+      const room = withHeadroom(floorAtZero(min, max), max)
+      const scale = index === 0 ? niceScale(room.min, room.max, tickCount.value) : alignedScale(room.min, room.max, intervals)
       intervals = scale.ticks.length - 1
       const span = scale.hi - scale.lo || 1
       return {
@@ -84,18 +87,28 @@ export const useChartLayout = (props: ChartProps, series: ChartSeriesModel, host
 
   const axisFor = (unit: string) => axes.value.find((a) => a.unit === unit)
 
+  // Each value in the range, when the policy dots them, the line is drawn
+  // whole and the values are few enough for the width
+  const dotsOf = (e: Entry<NumberSeries>, decimated: boolean): NumberPoint[] => {
+    const points = e.series.points
+    if (!e.policy.dots || decimated || countInRange(points, props.range) > plotW.value / PX_PER_DOT) return []
+    return points.slice(lowerBound(points, props.range.from), lowerBound(points, props.range.to + 1))
+  }
+
   const lines = computed(() => {
     const buckets = Math.max(10, Math.floor(plotW.value / PX_PER_BUCKET))
     return lineEntries.value.map((e) => {
       const axis = axisFor(e.series.unit)
-      const { runs, decimated } = runsMemo(e.series.points, `${rangeKey.value}|${buckets}`, () =>
-        lineRuns(clipped(e), e.threshold, buckets),
+      const { runs, decimated } = runsMemo(e.series.points, `${drawKey.value}|${buckets}`, () =>
+        lineRuns(clipped(e), e.policy.threshold, buckets),
       )
+      const dots = axis ? dotsOf(e, decimated).map((p) => ({ x: x(p.t), y: axis.y(p.value) })) : []
       return {
         key: e.series.key,
         style: e.style,
         decimated,
-        d: axis ? linePath(runs, x, axis.y) : '',
+        d: axis ? e.policy.path(runs, x, axis.y) : '',
+        dots,
       }
     })
   })

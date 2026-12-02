@@ -80,6 +80,20 @@ export const alignedScale = (min: number, max: number, intervals: number): Linea
 // starts at zero, so a level is not read as a swing
 export const floorAtZero = (min: number, max: number): number => (min >= 0 && min <= (max - min) * 0.5 ? 0 : min)
 
+const HEADROOM = 0.05
+
+// A margin of a twentieth of the spread above the highest value and below the
+// lowest, so a line at either is not drawn on the edge of the plot. A margin
+// never crosses zero: a count keeps zero as its floor
+export const withHeadroom = (min: number, max: number): { min: number; max: number } => {
+  const pad = (max - min) * HEADROOM
+  if (!Number.isFinite(pad) || pad <= 0) return { min, max }
+  return {
+    min: min >= 0 ? Math.max(0, min - pad) : min - pad,
+    max: max <= 0 ? Math.min(0, max + pad) : max + pad,
+  }
+}
+
 export const MAX_UNITS = 2
 
 export interface UnitGroups {

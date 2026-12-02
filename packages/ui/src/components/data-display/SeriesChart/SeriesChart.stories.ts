@@ -79,6 +79,24 @@ const outage: NumberSeries = {
   points: sampled(5, (m) => (m > 6 * 60 && m < 9 * 60 ? undefined : Math.round(120 + 90 * day(m)))),
 }
 
+// Free spaces reported on change only, with pauses of half an hour to six hours
+const changes = [0, 35, 80, 150, 190, 230, 300, 420, 445, 470, 520, 560, 600, 780, 820, 860, 940, 1000, 1130, 1210, 1290, 1379, 1440]
+const onChange: NumberSeries = {
+  key: 'free-on-change',
+  kind: 'number',
+  label: 'Free spaces',
+  detail: 'Parking Zumis',
+  unit: 'spaces',
+  period: 300,
+  points: changes.map((m, i) => ({ t: start + m * MIN, value: [231, 228, 240, 236, 219, 205, 211][i % 7]! })),
+}
+
+const levelOnChange: StringSeries = {
+  ...level,
+  key: 'level-on-change',
+  points: [0, 150, 600, 1130].map((m, i) => ({ t: start + m * MIN, value: ['LOW', 'MEDIUM', 'HIGH', 'MEDIUM'][i]! })),
+}
+
 const forecast: NumberSeries = {
   ...occupied,
   key: 'occupied-forecast',
@@ -122,8 +140,31 @@ export const OnlyStates: Story = { args: { series: [level] } }
 /** With `now` inside the range the chart marks the present and shades what follows; a series marked `forecast` says so in the legend. */
 export const Forecast: Story = { args: { series: [occupied, forecast], now: start + 12 * 60 * MIN } }
 
-/** A pause in the data longer than twice the series' `period` (or three times its median step) leaves the line open instead of joining the two sides. */
-export const Gaps: Story = { args: { series: [outage] } }
+/**
+ * `gaps` says how a line crosses the time between two values, here for a parking sensor that reports only when its count changes.
+ * - `break`, the default: a pause longer than twice the series' `period` (or three times its median step) leaves the line open, as for an outage; a state lasts at most that long.
+ * - `hold`: each value holds until the next one, a step line without breaks; the cursor reads a held value with the time it was measured ("231 spaces · since 15:21"), and a state holds until the next one.
+ * - `connect`: every two values are joined by a straight segment.
+ *
+ * With `hold` and `connect` small hollow dots mark the measured values, so the line shows where it only holds or joins; they are left out of a decimated line and of one whose values lie less than 6 px apart on average.
+ */
+export const Gaps: Story = {
+  render: (args) => ({
+    components: { SeriesChart },
+    setup: () => ({ args, series: [onChange, levelOnChange], outage }),
+    template: `
+      <div class="flex flex-col gap-6">
+        <section v-for="gaps in ['break', 'hold', 'connect']" :key="gaps" class="flex flex-col gap-2">
+          <h3 class="text-body-sm font-semibold">gaps: '{{ gaps }}'</h3>
+          <SeriesChart v-bind="args" :series="series" :gaps="gaps" />
+        </section>
+        <section class="flex flex-col gap-2">
+          <h3 class="text-body-sm font-semibold">gaps: 'break', an outage in a regular series</h3>
+          <SeriesChart v-bind="args" :series="[outage]" />
+        </section>
+      </div>`,
+  }),
+}
 
 /** A minute-by-minute day has more values than the plot has pixels; the line is drawn decimated, keeping the lowest and highest value of every stretch so peaks survive, and the count under the plot says so. */
 export const LongSeries: Story = { args: { series: [pointsOnTheMinute] } }

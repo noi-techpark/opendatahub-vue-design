@@ -14,6 +14,16 @@ export interface ChartRange {
   to: number
 }
 
+/**
+ * How a chart draws the time between two values of a series.
+ * - `break` joins values with straight segments and leaves the line open where two values are further apart than the
+ *   gap threshold of the series: a pause is missing data.
+ * - `hold` keeps each value until the next one, a step line without breaks: a pause is an unchanged value, as with a
+ *   sensor that reports on change.
+ * - `connect` joins every two values with a straight segment, however far apart.
+ */
+export type ChartGaps = 'break' | 'hold' | 'connect'
+
 /** A text value at a moment, for a series of states. */
 export interface StringPoint {
   /** Milliseconds since the epoch. */
@@ -30,7 +40,7 @@ interface SeriesBase {
   detail?: string
   /** Marks the legend entry as a forecast. */
   forecast?: boolean
-  /** Seconds between two values. A gap longer than twice this, or than three times the median step, breaks the line. */
+  /** Seconds between two values. With `gaps: 'break'`, a gap longer than twice this, or than three times the median step, breaks the line. */
   period: number
   /** Position of the series in the whole page, so it keeps its colour and marker across charts; its position in this chart when unset. */
   styleIndex?: number

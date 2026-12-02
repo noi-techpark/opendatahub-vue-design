@@ -2,7 +2,6 @@
 //
 // SPDX-License-Identifier: AGPL-3.0-or-later
 
-import { gapThreshold } from './lines'
 import type { ChartRange, StringPoint } from './types'
 
 export interface BandSegment {
@@ -12,10 +11,14 @@ export interface BandSegment {
 }
 
 // A value holds until the next one, or for one period when the next is
-// further than the gap threshold or missing. Neighbours with the same value
+// further than the threshold or missing. Neighbours with the same value
 // merge; segments are clipped to the range
-export const bandSegments = (points: readonly StringPoint[], periodSeconds: number, range: ChartRange): BandSegment[] => {
-  const threshold = gapThreshold(points, periodSeconds)
+export const bandSegments = (
+  points: readonly StringPoint[],
+  periodSeconds: number,
+  range: ChartRange,
+  threshold: number,
+): BandSegment[] => {
   const segments: BandSegment[] = []
   for (let i = 0; i < points.length; i++) {
     const point = points[i]

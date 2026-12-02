@@ -62,6 +62,8 @@ export interface SeriesChartLabels {
   tooltipValue: string
   /** The last line of a tooltip that reads only the series nearest the pointer: `{count}` others. */
   tooltipMore: string
+  /** A value the line holds from an earlier time, with `gaps: 'hold'`: `{value}` and the `{time}` it was measured. */
+  heldValue: string
   /** Accessible name of the legend, whose entries hide and show their series. */
   legendLabel: string
   /** Label of the box that finds series in a long legend. */
@@ -104,6 +106,7 @@ export const defaultSeriesChartLabels: SeriesChartLabels = {
   tooltipWithDetail: ' · {detail}: {value}',
   tooltipValue: ': {value}',
   tooltipMore: 'and {count} more',
+  heldValue: '{value} · since {time}',
   legendLabel: 'Series; press one to hide or show it',
   legendFilter: 'Find a series',
   legendNone: 'No series matches.',
@@ -132,6 +135,8 @@ export interface ChartText {
   locale: string | undefined
   /** A moment as the chart writes it: date and time, in the browser's zone. */
   dateTime: (ms: number) => string
+  /** The moment `ms` as read at the moment `at`: only its time when both fall on one day, else as `dateTime`. */
+  since: (ms: number, at: number) => string
 }
 
 export const createChartText = (options: {
@@ -150,7 +155,10 @@ export const createChartText = (options: {
     minute: '2-digit',
     hourCycle: 'h23',
   })
+  const clock = new Intl.DateTimeFormat(locale, { hour: '2-digit', minute: '2-digit', hourCycle: 'h23' })
   const numbers = new Intl.NumberFormat(locale, { maximumFractionDigits: 0 })
+  const dateTime = options.formatDateTime ?? ((ms: number) => stamp.format(ms))
+  const sameDay = (a: number, b: number) => new Date(a).toDateString() === new Date(b).toDateString()
   return {
     t: (key, named) => fill(labels[key], named),
     raw: (key) => labels[key],
@@ -160,6 +168,7 @@ export const createChartText = (options: {
       return fill(template, { count: numbers.format(count) })
     },
     locale,
-    dateTime: options.formatDateTime ?? ((ms) => stamp.format(ms)),
+    dateTime,
+    since: (ms, at) => (sameDay(ms, at) ? clock.format(ms) : dateTime(ms)),
   }
 }

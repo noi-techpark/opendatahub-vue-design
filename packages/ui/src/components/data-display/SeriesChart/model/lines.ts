@@ -44,12 +44,19 @@ export const gapThreshold = (points: readonly Timed[], periodSeconds: number): n
   return Math.max(byPeriod, 3 * steps[(steps.length - 1) >> 1]!)
 }
 
-const interpolate = (a: NumberPoint, b: NumberPoint, t: number): number => a.value + ((b.value - a.value) * (t - a.t)) / (b.t - a.t)
+export const interpolate = (a: NumberPoint, b: NumberPoint, t: number): number => a.value + ((b.value - a.value) * (t - a.t)) / (b.t - a.t)
+
+/** How a line gets from one value to the next: within how long a step, and at what value in between. */
+export interface Joining {
+  threshold: number
+  valueBetween: (a: NumberPoint, b: NumberPoint, t: number) => number
+}
 
 // The values inside the range, and where the line crosses an edge of it the
-// value there, interpolated from the neighbour outside. A neighbour further
-// than the threshold is a gap, so it adds nothing
-export const clipToRange = (points: readonly NumberPoint[], range: ChartRange, threshold: number): NumberPoint[] => {
+// value there, taken from the neighbour outside. A neighbour further than
+// the threshold is a gap, so it adds nothing
+export const clipToRange = (points: readonly NumberPoint[], range: ChartRange, joining: Joining): NumberPoint[] => {
+  const { threshold, valueBetween } = joining
   const start = lowerBound(points, range.from)
   const end = lowerBound(points, range.to + 1)
   const inside = points.slice(start, end)
@@ -58,13 +65,10 @@ export const clipToRange = (points: readonly NumberPoint[], range: ChartRange, t
   const first = inside[0] ?? after
   const last = inside[inside.length - 1] ?? before
   if (before != null && first != null && first.t - before.t <= threshold) {
-    inside.unshift({
-      t: range.from,
-      value: interpolate(before, first, range.from),
-    })
+    inside.unshift({ t: range.from, value: valueBetween(before, first, range.from) })
   }
   if (after != null && last != null && after.t - last.t <= threshold) {
-    inside.push({ t: range.to, value: interpolate(last, after, range.to) })
+    inside.push({ t: range.to, value: valueBetween(last, after, range.to) })
   }
   return inside
 }
@@ -94,15 +98,31 @@ export const lineRuns = (points: readonly NumberPoint[], threshold: number, buck
   return { runs, decimated }
 }
 
-// A lone value is a zero-length segment, drawn as a dot by the round cap
-export const linePath = (runs: readonly NumberPoint[][], x: (t: number) => number, y: (value: number) => number, digits = 1): string =>
+type Place = (t: number) => number
+
+// How a run goes on to its next value, at x and y already written out
+type Segment = (x: string, y: string) => string
+
+const runsPath = (runs: readonly NumberPoint[][], x: Place, y: Place, digits: number, segment: Segment): string =>
   runs
-    .map(
-      (run) =>
-        run.map((p, i) => `${i === 0 ? 'M' : 'L'}${x(p.t).toFixed(digits)} ${y(p.value).toFixed(digits)}`).join('') +
-        (run.length === 1 ? 'h0' : ''),
-    )
+    .map((run) => {
+      const d = run.map((p, i) => {
+        const px = x(p.t).toFixed(digits)
+        const py = y(p.value).toFixed(digits)
+        return i === 0 ? `M${px} ${py}` : segment(px, py)
+      })
+      return d.join('') + (run.length === 1 ? 'h0' : '')
+    })
     .join('')
+
+// Straight segments between values. A lone value is a zero-length segment,
+// drawn as a dot by the round cap
+export const linePath = (runs: readonly NumberPoint[][], x: Place, y: Place, digits = 1): string =>
+  runsPath(runs, x, y, digits, (px, py) => `L${px} ${py}`)
+
+// Each value held flat until the next one, where the line steps to it
+export const stepPath = (runs: readonly NumberPoint[][], x: Place, y: Place, digits = 1): string =>
+  runsPath(runs, x, y, digits, (px, py) => `H${px}V${py}`)
 
 export const extent = (points: readonly NumberPoint[]): { min: number; max: number } => {
   let min = Infinity

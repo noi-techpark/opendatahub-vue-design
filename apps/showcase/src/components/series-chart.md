@@ -17,11 +17,23 @@ The chart loads nothing and holds no range: it takes the series and the `range` 
 A series is `{ key, kind, label, period, points }` plus, by kind:
 
 - `kind: 'number'` takes a `unit` and `points` of `{ t, value }`. It is a line against the axis of its unit. The first unit takes the left axis, the second the right one, and a third is not drawn: the chart names it under the plot.
-- `kind: 'string'` takes `points` of `{ t, value: 'MEDIUM' }`. Each value holds until the next point, or for one `period`, and neighbours with the same value merge into one span.
+- `kind: 'string'` takes `points` of `{ t, value: 'MEDIUM' }`. Each value holds until the next point, and neighbours with the same value merge into one span. The last value holds for one `period`, and with `gaps: 'break'` so does a value whose next one lies past the gap threshold.
 
-`t` is milliseconds since the epoch and points are in time order. `period` is the seconds between two values: a step longer than twice that, or than three times the series' median step, is a gap and leaves the line open. Values that are not finite are dropped. The chart caches its work per `points` array and its length, so replace the array to change a series; an edit inside it goes unseen.
+`t` is milliseconds since the epoch and points are in time order. `period` is the seconds between two values: with `gaps: 'break'` a step longer than twice that, or than three times the series' median step, is a gap and leaves the line open. Values that are not finite are dropped. The chart caches its work per `points` array and its length, so replace the array to change a series; an edit inside it goes unseen.
 
 `label` is the short name in the legend, `detail` its second part (a station, say) and `forecast` marks it. `styleIndex` fixes the series' colour and marker by its position in the whole page, so it looks the same in every chart; without it the position in this chart counts.
+
+## Pauses in the data
+
+`gaps` says what the time between two values of a series means, and so how the line crosses it. The chart does not guess: the page that knows its data picks.
+
+- `break`, the default, reads a pause as missing data. Values are joined by straight segments, and a step longer than the gap threshold above leaves the line open.
+- `hold` reads a pause as an unchanged value, as for a sensor that reports only on change. The line is a step line that keeps each value until the next one, without breaks, and ends at the last value. Where the cursor falls on a held stretch it reads the value with the time it was measured: `231 spaces · since 15:21` (`labels.heldValue`; the date shows too when that time is on another day).
+- `connect` joins every two values with a straight segment, however far apart.
+
+With `hold` and `connect` the line no longer shows by its breaks where the values are, so each measured value gets a small hollow dot in the series' colour. The dots are left out when the line is drawn decimated or the values lie less than 6 px apart on average, where they would merge into a thicker line. State lanes follow `gaps` too: with `hold` and `connect` a state lasts until the next one.
+
+The value axis keeps a margin of a twentieth of the values' spread above the highest and below the lowest value before rounding to its ticks, so a line at either is not drawn on the edge of the plot; the margin never takes a positive series below zero.
 
 ## Colours and markers
 

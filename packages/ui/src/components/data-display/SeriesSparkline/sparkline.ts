@@ -2,7 +2,7 @@
 //
 // SPDX-License-Identifier: AGPL-3.0-or-later
 
-import { clipToRange, extent, gapThreshold, linePath, lineRuns } from '../SeriesChart/model/lines'
+import { clipToRange, extent, gapThreshold, interpolate, linePath, lineRuns } from '../SeriesChart/model/lines'
 import type { ChartRange, NumberPoint } from '../SeriesChart/model/types'
 
 export const SPARKLINE_BUCKETS = 60
@@ -12,7 +12,7 @@ export const SPARKLINE_BUCKETS = 60
 // open. Points are finite and in time order
 export const sparklinePath = (points: readonly NumberPoint[], range: ChartRange, periodSeconds: number): string => {
   const threshold = gapThreshold(points, periodSeconds)
-  const clipped = clipToRange(points, range, threshold)
+  const clipped = clipToRange(points, range, { threshold, valueBetween: interpolate })
   if (clipped.length === 0) return ''
   const { min, max } = extent(clipped)
   const span = range.to - range.from || 1

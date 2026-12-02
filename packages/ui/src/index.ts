@@ -195,6 +195,7 @@ export type { BandTint, MarkerShape, SeriesStyle } from './components/data-displ
 export { formatNumber, formatValue } from './components/data-display/SeriesChart/model/labels'
 export type { SeriesChartLabels } from './components/data-display/SeriesChart/model/text'
 export type {
+  ChartGaps,
   ChartRange,
   ChartSeries,
   NumberPoint,

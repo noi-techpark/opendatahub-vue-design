@@ -6,6 +6,8 @@ import { computed } from 'vue'
 import { bandSegments } from '../model/bands'
 import type { ChartProps } from '../model/props'
 import { chartState } from '../model/labels'
+import { gapPolicy } from '../model/gaps'
+import type { GapPolicy } from '../model/gaps'
 import { clipToRange, createArrayMemo, finiteNumbers, finiteTimes, gapThreshold } from '../model/lines'
 import { groupByUnit } from '../model/scales'
 import { seriesStyle } from '../model/seriesStyle'
@@ -15,7 +17,7 @@ import type { ChartSeries, NumberPoint, NumberSeries, StringPoint, StringSeries 
 export interface Entry<S extends ChartSeries = ChartSeries> {
   series: S
   style: SeriesStyle
-  threshold: number
+  policy: GapPolicy
 }
 
 /**
@@ -40,7 +42,7 @@ export const useChartSeries = (props: ChartProps) => {
       return {
         series: { ...series, points: clean.points } as ChartSeries,
         style: seriesStyle(series.styleIndex ?? i),
-        threshold: clean.threshold,
+        policy: gapPolicy(props.gaps, clean.threshold),
       }
     }),
   )
@@ -64,13 +66,14 @@ export const useChartSeries = (props: ChartProps) => {
 
   const bandEntries = computed(() => drawnEntries.value.filter((e) => e.series.kind === 'string') as Entry<StringSeries>[])
 
-  const rangeKey = computed(() => `${props.range.from}|${props.range.to}`)
+  // What the drawing of a series depends on besides its points
+  const drawKey = computed(() => `${props.range.from}|${props.range.to}|${props.gaps}`)
 
   const clipped = (e: Entry<NumberSeries>) =>
-    clipMemo(e.series.points, rangeKey.value, () => clipToRange(e.series.points, props.range, e.threshold))
+    clipMemo(e.series.points, drawKey.value, () => clipToRange(e.series.points, props.range, e.policy))
 
   const segmentsOf = (e: Entry<StringSeries>) =>
-    segmentsMemo(e.series.points, rangeKey.value, () => bandSegments(e.series.points, e.series.period, props.range))
+    segmentsMemo(e.series.points, drawKey.value, () => bandSegments(e.series.points, e.series.period, props.range, e.policy.threshold))
 
   const inRange = (t: number | undefined): t is number => t != null && t >= props.range.from && t <= props.range.to
 
@@ -80,7 +83,7 @@ export const useChartSeries = (props: ChartProps) => {
     drawnEntries,
     lineEntries,
     bandEntries,
-    rangeKey,
+    drawKey,
     clipped,
     segmentsOf,
     inRange,
