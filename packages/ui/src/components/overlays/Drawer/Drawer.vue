@@ -15,7 +15,7 @@ import {
   DialogTitle,
 } from 'reka-ui'
 import { computed, nextTick, ref, watch } from 'vue'
-import { focusRing, touchTarget } from '../../../utils/classes'
+import { focusRing } from '../../../utils/classes'
 import IconButton from '../../actions/IconButton/IconButton.vue'
 
 const props = withDefaults(
@@ -189,9 +189,8 @@ function onInteractOutside(event: Event) {
         type="button"
         aria-expanded="false"
         :class="[
-          'fixed z-50 flex max-w-[min(calc(100%-2rem),320px)] items-center gap-2 border border-line bg-surface px-3 py-2 text-body-sm font-bold text-ink shadow-[0_8px_24px_rgb(var(--color-ink)/0.14)] hover:bg-surface-muted',
+          'fixed z-50 flex min-h-touch max-w-[min(calc(100%-2rem),320px)] items-center gap-2 border border-line bg-surface px-3 py-2 text-body-sm font-bold text-ink shadow-[0_8px_24px_rgb(var(--color-ink)/0.14)] hover:bg-surface-muted',
           focusRing,
-          touchTarget,
           side === 'bottom'
             ? 'bottom-0 left-1/2 -translate-x-1/2 rounded-t-control border-b-0'
             : side === 'left'

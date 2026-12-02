@@ -101,6 +101,8 @@ describe('Drawer', () => {
       expect(dialog().className).toContain('hidden')
       expect(dialog().textContent).toContain('Body')
       expect(tab()?.textContent).toContain('Preview')
+      expect(tab()!.className).toContain('fixed')
+      expect(tab()!.className).not.toMatch(/(^|\s)(relative|absolute|static)(\s|$)/)
       tab()!.click()
       expect(wrapper.emitted('update:minimized')?.[1]).toEqual([false])
       wrapper.unmount()
