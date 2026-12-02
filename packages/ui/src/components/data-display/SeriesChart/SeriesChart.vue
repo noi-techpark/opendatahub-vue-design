@@ -74,16 +74,22 @@ const hostWidth = useElementWidth(host)
 
 // Every series keeps the style of its place in the list, hidden or not
 const styled = computed(() => props.series.map((s, i) => ({ ...s, styleIndex: s.styleIndex ?? i })))
-// The series a reader hid in the legend, and the one singled out there
-const hidden = ref(new Set<string>())
+/** Keys of the series hidden from the plot, which the legend hides and shows again; the chart keeps them itself when this is not bound. A key of no series in `series` hides nothing. */
+const hiddenKeys = defineModel<string[]>('hidden', { default: () => [] })
+const hidden = computed(() => {
+  const listed = new Set(props.series.map((s) => s.key))
+  return new Set(hiddenKeys.value.filter((key) => listed.has(key)))
+})
+// The one singled out in the legend
 const highlighted = ref<string>()
+// A bound list keeps the keys of series the chart does not have now, so a
+// series that comes back stays hidden
 const toggle = (key: string) => {
-  const next = new Set(hidden.value)
-  if (!next.delete(key)) next.add(key)
-  hidden.value = next
+  const keys = hiddenKeys.value
+  hiddenKeys.value = keys.includes(key) ? keys.filter((k) => k !== key) : [...keys, key]
 }
 const showAll = () => {
-  hidden.value = new Set()
+  hiddenKeys.value = []
 }
 
 // The props with other series, read by getters so each part follows them

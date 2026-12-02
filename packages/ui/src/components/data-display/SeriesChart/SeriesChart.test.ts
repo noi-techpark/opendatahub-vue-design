@@ -542,6 +542,24 @@ describe('SeriesChart with many series', () => {
     expect(lines(wrapper)).toHaveLength(12)
   })
 
+  it('takes its hidden series from v-model:hidden and reports each change without hiding by itself', async () => {
+    const wrapper = mountChart({ series: many(12), hidden: ['s2', 'gone'], 'onUpdate:hidden': () => {} })
+    expect(lines(wrapper)).toHaveLength(11)
+    expect(legendItems(wrapper)[2]!.get('[data-testid="chart-legend-toggle"]').attributes('aria-pressed')).toBe('false')
+    expect(wrapper.get('[data-testid="chart-legend-shown"]').text()).toContain('11 of 12 series shown')
+
+    await legendItems(wrapper)[5]!.get('[data-testid="chart-legend-toggle"]').trigger('click')
+    expect(wrapper.emitted('update:hidden')).toEqual([[['s2', 'gone', 's5']]])
+    expect(lines(wrapper)).toHaveLength(11)
+
+    await wrapper.setProps({ hidden: ['s2', 'gone', 's5'] })
+    expect(lines(wrapper)).toHaveLength(10)
+    await legendItems(wrapper)[2]!.get('[data-testid="chart-legend-toggle"]').trigger('click')
+    expect(wrapper.emitted('update:hidden')!.at(-1)).toEqual([['gone', 's5']])
+    await wrapper.get('[data-testid="chart-legend-show-all"]').trigger('click')
+    expect(wrapper.emitted('update:hidden')!.at(-1)).toEqual([[]])
+  })
+
   it('singles out the line of the entry pointed at, drawn over the others', async () => {
     const wrapper = mountChart({ series: many(5) })
     await legendItems(wrapper)[1]!.get('[data-testid="chart-legend-toggle"]').trigger('pointerenter')

@@ -36,6 +36,9 @@ The messages for loading, no values, no series and an error are also slots, for 
 ## Reading the values
 
 - On a desktop, a mouse or pen over the plot (or keyboard focus on it) shows a tooltip beside the cursor with each series' value, on the side with more room; Escape dismisses it. Past eight series it reads the eight whose values lie nearest the pointer (the first eight from the keyboard) and says how many more there are; the line under the legend does the same.
+- On a narrow screen and after a touch, the values are read in a line under the legend instead, because a finger covers the plot. `valueRow` keeps that line on a desktop too.
+- A finger reads on a tap, or follows a drag that starts sideways; a vertical swipe still scrolls the page.
+- `provideChartCursor(ref())` in a parent makes every chart below it share one cursor, so stacked charts of the same range read the same moment. It is written on every pointer move, so a page that mirrors it elsewhere (the URL) should debounce. Without a provider each chart has its own.
 
 ## Many series
 
@@ -44,9 +47,7 @@ A chart takes any number of series.
 - Each legend entry is a button: it hides its series from the plot or shows it again (`aria-pressed`), and pointing at it or focusing it singles its line out, drawn over the others, which fade. With series hidden the legend says how many are shown and offers to show all.
 - From nine entries the legend scrolls within a fixed height and offers a box that finds a series by its name, detail or unit.
 - Styles go on past the sixteen colour and marker pairs in two more dashes, so 32 series look different before a style repeats.
-- On a narrow screen and after a touch, the values are read in a line under the legend instead, because a finger covers the plot. `valueRow` keeps that line on a desktop too.
-- A finger reads on a tap, or follows a drag that starts sideways; a vertical swipe still scrolls the page.
-- `provideChartCursor(ref())` in a parent makes every chart below it share one cursor, so stacked charts of the same range read the same moment. It is written on every pointer move, so a page that mirrors it elsewhere (the URL) should debounce. Without a provider each chart has its own.
+- `v-model:hidden` holds the keys of the hidden series, so a page can keep them, in its URL for one, and open the chart with them hidden. Unbound, the chart keeps them itself. A key of no series hides nothing and stays in the list, so a series that comes back is still hidden.
 
 ## Accessibility
 
