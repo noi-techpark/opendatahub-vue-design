@@ -21,10 +21,10 @@ declare const __VLS_export: import('vue').DefineComponent<__VLS_Props, {}, {}, {
 }>, {
     center: [number, number];
     note: string;
+    preset: PresetId;
     maxBands: number;
     zoom: number;
     clusterRadius: number;
-    preset: PresetId;
     layerCount: number;
 }, {}, {}, {}, string, import('vue').ComponentProvideOptions, false, {}, any>;
 declare const _default: typeof __VLS_export;
