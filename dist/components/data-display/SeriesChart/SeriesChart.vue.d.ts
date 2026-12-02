@@ -32,7 +32,16 @@ type __VLS_Slots = {
         message: string;
     }) => unknown;
 };
-declare const __VLS_base: import('vue').DefineComponent<__VLS_Props, {}, {}, {}, {}, import('vue').ComponentOptionsMixin, import('vue').ComponentOptionsMixin, {}, string, import('vue').PublicProps, Readonly<__VLS_Props> & Readonly<{}>, {
+type __VLS_ModelProps = {
+    /** Keys of the series hidden from the plot, which the legend hides and shows again; the chart keeps them itself when this is not bound. A key of no series in `series` hides nothing. */
+    'hidden'?: string[];
+};
+type __VLS_PublicProps = __VLS_Props & __VLS_ModelProps;
+declare const __VLS_base: import('vue').DefineComponent<__VLS_PublicProps, {}, {}, {}, {}, import('vue').ComponentOptionsMixin, import('vue').ComponentOptionsMixin, {
+    "update:hidden": (value: string[]) => any;
+}, string, import('vue').PublicProps, Readonly<__VLS_PublicProps> & Readonly<{
+    "onUpdate:hidden"?: ((value: string[]) => any) | undefined;
+}>, {
     loading: boolean;
     error: string;
     labels: Partial<SeriesChartLabels>;

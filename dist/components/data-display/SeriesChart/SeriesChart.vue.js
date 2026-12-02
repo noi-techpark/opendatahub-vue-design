@@ -1,48 +1,48 @@
-import { defineComponent as Be, computed as m, useId as Ee, ref as M, openBlock as l, createElementBlock as d, renderSlot as S, createElementVNode as a, toDisplayString as c, Fragment as $, createVNode as w, unref as e, normalizeClass as N, createCommentVNode as P, renderList as ae, createBlock as ne, normalizeStyle as Le } from "vue";
-import { focusRing as De } from "../../../utils/classes.js";
-import { useChartGestures as Me } from "./composables/useChartGestures.js";
-import { useChartLayout as Ne } from "./composables/useChartLayout.js";
-import { useChartReadout as Ve } from "./composables/useChartReadout.js";
-import { useChartSeries as le } from "./composables/useChartSeries.js";
-import { useChartSummary as We } from "./composables/useChartSummary.js";
-import { useElementWidth as ze } from "./composables/useElementWidth.js";
-import { clampTime as Ae } from "./model/cursor.js";
-import { nearestEntries as Fe } from "./model/entries.js";
-import { legendText as Ie } from "./model/labels.js";
-import { createChartText as He } from "./model/text.js";
-import Ge from "./parts/ChartBandLanes.vue.js";
-import Ke from "./parts/ChartLegend.vue.js";
-import Ue from "./parts/ChartMarker.vue.js";
-import Xe from "./parts/ChartSummaryTable.vue.js";
-import Ye from "./parts/ChartTimeAxis.vue.js";
-import je from "./parts/ChartTooltip.vue.js";
-import qe from "./parts/ChartYAxes.vue.js";
-const Je = ["aria-busy", "data-state"], Oe = {
+import { defineComponent as Ee, computed as d, useId as Le, ref as ae, useModel as Me, openBlock as l, createElementBlock as u, renderSlot as _, createElementVNode as a, toDisplayString as h, Fragment as $, createVNode as x, unref as e, normalizeClass as N, createCommentVNode as P, renderList as ne, createBlock as le, normalizeStyle as De, mergeModels as Ne } from "vue";
+import { focusRing as Ve } from "../../../utils/classes.js";
+import { useChartGestures as We } from "./composables/useChartGestures.js";
+import { useChartLayout as ze } from "./composables/useChartLayout.js";
+import { useChartReadout as Ae } from "./composables/useChartReadout.js";
+import { useChartSeries as re } from "./composables/useChartSeries.js";
+import { useChartSummary as Fe } from "./composables/useChartSummary.js";
+import { useElementWidth as Ie } from "./composables/useElementWidth.js";
+import { clampTime as He } from "./model/cursor.js";
+import { nearestEntries as Ke } from "./model/entries.js";
+import { legendText as Ge } from "./model/labels.js";
+import { createChartText as Ue } from "./model/text.js";
+import Xe from "./parts/ChartBandLanes.vue.js";
+import Ye from "./parts/ChartLegend.vue.js";
+import je from "./parts/ChartMarker.vue.js";
+import qe from "./parts/ChartSummaryTable.vue.js";
+import Je from "./parts/ChartTimeAxis.vue.js";
+import Oe from "./parts/ChartTooltip.vue.js";
+import Qe from "./parts/ChartYAxes.vue.js";
+const Ze = ["aria-busy", "data-state"], et = {
   role: "alert",
   class: "rounded-inner bg-danger-soft px-3 py-2 text-body-sm text-danger"
-}, Qe = { class: "text-body-sm text-ink-muted" }, Ze = {
+}, tt = { class: "text-body-sm text-ink-muted" }, ot = {
   role: "status",
   class: "animate-pulse py-8 text-center text-body-sm text-ink-muted motion-reduce:animate-none"
-}, et = { class: "py-8 text-center text-body-sm text-ink-muted" }, tt = ["width", "height", "viewBox", "aria-label", "aria-valuemin", "aria-valuemax", "aria-valuenow", "aria-valuetext"], ot = ["id"], st = ["x", "y", "width", "height"], at = {
+}, st = { class: "py-8 text-center text-body-sm text-ink-muted" }, at = ["width", "height", "viewBox", "aria-label", "aria-valuemin", "aria-valuemax", "aria-valuenow", "aria-valuetext"], nt = ["id"], lt = ["x", "y", "width", "height"], rt = {
   key: 0,
   "data-testid": "series-chart-now"
-}, nt = ["x", "y", "width", "height"], lt = ["x1", "x2", "y1", "y2"], rt = ["x", "y"], it = ["clip-path"], dt = ["d", "stroke-dasharray", "stroke-width"], ut = {
+}, it = ["x", "y", "width", "height"], dt = ["x1", "x2", "y1", "y2"], ut = ["x", "y"], mt = ["clip-path"], ht = ["d", "stroke-dasharray", "stroke-width"], ct = {
   key: 1,
   "data-testid": "series-chart-cursor"
-}, mt = ["x1", "x2", "y1", "y2"], ct = ["clip-path"], ht = {
+}, vt = ["x1", "x2", "y1", "y2"], yt = ["clip-path"], gt = {
   class: "sr-only",
   "aria-live": "polite",
   "data-testid": "series-chart-live"
-}, vt = {
+}, pt = {
   class: "text-caption text-ink-muted",
   "data-testid": "series-chart-count"
-}, yt = {
+}, ft = {
   key: 0,
   class: "text-caption text-ink-muted",
   "data-testid": "series-chart-hidden"
-}, Nt = /* @__PURE__ */ Be({
+}, zt = /* @__PURE__ */ Ee({
   __name: "SeriesChart",
-  props: {
+  props: /* @__PURE__ */ Ne({
     series: {},
     range: {},
     now: { default: void 0 },
@@ -52,13 +52,20 @@ const Je = ["aria-busy", "data-state"], Oe = {
     labels: { default: () => ({}) },
     locale: { default: void 0 },
     formatDateTime: { type: Function, default: void 0 }
-  },
+  }, {
+    hidden: { default: () => [] },
+    hiddenModifiers: {}
+  }),
+  emits: ["update:hidden"],
   setup(r) {
-    const i = r, u = m(() => He({ labels: i.labels, locale: i.locale, formatDateTime: i.formatDateTime })), n = (s) => u.value.t(s), V = (s) => u.value.raw(s), C = Ee(), W = M(), re = ze(W), z = m(() => i.series.map((s, t) => ({ ...s, styleIndex: s.styleIndex ?? t }))), v = M(/* @__PURE__ */ new Set()), p = M(), ie = (s) => {
-      const t = new Set(v.value);
-      t.delete(s) || t.add(s), v.value = t;
-    }, de = () => {
-      v.value = /* @__PURE__ */ new Set();
+    const i = r, m = d(() => Ue({ labels: i.labels, locale: i.locale, formatDateTime: i.formatDateTime })), n = (s) => m.value.t(s), V = (s) => m.value.raw(s), C = Le(), W = ae(), ie = Ie(W), z = d(() => i.series.map((s, t) => ({ ...s, styleIndex: s.styleIndex ?? t }))), w = Me(r, "hidden"), T = d(() => {
+      const s = new Set(i.series.map((t) => t.key));
+      return new Set(w.value.filter((t) => s.has(t)));
+    }), g = ae(), de = (s) => {
+      const t = w.value;
+      w.value = t.includes(s) ? t.filter((o) => o !== s) : [...t, s];
+    }, ue = () => {
+      w.value = [];
     }, A = (s) => ({
       get series() {
         return s();
@@ -78,17 +85,17 @@ const Je = ["aria-busy", "data-state"], Oe = {
       get valueRow() {
         return i.valueRow;
       }
-    }), ue = A(() => z.value), T = A(() => z.value.filter((s) => !v.value.has(s.key))), F = le(ue), f = le(T), y = m(() => f.state.value === "no-series" ? F.state.value : f.state.value), k = Ne(T, f, re, u), { width: x, height: I, top: h, axisY: b, ml: _, mr: R, plotW: me, plotH: ce, x: he, axes: ve, lanes: ye, lines: B, ticks: ge, nowX: g } = k, pe = m(() => {
-      const s = p.value;
-      return s == null ? B.value : [...B.value.filter((t) => t.key !== s), ...B.value.filter((t) => t.key === s)];
-    }), H = Ve(f, k, u), { cursor: fe, cursorX: E, cursorTime: G, cursorMarks: K, legendEntries: U, readings: X, valueText: xe } = H, { hiddenNames: Y, countText: we, summaryCaption: ke, summaryRows: be } = We(T, f, k, u), {
+    }), me = A(() => z.value), R = A(() => z.value.filter((s) => !T.value.has(s.key))), F = re(me), p = re(R), v = d(() => p.state.value === "no-series" ? F.state.value : p.state.value), k = ze(R, p, ie, m), { width: f, height: I, top: c, axisY: b, ml: S, mr: B, plotW: he, plotH: ce, x: ve, axes: ye, lanes: ge, lines: E, ticks: pe, nowX: y } = k, fe = d(() => {
+      const s = g.value;
+      return s == null ? E.value : [...E.value.filter((t) => t.key !== s), ...E.value.filter((t) => t.key === s)];
+    }), H = Ae(p, k, m), { cursor: xe, cursorX: L, cursorTime: K, cursorMarks: G, legendEntries: U, readings: X, valueText: we } = H, { hiddenNames: Y, countText: ke, summaryCaption: be, summaryRows: Se } = Fe(R, p, k, m), {
       hoverable: _e,
       pointing: j,
-      touched: Se,
-      liveReading: $e,
-      pointerY: Pe,
+      touched: $e,
+      liveReading: Pe,
+      pointerY: Ce,
       tooltip: q,
-      tooltipSide: Ce,
+      tooltipSide: Te,
       showTooltip: J,
       onPointerDown: O,
       onPointerMove: Q,
@@ -96,81 +103,81 @@ const Je = ["aria-busy", "data-state"], Oe = {
       onPointerEnter: ee,
       endGesture: te,
       onKeyDown: oe
-    } = Me(i, k, H), L = m(
+    } = We(i, k, H), M = d(
       () => F.drawnEntries.value.map((s) => ({
         key: s.series.key,
         kind: s.series.kind,
         style: s.style,
-        text: Ie(s.series, (t, o) => u.value.t(t, o))
+        text: Ge(s.series, (t, o) => m.value.t(t, o))
       }))
-    ), Te = m(() => ({
+    ), Re = d(() => ({
       legend: n("legendLabel"),
       filter: n("legendFilter"),
       none: n("legendNone"),
-      shown: u.value.t("legendShown", {
-        shown: String(L.value.length - v.value.size),
-        count: String(L.value.length)
+      shown: m.value.t("legendShown", {
+        shown: String(M.value.length - T.value.size),
+        count: String(M.value.length)
       }),
       showAll: n("legendShowAll")
-    })), D = m(() => Fe(U.value, K.value, Pe.value)), se = m(() => {
+    })), D = d(() => Ke(U.value, G.value, Ce.value)), se = d(() => {
       const s = U.value.length - D.value.length;
-      return s > 0 ? u.value.t("tooltipMore", { count: String(s) }) : void 0;
-    }), Re = m(() => ({
+      return s > 0 ? m.value.t("tooltipMore", { count: String(s) }) : void 0;
+    }), Be = d(() => ({
       series: n("tableSeries"),
       count: n("tableCount"),
       range: n("tableRange"),
       latest: n("tableLatest")
     }));
-    return (s, t) => (l(), d("div", {
+    return (s, t) => (l(), u("div", {
       class: "flex min-w-0 flex-col gap-2",
       "aria-busy": r.loading,
       "data-testid": "series-chart",
-      "data-state": y.value
+      "data-state": v.value
     }, [
-      y.value === "error" ? S(s.$slots, "error", {
+      v.value === "error" ? _(s.$slots, "error", {
         message: r.error ?? ""
       }, () => [
-        a("p", Oe, c(r.error), 1)
-      ], void 0, 0) : y.value === "no-series" ? S(s.$slots, "no-series", {}, () => [
-        a("p", Qe, c(n("noSeries")), 1)
-      ], void 0, 1) : (l(), d($, { key: 2 }, [
-        w(Ke, {
-          entries: L.value,
-          hidden: v.value,
-          readout: y.value === "ready" && (r.valueRow || !e(_e) || e(Se)),
+        a("p", et, h(r.error), 1)
+      ], void 0, 0) : v.value === "no-series" ? _(s.$slots, "no-series", {}, () => [
+        a("p", tt, h(n("noSeries")), 1)
+      ], void 0, 1) : (l(), u($, { key: 2 }, [
+        x(Ye, {
+          entries: M.value,
+          hidden: T.value,
+          readout: v.value === "ready" && (r.valueRow || !e(_e) || e($e)),
           "readout-entries": D.value,
           more: se.value,
           readings: e(X),
-          time: e(G),
+          time: e(K),
           hint: n("hint"),
-          labels: Te.value,
-          onToggle: ie,
-          onHighlight: t[0] || (t[0] = (o) => p.value = o),
-          onShowAll: de
+          labels: Re.value,
+          onToggle: de,
+          onHighlight: t[0] || (t[0] = (o) => g.value = o),
+          onShowAll: ue
         }, null, 8, ["entries", "hidden", "readout", "readout-entries", "more", "readings", "time", "hint", "labels"]),
-        y.value === "loading" ? S(s.$slots, "loading", {}, () => [
-          a("p", Ze, c(n("loading")), 1)
-        ], void 0, 0) : y.value === "empty" ? S(s.$slots, "empty", {}, () => [
-          a("p", et, c(n("noValues")), 1)
-        ], void 0, 1) : (l(), d($, { key: 2 }, [
+        v.value === "loading" ? _(s.$slots, "loading", {}, () => [
+          a("p", ot, h(n("loading")), 1)
+        ], void 0, 0) : v.value === "empty" ? _(s.$slots, "empty", {}, () => [
+          a("p", st, h(n("noValues")), 1)
+        ], void 0, 1) : (l(), u($, { key: 2 }, [
           a("div", {
             ref_key: "host",
             ref: W,
             class: "relative w-full"
           }, [
-            (l(), d("svg", {
-              width: e(x),
+            (l(), u("svg", {
+              width: e(f),
               height: e(I),
-              viewBox: `0 0 ${e(x)} ${e(I)}`,
-              class: N(["block touch-pan-y select-none rounded-inner outline-none", [{ "opacity-60": r.loading }, e(De)]]),
+              viewBox: `0 0 ${e(f)} ${e(I)}`,
+              class: N(["block touch-pan-y select-none rounded-inner outline-none", [{ "opacity-60": r.loading }, e(Ve)]]),
               role: "slider",
               tabindex: "0",
               "aria-orientation": "horizontal",
               "aria-label": n("cursorLabel"),
               "aria-valuemin": r.range.from,
               "aria-valuemax": r.range.to,
-              "aria-valuenow": e(Ae)(e(fe) ?? r.range.to, r.range),
-              "aria-valuetext": e(xe),
+              "aria-valuenow": e(He)(e(xe) ?? r.range.to, r.range),
+              "aria-valuetext": e(we),
               "data-testid": "series-chart-plot",
               onPointerdown: t[1] || (t[1] = //@ts-ignore
               (...o) => e(O) && e(O)(...o)),
@@ -192,82 +199,82 @@ const Je = ["aria-busy", "data-state"], Oe = {
               a("defs", null, [
                 a("clipPath", { id: e(C) }, [
                   a("rect", {
-                    x: e(_),
-                    y: e(h),
-                    width: e(me),
+                    x: e(S),
+                    y: e(c),
+                    width: e(he),
                     height: e(ce)
-                  }, null, 8, st)
-                ], 8, ot)
+                  }, null, 8, lt)
+                ], 8, nt)
               ]),
-              e(g) != null ? (l(), d("g", at, [
+              e(y) != null ? (l(), u("g", rt, [
                 a("rect", {
-                  x: e(g),
-                  y: e(h),
-                  width: Math.max(0, e(x) - e(R) - e(g)),
-                  height: e(b) - e(h),
+                  x: e(y),
+                  y: e(c),
+                  width: Math.max(0, e(f) - e(B) - e(y)),
+                  height: e(b) - e(c),
                   class: "fill-surface-muted"
-                }, null, 8, nt),
+                }, null, 8, it),
                 a("line", {
-                  x1: e(g),
-                  x2: e(g),
-                  y1: e(h) - 4,
+                  x1: e(y),
+                  x2: e(y),
+                  y1: e(c) - 4,
                   y2: e(b),
                   class: "stroke-ink-muted",
                   "stroke-dasharray": "4 3"
-                }, null, 8, lt),
+                }, null, 8, dt),
                 a("text", {
-                  x: e(g) + 4,
-                  y: e(h) - 6,
+                  x: e(y) + 4,
+                  y: e(c) - 6,
                   class: "fill-ink text-2xs font-semibold"
-                }, c(n("now")), 9, rt)
+                }, h(n("now")), 9, ut)
               ])) : P("", !0),
-              w(qe, {
-                axes: e(ve),
-                width: e(x),
-                top: e(h),
-                ml: e(_),
-                mr: e(R)
+              x(Qe, {
+                axes: e(ye),
+                width: e(f),
+                top: e(c),
+                ml: e(S),
+                mr: e(B)
               }, null, 8, ["axes", "width", "top", "ml", "mr"]),
               a("g", {
                 "clip-path": `url(#${e(C)})`
               }, [
-                (l(!0), d($, null, ae(pe.value, (o) => (l(), d("path", {
+                (l(!0), u($, null, ne(fe.value, (o) => (l(), u("path", {
                   key: o.key,
                   d: o.d,
                   fill: "none",
-                  class: N([o.style.stroke, { "opacity-15": p.value != null && o.key !== p.value }]),
+                  class: N([o.style.stroke, { "opacity-15": g.value != null && o.key !== g.value }]),
                   "stroke-dasharray": o.style.dash,
-                  "stroke-width": o.key === p.value ? 2.5 : 1.5,
+                  "stroke-width": o.key === g.value ? 2.5 : 1.5,
                   "stroke-linejoin": "round",
                   "stroke-linecap": "round",
                   "data-testid": "series-chart-line"
-                }, null, 10, dt))), 128))
-              ], 8, it),
-              w(Ge, {
-                lanes: e(ye),
-                ml: e(_)
+                }, null, 10, ht))), 128))
+              ], 8, mt),
+              x(Xe, {
+                lanes: e(ge),
+                ml: e(S)
               }, null, 8, ["lanes", "ml"]),
-              w(Ye, {
-                ticks: e(ge),
-                x: e(he),
+              x(Je, {
+                ticks: e(pe),
+                x: e(ve),
                 "axis-y": e(b),
-                width: e(x),
-                ml: e(_),
-                mr: e(R)
+                width: e(f),
+                ml: e(S),
+                mr: e(B)
               }, null, 8, ["ticks", "x", "axis-y", "width", "ml", "mr"]),
-              e(E) != null ? (l(), d("g", ut, [
+              e(L) != null ? (l(), u("g", ct, [
                 a("line", {
-                  x1: e(E),
-                  x2: e(E),
-                  y1: e(h),
+                  x1: e(L),
+                  x2: e(L),
+                  y1: e(c),
                   y2: e(b),
                   class: "stroke-ink",
                   "stroke-dasharray": "3 3"
-                }, null, 8, mt),
+                }, null, 8, vt),
                 a("g", {
                   "clip-path": `url(#${e(C)})`
                 }, [
-                  (l(!0), d($, null, ae(e(K), (o) => (l(), ne(Ue, {
+                  (l(!0), u($, null, ne(e(G), (o) => (l(), le(je, {
                     key: o.key,
                     shape: o.style.marker,
                     x: o.x,
@@ -275,34 +282,34 @@ const Je = ["aria-busy", "data-state"], Oe = {
                     class: N([o.style.fill, "stroke-surface"]),
                     "stroke-width": "1.5"
                   }, null, 8, ["shape", "x", "y", "class"]))), 128))
-                ], 8, ct)
+                ], 8, yt)
               ])) : P("", !0)
-            ], 42, tt)),
-            e(q) != null ? (l(), ne(je, {
+            ], 42, at)),
+            e(q) != null ? (l(), le(Oe, {
               key: 0,
-              style: Le(e(q)),
+              style: De(e(q)),
               entries: D.value,
               readings: e(X),
-              time: e(G),
-              side: e(Ce),
+              time: e(K),
+              side: e(Te),
               more: se.value,
               "with-detail": V("tooltipWithDetail"),
               "with-value": V("tooltipValue")
             }, null, 8, ["style", "entries", "readings", "time", "side", "more", "with-detail", "with-value"])) : P("", !0)
           ], 512),
-          a("p", ht, c(e($e)), 1),
-          a("p", vt, c(e(we)), 1),
-          e(Y) ? (l(), d("p", yt, c(u.value.t("hiddenUnits", { series: e(Y) })), 1)) : P("", !0),
-          w(Xe, {
-            caption: e(ke),
-            rows: e(be),
-            headers: Re.value
+          a("p", gt, h(e(Pe)), 1),
+          a("p", pt, h(e(ke)), 1),
+          e(Y) ? (l(), u("p", ft, h(m.value.t("hiddenUnits", { series: e(Y) })), 1)) : P("", !0),
+          x(qe, {
+            caption: e(be),
+            rows: e(Se),
+            headers: Be.value
           }, null, 8, ["caption", "rows", "headers"])
         ], 64))
       ], 64))
-    ], 8, Je));
+    ], 8, Ze));
   }
 });
 export {
-  Nt as default
+  zt as default
 };
