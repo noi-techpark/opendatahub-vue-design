@@ -11,7 +11,7 @@ function n(t) {
     custom: t.custom
   };
 }
-const a = "https://www.openstreetmap.org/copyright", l = `<a href="${a}" target="_blank" rel="noopener noreferrer">© OpenStreetMap contributors</a>`, c = { "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }, u = (t) => t.replace(/[&<>"']/g, (e) => c[e]);
+const c = "https://www.openstreetmap.org/copyright", l = `<a href="${c}">© OpenStreetMap contributors</a>`, a = { "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }, u = (t) => t.replace(/[&<>"']/g, (e) => a[e]);
 function p(t) {
   const e = /openstreetmap/i.test(t.textContent ?? ""), r = [...t.querySelectorAll("a")].some((o) => (o.getAttribute("href") ?? "").includes("openstreetmap.org/copyright"));
   return e && r;
@@ -21,6 +21,6 @@ export {
   n as attributionPlan,
   u as escapeText,
   p as hasOsmCredit,
-  a as osmCopyright,
+  c as osmCopyright,
   l as osmCredit
 };

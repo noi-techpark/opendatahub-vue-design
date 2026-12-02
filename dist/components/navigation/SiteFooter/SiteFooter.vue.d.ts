@@ -3,7 +3,7 @@ export interface FooterLink {
     label: string;
     /** Link target; an internal path goes through the app's link component, anything else is a plain anchor (`mailto:` works). */
     href: string;
-    /** Leaves the platform: opens in a new tab and shows the arrow. */
+    /** Leads to another site: shows the arrow after the label. */
     external?: boolean;
     /** Bold and underlined, to single out the main link of a group. */
     emphasis?: boolean;

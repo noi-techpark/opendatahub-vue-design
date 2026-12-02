@@ -7,7 +7,7 @@ type __VLS_Props = {
     description?: string;
     /** Muted line under the button, such as the table it opens. */
     note?: string;
-    /** Marks the destination as another site: an arrow after the label, and it opens in a new tab. */
+    /** Marks the destination as another site: an arrow after the label. */
     external?: boolean;
 };
 declare const __VLS_export: import('vue').DefineComponent<__VLS_Props, {}, {}, {}, {}, import('vue').ComponentOptionsMixin, import('vue').ComponentOptionsMixin, {}, string, import('vue').PublicProps, Readonly<__VLS_Props> & Readonly<{}>, {

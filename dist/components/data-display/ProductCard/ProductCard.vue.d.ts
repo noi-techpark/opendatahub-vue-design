@@ -11,8 +11,6 @@ type __VLS_Props = {
     rating?: string;
     /** Usage figure shown beside the rating, e.g. "1.2k installs". */
     usage?: string;
-    /** Opens the link in a new tab, for products hosted outside the platform. */
-    external?: boolean;
 };
 type __VLS_Slots = {
     /** Preview image or illustration filling the top band; replaces the `mediaLabel` placeholder. */

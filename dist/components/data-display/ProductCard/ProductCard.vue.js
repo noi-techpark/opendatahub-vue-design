@@ -1,4 +1,4 @@
-import { defineComponent as d, openBlock as t, createElementBlock as a, createElementVNode as i, renderSlot as f, createTextVNode as n, toDisplayString as r, createVNode as o, normalizeClass as m, unref as l, withCtx as u, createCommentVNode as s } from "vue";
+import { defineComponent as d, openBlock as t, createElementBlock as s, createElementVNode as a, renderSlot as f, createTextVNode as o, toDisplayString as i, createVNode as n, normalizeClass as m, unref as c, withCtx as u, createCommentVNode as r } from "vue";
 import { Star as x } from "@lucide/vue";
 import { stretchedLink as h } from "../../../utils/classes.js";
 import g from "../../actions/SmartLink/SmartLink.vue.js";
@@ -14,7 +14,7 @@ const b = { class: "relative flex h-full flex-col overflow-hidden rounded-contro
 }, N = {
   key: 1,
   class: "text-ink-muted"
-}, z = /* @__PURE__ */ d({
+}, B = /* @__PURE__ */ d({
   __name: "ProductCard",
   props: {
     title: {},
@@ -22,44 +22,42 @@ const b = { class: "relative flex h-full flex-col overflow-hidden rounded-contro
     description: {},
     mediaLabel: {},
     rating: {},
-    usage: {},
-    external: { type: Boolean }
+    usage: {}
   },
   setup(e) {
-    return (c, V) => (t(), a("article", b, [
-      i("div", k, [
-        f(c.$slots, "media", {}, () => [
-          n(r(e.mediaLabel), 1)
+    return (l, V) => (t(), s("article", b, [
+      a("div", k, [
+        f(l.$slots, "media", {}, () => [
+          o(i(e.mediaLabel), 1)
         ])
       ]),
-      i("div", y, [
-        i("h3", p, [
-          o(g, {
+      a("div", y, [
+        a("h3", p, [
+          n(g, {
             href: e.href,
-            target: e.external ? "_blank" : void 0,
-            class: m(l(h))
+            class: m(c(h))
           }, {
             default: u(() => [
-              n(r(e.title), 1)
+              o(i(e.title), 1)
             ]),
             _: 1
-          }, 8, ["href", "target", "class"])
+          }, 8, ["href", "class"])
         ]),
-        e.description ? (t(), a("p", v, r(e.description), 1)) : s("", !0),
-        e.rating || e.usage ? (t(), a("p", C, [
-          e.rating ? (t(), a("span", w, [
-            o(l(x), {
+        e.description ? (t(), s("p", v, i(e.description), 1)) : r("", !0),
+        e.rating || e.usage ? (t(), s("p", C, [
+          e.rating ? (t(), s("span", w, [
+            n(c(x), {
               class: "size-[18px]",
               "aria-hidden": "true"
             }),
-            n(" " + r(e.rating), 1)
-          ])) : s("", !0),
-          e.usage ? (t(), a("span", N, r(e.usage), 1)) : s("", !0)
-        ])) : s("", !0)
+            o(" " + i(e.rating), 1)
+          ])) : r("", !0),
+          e.usage ? (t(), s("span", N, i(e.usage), 1)) : r("", !0)
+        ])) : r("", !0)
       ])
     ]));
   }
 });
 export {
-  z as default
+  B as default
 };

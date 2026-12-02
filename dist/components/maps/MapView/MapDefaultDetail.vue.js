@@ -1,4 +1,4 @@
-import { defineComponent as y, computed as b, openBlock as a, createElementBlock as o, createElementVNode as d, toDisplayString as l, createCommentVNode as p, Fragment as m, renderList as _, createBlock as g, withCtx as x, createTextVNode as f } from "vue";
+import { defineComponent as y, computed as b, openBlock as a, createElementBlock as o, createElementVNode as d, toDisplayString as i, createCommentVNode as p, Fragment as m, renderList as _, createBlock as g, withCtx as x, createTextVNode as f } from "vue";
 import v from "../../actions/SmartLink/SmartLink.vue.js";
 const N = { class: "flex flex-col gap-2" }, w = ["id"], D = {
   key: 0,
@@ -16,7 +16,7 @@ const N = { class: "flex flex-col gap-2" }, w = ["id"], D = {
     fields: {}
   },
   setup(n) {
-    const i = n, h = (s) => s.replace(/[_-]+/g, " ").replace(/([a-z])([A-Z])/g, "$1 $2").replace(/^\w/, (e) => e.toUpperCase());
+    const l = n, h = (s) => s.replace(/[_-]+/g, " ").replace(/([a-z])([A-Z])/g, "$1 $2").replace(/^\w/, (e) => e.toUpperCase());
     function k(s) {
       try {
         const e = new URL(s);
@@ -25,8 +25,8 @@ const N = { class: "flex flex-col gap-2" }, w = ["id"], D = {
         return;
       }
     }
-    const u = b(() => (i.fields ?? Object.keys(i.properties).map((e) => ({ key: e }))).flatMap((e) => {
-      const t = i.properties[e.key];
+    const u = b(() => (l.fields ?? Object.keys(l.properties).map((e) => ({ key: e }))).flatMap((e) => {
+      const t = l.properties[e.key];
       if (t == null || t === "" || typeof t == "object") return [];
       let r = String(t), c;
       if (e.format === "number" && Number.isFinite(Number(t))) r = new Intl.NumberFormat().format(Number(t));
@@ -40,27 +40,25 @@ const N = { class: "flex flex-col gap-2" }, w = ["id"], D = {
       d("h3", {
         id: n.headingId,
         class: "pr-8 text-ui font-bold"
-      }, l(n.title), 9, w),
-      n.kind ? (a(), o("p", D, l(n.kind), 1)) : p("", !0),
+      }, i(n.title), 9, w),
+      n.kind ? (a(), o("p", D, i(n.kind), 1)) : p("", !0),
       u.value.length ? (a(), o("dl", S, [
         (a(!0), o(m, null, _(u.value, (t) => (a(), o(m, {
           key: t.key
         }, [
-          d("dt", C, l(t.label), 1),
+          d("dt", C, i(t.label), 1),
           d("dd", F, [
             t.href ? (a(), g(v, {
               key: 0,
               href: t.href,
-              target: "_blank",
-              rel: "noopener noreferrer",
               class: "underline underline-offset-2"
             }, {
               default: x(() => [
-                f(l(t.value), 1)
+                f(i(t.value), 1)
               ]),
               _: 2
             }, 1032, ["href"])) : (a(), o(m, { key: 1 }, [
-              f(l(t.value), 1)
+              f(i(t.value), 1)
             ], 64))
           ])
         ], 64))), 128))

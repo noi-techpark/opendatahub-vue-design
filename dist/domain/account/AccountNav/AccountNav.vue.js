@@ -1,4 +1,4 @@
-import { defineComponent as p, computed as _, openBlock as n, createElementBlock as s, createVNode as g, createElementVNode as a, toDisplayString as o, createCommentVNode as l, Fragment as d, renderList as u, createBlock as y, resolveDynamicComponent as v, mergeProps as L, unref as C, withCtx as w, normalizeClass as A, renderSlot as N } from "vue";
+import { defineComponent as p, computed as _, openBlock as s, createElementBlock as n, createVNode as g, createElementVNode as r, toDisplayString as o, createCommentVNode as l, Fragment as d, renderList as u, createBlock as y, resolveDynamicComponent as v, mergeProps as L, unref as C, withCtx as w, normalizeClass as A, renderSlot as N } from "vue";
 import { focusRing as $ } from "../../../utils/classes.js";
 import { useLinkComponent as j } from "../../../utils/link.js";
 import B from "../../../components/data-display/Avatar/Avatar.vue.js";
@@ -35,16 +35,15 @@ const z = ["aria-label"], D = {
     laterLabel: { default: "Later" },
     linkAs: {}
   },
-  setup(r) {
-    const f = r, b = j(), x = _(() => f.linkAs ?? b ?? "a");
-    function h(e) {
+  setup(a) {
+    const f = a, b = j(), h = _(() => f.linkAs ?? b ?? "a");
+    function x(e) {
       return (e.href !== void 0 || e.to !== void 0) && (!e.later || e.current);
     }
     function k(e) {
       return {
         ...e.to !== void 0 ? { to: e.to } : { href: e.href },
-        "aria-current": e.current ? "page" : void 0,
-        ...e.external ? { target: "_blank", rel: "noopener noreferrer" } : {}
+        "aria-current": e.current ? "page" : void 0
       };
     }
     function c(e) {
@@ -54,57 +53,57 @@ const z = ["aria-label"], D = {
         e.current ? "bg-surface font-bold text-ink" : e.later ? "text-ink-disabled" : "text-ink hover:bg-surface"
       ];
     }
-    return (e, m) => (n(), s("nav", {
-      "aria-label": r.label,
+    return (e, m) => (s(), n("nav", {
+      "aria-label": a.label,
       class: "flex min-h-full flex-col bg-surface-muted p-4"
     }, [
-      r.user ? (n(), s("div", D, [
+      a.user ? (s(), n("div", D, [
         g(B, {
-          initials: r.user.initials
+          initials: a.user.initials
         }, null, 8, ["initials"]),
-        a("div", E, [
-          a("p", S, o(r.user.name), 1),
-          r.user.summary ? (n(), s("p", T, o(r.user.summary), 1)) : l("", !0)
+        r("div", E, [
+          r("p", S, o(a.user.name), 1),
+          a.user.summary ? (s(), n("p", T, o(a.user.summary), 1)) : l("", !0)
         ])
       ])) : l("", !0),
-      a("div", F, [
-        (n(!0), s(d, null, u(r.groups, (i) => (n(), s("section", {
+      r("div", F, [
+        (s(!0), n(d, null, u(a.groups, (i) => (s(), n("section", {
           key: i.id,
           "aria-label": i.label
         }, [
-          i.label ? (n(), s("h2", R, o(i.label), 1)) : l("", !0),
-          a("ul", q, [
-            (n(!0), s(d, null, u(i.items, (t) => (n(), s("li", {
+          i.label ? (s(), n("h2", R, o(i.label), 1)) : l("", !0),
+          r("ul", q, [
+            (s(!0), n(d, null, u(i.items, (t) => (s(), n("li", {
               key: t.id
             }, [
-              h(t) ? (n(), y(v(t.to !== void 0 ? x.value : V), L({
+              x(t) ? (s(), y(v(t.to !== void 0 ? h.value : V), L({
                 key: 0,
                 ref_for: !0
               }, k(t), {
                 class: [c(t), C($)]
               }), {
                 default: w(() => [
-                  a("span", G, [
-                    t.badge ? (n(), s("span", H, o(t.badge), 1)) : l("", !0),
-                    a("span", I, o(t.label), 1)
+                  r("span", G, [
+                    t.badge ? (s(), n("span", H, o(t.badge), 1)) : l("", !0),
+                    r("span", I, o(t.label), 1)
                   ]),
-                  t.external ? (n(), s("span", J, "↗")) : t.later ? (n(), s("span", K, o(r.laterLabel), 1)) : l("", !0)
+                  t.external ? (s(), n("span", J, "↗")) : t.later ? (s(), n("span", K, o(a.laterLabel), 1)) : l("", !0)
                 ]),
                 _: 2
-              }, 1040, ["class"])) : (n(), s("span", {
+              }, 1040, ["class"])) : (s(), n("span", {
                 key: 1,
                 "aria-disabled": t.current ? void 0 : "true",
                 "aria-current": t.current ? "page" : void 0,
                 class: A(c(t))
               }, [
-                a("span", O, o(t.label), 1),
-                a("span", Q, o(r.laterLabel), 1)
+                r("span", O, o(t.label), 1),
+                r("span", Q, o(a.laterLabel), 1)
               ], 10, M))
             ]))), 128))
           ])
         ], 8, P))), 128))
       ]),
-      e.$slots.footer ? (n(), s("div", U, [
+      e.$slots.footer ? (s(), n("div", U, [
         N(e.$slots, "footer")
       ])) : l("", !0)
     ], 8, z));

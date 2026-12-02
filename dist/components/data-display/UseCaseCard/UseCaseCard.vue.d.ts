@@ -9,8 +9,6 @@ type __VLS_Props = {
     href: string;
     /** Call to action beside the arrow, e.g. "See the example"; also the link's accessible name. */
     linkLabel: string;
-    /** Opens in a new tab, for a target outside the platform. */
-    external?: boolean;
 };
 declare const __VLS_export: import('vue').DefineComponent<__VLS_Props, {}, {}, {}, {}, import('vue').ComponentOptionsMixin, import('vue').ComponentOptionsMixin, {}, string, import('vue').PublicProps, Readonly<__VLS_Props> & Readonly<{}>, {}, {}, {}, {}, string, import('vue').ComponentProvideOptions, false, {}, any>;
 declare const _default: typeof __VLS_export;
