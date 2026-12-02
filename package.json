@@ -1,6 +1,6 @@
 {
   "name": "opendatahub-vue-design",
-  "version": "0.1.10",
+  "version": "0.1.11",
   "description": "Open Data Hub Vue 3 design system: tokens, Tailwind preset and components.",
   "license": "AGPL-3.0-or-later",
   "type": "module",
