@@ -30,7 +30,7 @@ const v = {
     return (l, a) => (c(), u("div", {
       class: i([
         "flex flex-col bg-surface text-ink",
-        e.fill ? "relative h-dvh overflow-y-auto" : "min-h-screen"
+        e.fill ? "relative h-dvh overflow-clip" : "min-h-screen"
       ])
     }, [
       s("a", v, m(e.skipLabel), 1),
