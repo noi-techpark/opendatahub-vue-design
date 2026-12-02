@@ -39,10 +39,28 @@ export const Default: Story = {}
 /** The line takes the colour of the series' style, so a row's sparkline matches its swatch in a chart. */
 export const Styled: Story = { args: { styleIndex: 1 } }
 
-/** A gap longer than twice the period leaves the line open. */
-export const Gaps: Story = {
-  args: { points: sampled(15, (m) => (m > 6 * 60 && m < 12 * 60 ? undefined : Math.round(120 + 90 * day(m)))) },
-}
+const outage = sampled(15, (m) => (m > 6 * 60 && m < 12 * 60 ? undefined : Math.round(120 + 90 * day(m))))
+
+// A parking sensor that reports only when its count changes, so its pauses are unchanged values
+const onChange = [0, 50, 65, 140, 160, 400, 420, 700, 760, 1000, 1100, 1380, 1440].map((m, i) => ({
+  t: start + m * MIN,
+  value: [18, 22, 21, 30, 34, 41, 39, 45, 38, 27, 24, 19, 20][i]!,
+}))
+
+/** With the default `gaps: 'break'`, a gap longer than twice the period leaves the line open: a pause is missing data. */
+export const GapsBreak: Story = { args: { points: outage } }
+
+/**
+ * `gaps: 'hold'` keeps each value until the next one, a step line without holes, for a series that reports on change.
+ * Unlike `SeriesChart`, the sparkline does not dot the values: at its size the dots would hide the line.
+ */
+export const GapsHold: Story = { args: { points: onChange, gaps: 'hold' } }
+
+/** `gaps: 'connect'` joins every two values with a straight segment, however far apart. */
+export const GapsConnect: Story = { args: { points: onChange, gaps: 'connect' } }
+
+/** The same sensor with `gaps: 'break'`: its pauses read as holes. */
+export const GapsBreakOnChange: Story = { args: { points: onChange } }
 
 /** A series that does not change is drawn through the middle. */
 export const Flat: Story = { args: { points: sampled(60, () => 42) } }

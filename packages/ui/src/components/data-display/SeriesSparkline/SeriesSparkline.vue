@@ -10,7 +10,7 @@ import { formatValue, summarizeNumbers } from '../SeriesChart/model/labels'
 import { finiteNumbers } from '../SeriesChart/model/lines'
 import { seriesStyle } from '../SeriesChart/model/seriesStyle'
 import { fill } from '../SeriesChart/model/text'
-import type { ChartRange, NumberPoint } from '../SeriesChart/model/types'
+import type { ChartGaps, ChartRange, NumberPoint } from '../SeriesChart/model/types'
 import type { SeriesSparklineLabels } from './labels'
 import { defaultSeriesSparklineLabels } from './labels'
 import { sparklinePath } from './sparkline'
@@ -21,8 +21,14 @@ const props = withDefaults(
     points?: readonly NumberPoint[]
     /** The window of time the line spans; values outside it are not drawn. */
     range: ChartRange
-    /** Seconds between two values. A gap longer than twice this, or than three times the median step, breaks the line. */
+    /** Seconds between two values. With `gaps: 'break'`, a gap longer than twice this, or than three times the median step, breaks the line. */
     period: number
+    /**
+     * How the line crosses the time between two values, as in `SeriesChart`: `break` leaves a gap open, `hold` keeps
+     * each value until the next one as a step line, `connect` joins every two values. Unlike the chart, a sparkline
+     * never dots the values: at its size the dots would hide the line.
+     */
+    gaps?: ChartGaps
     /** What the line is of, read by a screen reader with its numbers. A user-facing string: pass a translation. */
     label: string
     /** Unit written after the numbers a screen reader reads. */
@@ -36,7 +42,7 @@ const props = withDefaults(
     /** BCP 47 locale of the numbers a screen reader reads; the browser's when unset. */
     locale?: string
   }>(),
-  { points: undefined, unit: '', failed: false, styleIndex: 0, labels: () => ({}), locale: undefined },
+  { points: undefined, gaps: 'break', unit: '', failed: false, styleIndex: 0, labels: () => ({}), locale: undefined },
 )
 
 const text = computed(() => ({ ...defaultSeriesSparklineLabels, ...props.labels }))
@@ -51,7 +57,7 @@ const state = computed(() => {
   return summary.value == null ? 'empty' : 'ready'
 })
 
-const path = computed(() => (finite.value == null ? '' : sparklinePath(finite.value, props.range, props.period)))
+const path = computed(() => (finite.value == null ? '' : sparklinePath(finite.value, props.range, props.period, props.gaps)))
 
 const description = computed(() => {
   const s = summary.value

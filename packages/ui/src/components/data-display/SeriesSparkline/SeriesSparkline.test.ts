@@ -50,6 +50,19 @@ describe('SeriesSparkline', () => {
     expect(svg.get('path').attributes('d')).toBe('M0.00 22.00L50.00 2.00L100.00 13.47')
   })
 
+  it('breaks at a gap by default and holds the value across it with gaps hold', () => {
+    const points = [
+      { t: 0, value: 10 },
+      { t: 600_000, value: 20 },
+      { t: 3_000_000, value: 30 },
+    ]
+    const props = { points, period: 300 }
+    expect(mountSparkline(props).get('path').attributes('d')).toBe('M0.00 22.00L16.67 12.00M83.33 2.00h0')
+    const held = mountSparkline({ ...props, gaps: 'hold' })
+    expect(held.get('path').attributes('d')).toBe('M0.00 22.00H16.67V12.00H83.33V2.00')
+    expect(held.findAll('circle')).toHaveLength(0)
+  })
+
   it('ignores values that cannot be drawn', () => {
     const wrapper = mountSparkline({
       points: [
