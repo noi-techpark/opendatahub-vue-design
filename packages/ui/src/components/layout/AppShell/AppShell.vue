@@ -45,9 +45,10 @@ withDefaults(
     /** Word after the count in the bell's accessible name; pass a translation. */
     unreadLabel?: string
     /**
-     * The frame is as tall as the window and scrolls inside itself, never the window, and the main
-     * region is a flex column that fills the height below the header: for a map, a table or a split
-     * view whose parts scroll on their own. A page lays its parts out with `flex-1 min-h-0`.
+     * The frame is as tall as the window and never scrolls, nor does the window: the main region is a
+     * flex column that fills the height below the header, for a map, a table or a split view whose
+     * parts scroll on their own. A page lays its parts out with `flex-1 min-h-0` and gives each part
+     * that scrolls `overflow-y-auto` and `relative`; what overflows the frame is clipped.
      */
     fill?: boolean
   }>(),
@@ -82,7 +83,7 @@ defineSlots<{
   <div
     :class="[
       'flex flex-col bg-surface text-ink',
-      fill ? 'relative h-dvh overflow-y-auto' : 'min-h-screen',
+      fill ? 'relative h-dvh overflow-clip' : 'min-h-screen',
     ]"
   >
     <a

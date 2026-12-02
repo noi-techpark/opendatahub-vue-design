@@ -79,3 +79,27 @@ export const WithNoticeAndFooter: Story = {
       </AppShell>`,
   }),
 }
+
+export const Fill: Story = {
+  args: { fill: true },
+  render: (args) => ({
+    components: { AppShell },
+    setup: () => ({ args, rows: Array.from({ length: 60 }, (_, index) => `Series ${index + 1}`) }),
+    template: `
+      <AppShell v-bind="args">
+        <div class="flex min-h-0 flex-1">
+          <ul class="relative w-56 shrink-0 overflow-y-auto border-r border-line p-3">
+            <li v-for="row in rows" :key="row">
+              <label class="flex items-center gap-2 py-1">
+                <input type="checkbox" class="sr-only" />
+                {{ row }}
+              </label>
+            </li>
+          </ul>
+          <div class="relative min-w-0 flex-1 overflow-y-auto p-6">
+            <p v-for="row in rows" :key="row" class="py-2">{{ row }}</p>
+          </div>
+        </div>
+      </AppShell>`,
+  }),
+}

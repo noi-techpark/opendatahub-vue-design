@@ -97,7 +97,7 @@ describe('SiteShell', () => {
 
   it('passes fill to its frame', () => {
     const wrapper = mount(SiteShell, { props: { ...props, fill: true } })
-    expect(wrapper.classes()).toContain('h-dvh')
+    expect(wrapper.classes()).toEqual(expect.arrayContaining(['h-dvh', 'overflow-clip']))
     expect(wrapper.get('main#main').classes()).toContain('min-h-0')
   })
 })

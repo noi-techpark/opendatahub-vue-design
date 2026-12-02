@@ -83,12 +83,14 @@ describe('AppShell', () => {
     const wrapper = mount(AppShell, { props })
     expect(wrapper.classes()).toContain('min-h-screen')
     expect(wrapper.classes()).not.toContain('h-dvh')
+    expect(wrapper.classes()).not.toContain('overflow-clip')
     expect(wrapper.get('main').classes()).not.toContain('min-h-0')
   })
 
-  it('with fill is the window high, scrolls in itself and gives the page a flex column below the header', () => {
+  it('with fill is the window high, gives the page a flex column below the header and never scrolls', () => {
     const wrapper = mount(AppShell, { props: { ...props, fill: true }, slots: { default: 'Page' } })
-    expect(wrapper.classes()).toEqual(expect.arrayContaining(['h-dvh', 'overflow-y-auto', 'relative']))
+    expect(wrapper.classes()).toEqual(expect.arrayContaining(['h-dvh', 'overflow-clip', 'relative']))
+    expect(wrapper.classes().filter((name) => /^overflow-(y-)?(auto|scroll|hidden)$/.test(name))).toEqual([])
     expect(wrapper.classes()).not.toContain('min-h-screen')
     expect(wrapper.get('main#main').classes()).toEqual(expect.arrayContaining(['flex', 'flex-col', 'flex-1', 'min-h-0']))
   })
