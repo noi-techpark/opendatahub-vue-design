@@ -30,7 +30,8 @@ const x = ["type", "disabled", "aria-busy"], w = /* @__PURE__ */ f({
     }, a = i(() => e.disabled || e.loading), r = i(() => [
       "inline-flex shrink-0 items-center justify-center whitespace-nowrap rounded-control transition-colors",
       h,
-      e.variant === "link" ? "gap-1 text-[inherit]" : u[e.size],
+      // A host that underlines every link must not underline a button drawn as one.
+      e.variant === "link" ? "gap-1 text-[inherit]" : ["no-underline", u[e.size]],
       c[e.variant],
       (e.size === "xs" || e.size === "sm") && e.variant !== "link" ? v : "",
       e.block ? "w-full" : "",

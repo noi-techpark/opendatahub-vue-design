@@ -23,7 +23,8 @@ const y = /* @__PURE__ */ L({
     unreadLabel: {},
     requestLink: {},
     signInLink: {},
-    registerLink: {}
+    registerLink: {},
+    fill: { type: Boolean, default: !1 }
   },
   emits: ["signIn", "register", "signOut"],
   setup(e) {
@@ -45,7 +46,8 @@ const y = /* @__PURE__ */ L({
       onSignOut: l[4] || (l[4] = (g) => n.$emit("signOut")),
       "notification-count": e.notificationCount,
       "notifications-label": e.notificationsLabel,
-      "unread-label": e.unreadLabel
+      "unread-label": e.unreadLabel,
+      fill: e.fill
     }, d({
       actions: i(({ placement: g }) => [
         r(n.$slots, "header-actions", { placement: g }),
@@ -158,7 +160,7 @@ const y = /* @__PURE__ */ L({
         ]),
         key: "3"
       } : void 0
-    ]), 1032, ["product-name", "nav-items", "home-href", "logo-alt", "logo-href", "menu-label", "nav-label", "skip-label", "user", "account-href", "account-label", "sign-out-label", "profile-label", "close-label", "notification-count", "notifications-label", "unread-label"]));
+    ]), 1032, ["product-name", "nav-items", "home-href", "logo-alt", "logo-href", "menu-label", "nav-label", "skip-label", "user", "account-href", "account-label", "sign-out-label", "profile-label", "close-label", "notification-count", "notifications-label", "unread-label", "fill"]));
   }
 });
 export {

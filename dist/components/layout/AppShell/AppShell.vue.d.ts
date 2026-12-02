@@ -34,6 +34,12 @@ type __VLS_Props = {
     notificationsLabel?: string;
     /** Word after the count in the bell's accessible name; pass a translation. */
     unreadLabel?: string;
+    /**
+     * The frame is as tall as the window and scrolls inside itself, never the window, and the main
+     * region is a flex column that fills the height below the header: for a map, a table or a split
+     * view whose parts scroll on their own. A page lays its parts out with `flex-1 min-h-0`.
+     */
+    fill?: boolean;
 };
 type __VLS_Slots = {
     /** Beside the wordmark: the tag of a non-production environment, usually an `EnvironmentTag`. */
@@ -57,6 +63,7 @@ declare const __VLS_base: import('vue').DefineComponent<__VLS_Props, {}, {}, {},
 }, string, import('vue').PublicProps, Readonly<__VLS_Props> & Readonly<{
     onSignOut?: (() => any) | undefined;
 }>, {
+    fill: boolean;
     navItems: NavItem[];
     skipLabel: string;
 }, {}, {}, {}, string, import('vue').ComponentProvideOptions, false, {}, any>;

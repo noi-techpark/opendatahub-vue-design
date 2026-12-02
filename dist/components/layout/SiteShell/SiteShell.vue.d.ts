@@ -46,6 +46,8 @@ type __VLS_Props = {
     signInLink?: SiteShellLink;
     /** "Register", for an anonymous visitor. */
     registerLink?: SiteShellLink;
+    /** The frame is as tall as the window and the page fills the height below the header; see `AppShell`. */
+    fill?: boolean;
 };
 type __VLS_Slots = {
     /** Beside the wordmark: the tag of a non-production environment, usually an `EnvironmentTag`. */
@@ -72,6 +74,7 @@ declare const __VLS_base: import('vue').DefineComponent<__VLS_Props, {}, {}, {},
     onSignIn?: (() => any) | undefined;
     onRegister?: (() => any) | undefined;
 }>, {
+    fill: boolean;
     navItems: NavItem[];
 }, {}, {}, {}, string, import('vue').ComponentProvideOptions, false, {}, any>;
 declare const __VLS_export: __VLS_WithSlots<typeof __VLS_base, __VLS_Slots>;

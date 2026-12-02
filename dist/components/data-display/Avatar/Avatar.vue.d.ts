@@ -1,7 +1,7 @@
 export type AvatarSize = 'sm' | 'md' | 'lg';
 export type AvatarTone = 'success' | 'dark' | 'outline';
 type __VLS_Props = {
-    /** One or two letters, drawn uppercase; the caller derives them from the name. */
+    /** One or two letters, drawn uppercase; `initialsOf` derives them from a name. */
     initials: string;
     /** Diameter step; `sm` fits dense rows, `lg` suits profile headers. */
     size?: AvatarSize;

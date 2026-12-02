@@ -17,7 +17,7 @@ import { default as H } from "./domain/account/PermissionChecklist/PermissionChe
 import { default as E } from "./components/actions/ActionMenu/ActionMenu.vue.js";
 import { default as w } from "./components/forms/Toggle/Toggle.vue.js";
 import { default as U } from "./components/feedback/InlineNotice/InlineNotice.vue.js";
-import { default as Q } from "./components/forms/ActiveFilters/ActiveFilters.vue.js";
+import { default as O } from "./components/forms/ActiveFilters/ActiveFilters.vue.js";
 import { default as V } from "./components/actions/Button/Button.vue.js";
 import { default as Y } from "./components/layout/PageHeader/PageHeader.vue.js";
 import { default as j } from "./components/layout/ActionBar/ActionBar.vue.js";
@@ -44,7 +44,7 @@ import { default as He } from "./components/layout/AuthLayout/AuthLayout.vue.js"
 import { default as Ee } from "./components/navigation/Stepper/Stepper.vue.js";
 import { default as we } from "./domain/account/AccountNav/AccountNav.vue.js";
 import { default as Ue } from "./components/forms/FilterGroup/FilterGroup.vue.js";
-import { default as Qe } from "./components/overlays/HelpPopover/HelpPopover.vue.js";
+import { default as Oe } from "./components/overlays/HelpPopover/HelpPopover.vue.js";
 import { default as Ve } from "./components/overlays/Modal/Modal.vue.js";
 import { default as Ye } from "./components/navigation/Tabs/Tabs.vue.js";
 import { default as je } from "./components/data-display/SummaryList/SummaryList.vue.js";
@@ -71,7 +71,7 @@ import { default as Ht } from "./components/layout/AppShell/AppShell.vue.js";
 import { default as Et } from "./components/layout/SiteShell/SiteShell.vue.js";
 import { default as wt } from "./components/layout/NotFoundPage/NotFoundPage.vue.js";
 import { default as Ut } from "./components/layout/ErrorPage/ErrorPage.vue.js";
-import { default as Qt } from "./components/data-display/EnvironmentTag/EnvironmentTag.vue.js";
+import { default as Ot } from "./components/data-display/EnvironmentTag/EnvironmentTag.vue.js";
 import { default as Vt } from "./components/navigation/UserMenu/UserMenu.vue.js";
 import { default as Yt } from "./components/navigation/LanguagePicker/LanguagePicker.vue.js";
 import { default as jt } from "./components/feedback/SessionExpired/SessionExpired.vue.js";
@@ -98,35 +98,36 @@ import { default as Ha } from "./domain/dataset/UpdateHistory/UpdateHistory.vue.
 import { default as Ea } from "./domain/dataset/ExploreTable/ExploreTable.vue.js";
 import { default as wa } from "./components/forms/QueryBar/QueryBar.vue.js";
 import { default as Ua } from "./domain/dataset/SchemaTable/SchemaTable.vue.js";
-import { default as Qa } from "./domain/dataset/FieldInspector/FieldInspector.vue.js";
+import { default as Oa } from "./domain/dataset/FieldInspector/FieldInspector.vue.js";
 import { default as Va } from "./domain/dataset/ApiPlayground/ApiPlayground.vue.js";
-import { highlightLanguages as Ya } from "./components/data-display/CodePanel/highlight.js";
-import { default as ja } from "./components/forms/DateRangePicker/DateRangePicker.vue.js";
-import { container as za, containerPadding as Ja, focusRing as Ka, touchTarget as Xa } from "./utils/classes.js";
-import { isExternalHref as $a, provideLinkComponent as er, useLinkComponent as tr } from "./utils/link.js";
-import { useMediaQuery as rr } from "./utils/useMediaQuery.js";
-import { default as fr } from "./components/forms/Textarea/Textarea.vue.js";
-import { default as sr } from "./components/forms/Radio/Radio.vue.js";
-import { default as pr } from "./components/dashboard/WidgetFrame/WidgetFrame.vue.js";
-import { default as mr } from "./components/data-display/TextBlock/TextBlock.vue.js";
-import { default as ir } from "./components/actions/LinkBlock/LinkBlock.vue.js";
-import { default as cr } from "./components/actions/CardButton/CardButton.vue.js";
-import { default as Cr } from "./components/dashboard/ReorderList/ReorderList.vue.js";
-import { default as gr } from "./components/data-display/SeriesChart/SeriesChart.vue.js";
-import { provideChartCursor as kr, useChartCursor as Lr } from "./components/data-display/SeriesChart/composables/useChartCursor.js";
-import { defaultSeriesChartLabels as br } from "./components/data-display/SeriesChart/model/text.js";
-import { default as yr } from "./components/data-display/SeriesSwatch/SeriesSwatch.vue.js";
-import { default as Ar } from "./components/data-display/SeriesSparkline/SeriesSparkline.vue.js";
-import { defaultSeriesSparklineLabels as Nr } from "./components/data-display/SeriesSparkline/labels.js";
-import { STYLE_COUNT as Hr, bandTint as Rr, chartTokenOrder as Er, markerShapes as Ir, seriesStyle as wr } from "./components/data-display/SeriesChart/model/seriesStyle.js";
-import { formatNumber as Ur, formatValue as Gr } from "./components/data-display/SeriesChart/model/labels.js";
+import { initialsOf as Ya } from "./components/data-display/Avatar/initials.js";
+import { highlightLanguages as ja } from "./components/data-display/CodePanel/highlight.js";
+import { default as za } from "./components/forms/DateRangePicker/DateRangePicker.vue.js";
+import { container as Ka, containerPadding as Xa, focusRing as Za, touchTarget as $a } from "./utils/classes.js";
+import { isExternalHref as tr, provideLinkComponent as ar, useLinkComponent as rr } from "./utils/link.js";
+import { useMediaQuery as fr } from "./utils/useMediaQuery.js";
+import { default as sr } from "./components/forms/Textarea/Textarea.vue.js";
+import { default as pr } from "./components/forms/Radio/Radio.vue.js";
+import { default as mr } from "./components/dashboard/WidgetFrame/WidgetFrame.vue.js";
+import { default as ir } from "./components/data-display/TextBlock/TextBlock.vue.js";
+import { default as cr } from "./components/actions/LinkBlock/LinkBlock.vue.js";
+import { default as Cr } from "./components/actions/CardButton/CardButton.vue.js";
+import { default as gr } from "./components/dashboard/ReorderList/ReorderList.vue.js";
+import { default as kr } from "./components/data-display/SeriesChart/SeriesChart.vue.js";
+import { provideChartCursor as Pr, useChartCursor as br } from "./components/data-display/SeriesChart/composables/useChartCursor.js";
+import { defaultSeriesChartLabels as yr } from "./components/data-display/SeriesChart/model/text.js";
+import { default as Ar } from "./components/data-display/SeriesSwatch/SeriesSwatch.vue.js";
+import { default as Nr } from "./components/data-display/SeriesSparkline/SeriesSparkline.vue.js";
+import { defaultSeriesSparklineLabels as Hr } from "./components/data-display/SeriesSparkline/labels.js";
+import { STYLE_COUNT as Er, bandTint as Ir, chartTokenOrder as wr, markerShapes as Mr, seriesStyle as Ur } from "./components/data-display/SeriesChart/model/seriesStyle.js";
+import { formatNumber as Or, formatValue as Qr } from "./components/data-display/SeriesChart/model/labels.js";
 export {
   we as AccountNav,
   l as AccountShell,
   j as ActionBar,
   o as ActionList,
   E as ActionMenu,
-  Q as ActiveFilters,
+  O as ActiveFilters,
   S as Alert,
   Va as ApiPlayground,
   xe as AppHeader,
@@ -138,7 +139,7 @@ export {
   Ke as Breadcrumb,
   V as Button,
   ht as CallToAction,
-  cr as CardButton,
+  Cr as CardButton,
   dt as CategoryCard,
   lt as CategoryTile,
   ee as Checkbox,
@@ -154,28 +155,28 @@ export {
   At as DatasetPreview,
   Lt as DatasetRowList,
   Nt as DatasetTable,
-  ja as DateRangePicker,
+  za as DateRangePicker,
   ya as DistributionHeader,
   A as Drawer,
   b as EmptyState,
-  Qt as EnvironmentTag,
+  Ot as EnvironmentTag,
   Ut as ErrorPage,
   Ea as ExploreTable,
   oa as FactList,
   ut as FeatureList,
-  Qa as FieldInspector,
+  Oa as FieldInspector,
   Ue as FilterGroup,
   Se as FilterLayout,
   Z as FormField,
   ae as FormSection,
-  Qe as HelpPopover,
+  Oe as HelpPopover,
   ot as HeroSearch,
   ua as Histogram,
   a as IconButton,
   U as InlineNotice,
   Sa as IntervalChart,
   Yt as LanguagePicker,
-  ir as LinkBlock,
+  cr as LinkBlock,
   bt as LocationCard,
   yt as MapPanel,
   Ta as MetadataBlock,
@@ -193,10 +194,10 @@ export {
   St as ProductCard,
   na as QualityScore,
   wa as QueryBar,
-  sr as Radio,
+  pr as Radio,
   n as RemovableChip,
-  Cr as ReorderList,
-  Hr as STYLE_COUNT,
+  gr as ReorderList,
+  Er as STYLE_COUNT,
   zt as SaveFailedNotice,
   Ua as SchemaTable,
   be as SearchBar,
@@ -204,9 +205,9 @@ export {
   Ze as SectionNav,
   L as SegmentedControl,
   T as Select,
-  gr as SeriesChart,
-  Ar as SeriesSparkline,
-  yr as SeriesSwatch,
+  kr as SeriesChart,
+  Nr as SeriesSparkline,
+  Ar as SeriesSwatch,
   jt as SessionExpired,
   Tt as SiteFooter,
   Et as SiteShell,
@@ -222,10 +223,10 @@ export {
   Kt as TabNav,
   Ye as Tabs,
   N as Tag,
-  mr as TextBlock,
+  ir as TextBlock,
   le as TextDivider,
   x as TextInput,
-  fr as Textarea,
+  sr as Textarea,
   h as TierCard,
   w as Toggle,
   u as TokenReveal,
@@ -234,24 +235,25 @@ export {
   Ha as UpdateHistory,
   nt as UseCaseCard,
   Vt as UserMenu,
-  pr as WidgetFrame,
-  Rr as bandTint,
-  Er as chartTokenOrder,
-  za as container,
-  Ja as containerPadding,
-  br as defaultSeriesChartLabels,
-  Nr as defaultSeriesSparklineLabels,
-  Ka as focusRing,
-  Ur as formatNumber,
-  Gr as formatValue,
-  Ya as highlightLanguages,
-  $a as isExternalHref,
-  Ir as markerShapes,
-  kr as provideChartCursor,
-  er as provideLinkComponent,
-  wr as seriesStyle,
-  Xa as touchTarget,
-  Lr as useChartCursor,
-  tr as useLinkComponent,
-  rr as useMediaQuery
+  mr as WidgetFrame,
+  Ir as bandTint,
+  wr as chartTokenOrder,
+  Ka as container,
+  Xa as containerPadding,
+  yr as defaultSeriesChartLabels,
+  Hr as defaultSeriesSparklineLabels,
+  Za as focusRing,
+  Or as formatNumber,
+  Qr as formatValue,
+  ja as highlightLanguages,
+  Ya as initialsOf,
+  tr as isExternalHref,
+  Mr as markerShapes,
+  Pr as provideChartCursor,
+  ar as provideLinkComponent,
+  Ur as seriesStyle,
+  $a as touchTarget,
+  br as useChartCursor,
+  rr as useLinkComponent,
+  fr as useMediaQuery
 };
