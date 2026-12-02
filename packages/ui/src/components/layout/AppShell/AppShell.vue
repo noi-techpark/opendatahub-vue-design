@@ -44,8 +44,14 @@ withDefaults(
     notificationsLabel?: string
     /** Word after the count in the bell's accessible name; pass a translation. */
     unreadLabel?: string
+    /**
+     * The frame is as tall as the window and scrolls inside itself, never the window, and the main
+     * region is a flex column that fills the height below the header: for a map, a table or a split
+     * view whose parts scroll on their own. A page lays its parts out with `flex-1 min-h-0`.
+     */
+    fill?: boolean
   }>(),
-  { navItems: () => [], skipLabel: 'Skip to content' },
+  { navItems: () => [], skipLabel: 'Skip to content', fill: false },
 )
 
 defineEmits<{
@@ -73,7 +79,12 @@ defineSlots<{
 </script>
 
 <template>
-  <div class="flex min-h-screen flex-col bg-surface text-ink">
+  <div
+    :class="[
+      'flex flex-col bg-surface text-ink',
+      fill ? 'relative h-dvh overflow-y-auto' : 'min-h-screen',
+    ]"
+  >
     <a
       href="#main"
       class="sr-only focus:not-sr-only focus:absolute focus:left-2 focus:top-2 focus:z-50 focus:bg-surface focus:p-2"
@@ -125,7 +136,7 @@ defineSlots<{
     <main
       id="main"
       tabindex="-1"
-      class="flex-1 outline-none"
+      :class="['flex-1 outline-none', fill && 'flex min-h-0 flex-col']"
     >
       <slot />
     </main>

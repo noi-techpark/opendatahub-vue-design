@@ -18,3 +18,5 @@ SPDX-License-Identifier: CC0-1.0
 ## Responsive
 
 Navigation moves into the menu drawer below `md`. The header actions (`header-actions`, the request button, Log in and Register) are in the bar from `lg` and in the drawer below it, so a language switch put in `header-actions` stays reachable at every width. The avatar and the bell stay in the bar; with `signOutLabel` the avatar opens a menu with the profile link and a sign-out entry that emits `signOut`.
+
+`fill` makes the frame the window's height with the page as a flex column below the header, as in `AppShell`, for app pages such as a map or a table.

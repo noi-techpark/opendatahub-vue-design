@@ -78,4 +78,18 @@ describe('AppShell', () => {
   it('draws no avatar for an anonymous visitor', () => {
     expect(mount(AppShell, { props }).find('a[aria-label^="Account"]').exists()).toBe(false)
   })
+
+  it('grows with the page and lets the window scroll by default', () => {
+    const wrapper = mount(AppShell, { props })
+    expect(wrapper.classes()).toContain('min-h-screen')
+    expect(wrapper.classes()).not.toContain('h-dvh')
+    expect(wrapper.get('main').classes()).not.toContain('min-h-0')
+  })
+
+  it('with fill is the window high, scrolls in itself and gives the page a flex column below the header', () => {
+    const wrapper = mount(AppShell, { props: { ...props, fill: true }, slots: { default: 'Page' } })
+    expect(wrapper.classes()).toEqual(expect.arrayContaining(['h-dvh', 'overflow-y-auto', 'relative']))
+    expect(wrapper.classes()).not.toContain('min-h-screen')
+    expect(wrapper.get('main#main').classes()).toEqual(expect.arrayContaining(['flex', 'flex-col', 'flex-1', 'min-h-0']))
+  })
 })

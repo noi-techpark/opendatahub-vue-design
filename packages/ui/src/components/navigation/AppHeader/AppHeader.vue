@@ -119,7 +119,7 @@ defineSlots<{
 // The link is as tall as the bar, so the label is centred in it and the underline, drawn on the
 // bar's bottom edge, takes no room from the label. The ring is inset for the same reason.
 const navLinkBase =
-  "relative flex items-center px-1.5 text-body-lg text-ink after:absolute after:inset-x-1.5 after:bottom-0 after:h-0.5 after:content-[''] focus-visible:outline focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-focus"
+  "relative flex items-center px-1.5 no-underline text-body-lg text-ink after:absolute after:inset-x-1.5 after:bottom-0 after:h-0.5 after:content-[''] focus-visible:outline focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-focus"
 
 const emit = defineEmits<{
   /** Fires when the person picks the sign-out entry of the avatar menu; the menu exists only with `signOutLabel`. */
@@ -155,7 +155,7 @@ function linkAttrs(item: NavItem) {
         :is="homeTo ? routedLink : SmartLink"
         v-bind="homeTo ? { to: homeTo } : { href: homeHref }"
         :class="[
-          'inline-block shrink-0 rounded-[2px] border-2 border-primary px-2 py-1 text-ui font-bold uppercase leading-[15px] tracking-[0.15px] text-primary',
+          'inline-block shrink-0 rounded-[2px] border-2 border-primary px-2 py-1 no-underline text-ui font-bold uppercase leading-[15px] tracking-[0.15px] text-primary',
           focusRing,
         ]"
       >
@@ -343,7 +343,7 @@ function linkAttrs(item: NavItem) {
                 :is="item.to !== undefined ? routedLink : SmartLink"
                 v-bind="linkAttrs(item)"
                 :class="[
-                  'flex min-h-touch items-center rounded-control border-l-2 px-3 text-body-lg text-ink hover:bg-surface-muted',
+                  'flex min-h-touch items-center rounded-control border-l-2 px-3 text-body-lg no-underline text-ink hover:bg-surface-muted',
                   item.current ? 'border-accent font-bold' : 'border-transparent',
                   focusRing,
                 ]"

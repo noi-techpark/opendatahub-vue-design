@@ -204,6 +204,22 @@ describe('AppHeader texts', () => {
   })
 })
 
+describe('AppHeader in a host that underlines links', () => {
+  it('draws the wordmark and the navigation, in the bar and in the drawer, without an underline', async () => {
+    const wrapper = mount(AppHeader, {
+      props: { productName: 'Data / Platform', navItems: [{ label: 'Datasets', href: '#datasets' }] },
+      attachTo: document.body,
+    })
+    expect(wrapper.get('a[href="/"]').classes()).toContain('no-underline')
+    expect(wrapper.get('nav a').classes()).toContain('no-underline')
+    await wrapper.get('button[aria-label="Menu"]').trigger('click')
+    await flushPromises()
+    expect(document.body.querySelector('[role="dialog"] nav a')!.classList).toContain('no-underline')
+    wrapper.unmount()
+    document.body.innerHTML = ''
+  })
+})
+
 describe('AppHeader accessible names', () => {
   it('names the wordmark link by its visible lines, with no aria-label that could disagree with them', () => {
     const wrapper = mount(AppHeader, { props: { productName: 'Open Data Hub / Console' } })

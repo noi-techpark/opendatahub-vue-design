@@ -94,4 +94,10 @@ describe('SiteShell', () => {
     const wrapper = mount(SiteShell, { props })
     expect(wrapper.get('header').classes()).toEqual(expect.arrayContaining(['sticky', 'top-0', 'z-30']))
   })
+
+  it('passes fill to its frame', () => {
+    const wrapper = mount(SiteShell, { props: { ...props, fill: true } })
+    expect(wrapper.classes()).toContain('h-dvh')
+    expect(wrapper.get('main#main').classes()).toContain('min-h-0')
+  })
 })

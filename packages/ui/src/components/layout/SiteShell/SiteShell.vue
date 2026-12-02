@@ -58,8 +58,10 @@ withDefaults(
     signInLink?: SiteShellLink
     /** "Register", for an anonymous visitor. */
     registerLink?: SiteShellLink
+    /** The frame is as tall as the window and the page fills the height below the header; see `AppShell`. */
+    fill?: boolean
   }>(),
-  { navItems: () => [] },
+  { navItems: () => [], fill: false },
 )
 
 defineEmits<{
@@ -107,6 +109,7 @@ defineSlots<{
     :notification-count="notificationCount"
     :notifications-label="notificationsLabel"
     :unread-label="unreadLabel"
+    :fill="fill"
   >
     <template
       v-if="$slots.environment"

@@ -64,7 +64,8 @@ const isInactive = computed(() => props.disabled || props.loading)
 const classes = computed(() => [
   'inline-flex shrink-0 items-center justify-center whitespace-nowrap rounded-control transition-colors',
   focusRing,
-  props.variant === 'link' ? 'gap-1 text-[inherit]' : sizeClasses[props.size],
+  // A host that underlines every link must not underline a button drawn as one.
+  props.variant === 'link' ? 'gap-1 text-[inherit]' : ['no-underline', sizeClasses[props.size]],
   variantClasses[props.variant],
   (props.size === 'xs' || props.size === 'sm') && props.variant !== 'link' ? touchTarget : '',
   props.block ? 'w-full' : '',

@@ -10,7 +10,7 @@ export type AvatarTone = 'success' | 'dark' | 'outline'
 
 withDefaults(
   defineProps<{
-    /** One or two letters, drawn uppercase; the caller derives them from the name. */
+    /** One or two letters, drawn uppercase; `initialsOf` derives them from a name. */
     initials: string
     /** Diameter step; `sm` fits dense rows, `lg` suits profile headers. */
     size?: AvatarSize

@@ -40,4 +40,9 @@ describe('Button', () => {
     expect(mount(Button).classes()).toContain('h-10')
     expect(mount(Button, { props: { size: 'lg' } }).classes()).toContain('h-[46px]')
   })
+
+  it('draws an href without an underline, except as a link, so a host that underlines anchors keeps its look', () => {
+    expect(mount(Button, { props: { href: '/datasets', variant: 'ghost' } }).classes()).toContain('no-underline')
+    expect(mount(Button, { props: { href: '/datasets', variant: 'link' } }).classes()).not.toContain('no-underline')
+  })
 })

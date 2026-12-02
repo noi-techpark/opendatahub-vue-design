@@ -17,4 +17,4 @@ SPDX-License-Identifier: CC0-1.0
 
 ## Responsive
 
-The header is full width with the page gutters. Below `md` the navigation moves into the menu drawer; below `lg` the `actions` follow. The environment tag stays beside the wordmark at every width. The shell fills the viewport height, so a short page keeps the footer at the bottom.
+The header is full width with the page gutters. Below `md` the navigation moves into the menu drawer; below `lg` the `actions` follow. The environment tag stays beside the wordmark at every width. The shell fills the viewport height, so a short page keeps the footer at the bottom. With `fill` the shell is instead as tall as the window and scrolls inside itself, and `main` is a flex column filling the height below the header, for a map, a table or a split view whose parts scroll on their own.
