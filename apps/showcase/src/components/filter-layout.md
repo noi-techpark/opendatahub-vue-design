@@ -22,3 +22,5 @@ The layout is chosen in script on `(min-width: 1024px)` (`lg`), so the filters a
 
 - **lg and up**: the filters sit in a sidebar flush with the left edge beside the results, which fill the rest of the width (the layout is never centred), 300px wide (220px with `compact`), or are removed with `filtersHidden` to give the results the full width.
 - **Below lg**: no sidebar; the results take the full width, with a "Filters" button on top (showing `filterCount`) that opens the same filters in a left drawer closed by the `applyLabel` button. The button's gutters are `px-4`, `px-6` from `sm`; the results column has no gutters of its own, so give it the page's.
+
+With `fill` the layout fills the height of a flex column, such as AppShell's `fill` content: the sidebar scrolls on its own and is the containing block of its absolutely placed content, so a visually hidden control never lengthens the frame, and the results column is a flex column whose child takes `min-h-0 flex-1` to scroll in turn.

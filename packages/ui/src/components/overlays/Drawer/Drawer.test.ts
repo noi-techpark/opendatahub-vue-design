@@ -108,6 +108,36 @@ describe('Drawer', () => {
       wrapper.unmount()
     })
 
+    it('keeps a neutral tab at the end of a side drawer and the center of a bottom sheet by default', async () => {
+      const side = await open({ modal: false, minimized: true })
+      expect(tab()!.className).toContain('bottom-6')
+      expect(tab()!.className).toContain('bg-surface')
+      side.unmount()
+      const sheet = await open({ modal: false, minimized: true, side: 'bottom' })
+      expect(tab()!.className).toContain('left-1/2')
+      sheet.unmount()
+    })
+
+    it.each([
+      ['right', 'start', 'top-[calc(var(--odh-header-height,65px)+1rem)]'],
+      ['left', 'center', 'top-1/2'],
+      ['bottom', 'start', 'left-4'],
+      ['bottom', 'end', 'right-4'],
+    ])('puts the tab of a %s drawer at its %s', async (side, tabPosition, placement) => {
+      const wrapper = await open({ modal: false, minimized: true, side, tabPosition })
+      expect(tab()!.className).toContain(placement)
+      expect(tab()!.className).not.toContain('bottom-6')
+      wrapper.unmount()
+    })
+
+    it('fills the tab with the accent green', async () => {
+      const wrapper = await open({ modal: false, minimized: true, tabTone: 'accent' })
+      expect(tab()!.className).toContain('bg-accent')
+      expect(tab()!.className).toContain('text-accent-on')
+      expect(tab()!.className).not.toContain('bg-surface')
+      wrapper.unmount()
+    })
+
     it('has no minimize button and no tab while modal', async () => {
       const wrapper = await open({ minimizable: true, minimized: true })
       expect(dialog().querySelector('[data-drawer-minimize]')).toBeNull()

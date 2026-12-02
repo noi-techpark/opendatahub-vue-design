@@ -25,6 +25,11 @@ withDefaults(
     compact?: boolean
     /** Drops the sidebar on desktop to give the content the full width, e.g. while a preview is docked. */
     filtersHidden?: boolean
+    /**
+     * Fills the height of a flex column, such as AppShell's `fill` content: the sidebar scrolls on its
+     * own and the content column is a flex column for a table or a list that scrolls in turn.
+     */
+    fill?: boolean
   }>(),
   { filterCount: 0, filtersLabel: 'Filters', applyLabel: 'Show results', closeLabel: 'Close' },
 )
@@ -43,21 +48,27 @@ const drawerOpen = ref(false)
 </script>
 
 <template>
-  <div class="flex w-full">
+  <div :class="['flex w-full', fill && 'min-h-0 flex-1']">
+    <!-- relative makes the scrolling sidebar the containing block of absolutely placed filter
+    content, as a visually hidden checkbox, which would otherwise lengthen the frame around it. -->
     <aside
       v-if="isDesktop && !filtersHidden"
       :aria-label="filtersLabel"
-      :class="['shrink-0 border-r border-line p-6', compact ? 'w-[220px]' : 'w-[300px]']"
+      :class="[
+        'shrink-0 border-r border-line p-6',
+        compact ? 'w-[220px]' : 'w-[300px]',
+        fill && 'relative overflow-y-auto',
+      ]"
     >
       <div class="flex flex-col gap-6">
         <slot name="filters" />
       </div>
     </aside>
 
-    <div class="min-w-0 flex-1">
+    <div :class="['min-w-0 flex-1', fill && 'flex min-h-0 flex-col']">
       <div
         v-if="!isDesktop"
-        class="px-4 pt-4 sm:px-6"
+        class="shrink-0 px-4 pt-4 sm:px-6"
       >
         <Button
           class="pointer-coarse:min-h-touch"

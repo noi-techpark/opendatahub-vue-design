@@ -18,6 +18,24 @@ import { computed, nextTick, ref, watch } from 'vue'
 import { focusRing } from '../../../utils/classes'
 import IconButton from '../../actions/IconButton/IconButton.vue'
 
+type TabPosition = 'start' | 'center' | 'end'
+
+const sideTabPositions: Record<TabPosition, string> = {
+  start: 'top-[calc(var(--odh-header-height,65px)+1rem)]',
+  center: 'top-1/2 -translate-y-1/2',
+  end: 'bottom-6',
+}
+const bottomTabPositions: Record<TabPosition, string> = {
+  start: 'left-4',
+  center: 'left-1/2 -translate-x-1/2',
+  end: 'right-4',
+}
+// White on the accent green is 5.4:1, on accent-strong 7.8:1.
+const tabTones = {
+  neutral: 'border-line bg-surface text-ink hover:bg-surface-muted',
+  accent: 'border-accent bg-accent text-accent-on hover:border-accent-strong hover:bg-accent-strong',
+}
+
 const props = withDefaults(
   defineProps<{
     /** Heading in the header and the dialog's accessible name; kept as a screen-reader-only title when `headerless`. */
@@ -40,8 +58,23 @@ const props = withDefaults(
     minimizable?: boolean
     /** Accessible name of the minimize button; pass a translation. */
     minimizeLabel?: string
+    /**
+     * Where the tab of a minimized drawer sits along its edge: `start` is the top of a side drawer,
+     * just below the app header, or the left of a bottom sheet. Unset, a side drawer's tab sits at
+     * the `end` and a bottom sheet's at the `center`.
+     */
+    tabPosition?: TabPosition
+    /** `accent` fills the tab with the accent green, for a tab that must not be missed. */
+    tabTone?: 'neutral' | 'accent'
   }>(),
-  { side: 'right', size: 'md', closeLabel: 'Close', modal: true, minimizeLabel: 'Minimize' },
+  {
+    side: 'right',
+    size: 'md',
+    closeLabel: 'Close',
+    modal: true,
+    minimizeLabel: 'Minimize',
+    tabTone: 'neutral',
+  },
 )
 
 const emit = defineEmits<{
@@ -65,6 +98,14 @@ const open = defineModel<boolean>('open', { default: false })
 const minimized = defineModel<boolean>('minimized', { default: false })
 
 const folded = computed(() => !props.modal && minimized.value)
+const tabPlacement = computed(() =>
+  props.side === 'bottom'
+    ? ['bottom-0 rounded-t-control border-b-0', bottomTabPositions[props.tabPosition ?? 'center']]
+    : [
+      sideTabPositions[props.tabPosition ?? 'end'],
+      props.side === 'left' ? 'left-0 rounded-r-control border-l-0' : 'right-0 rounded-l-control border-r-0',
+    ],
+)
 const content = ref<{ $el: HTMLElement }>()
 const tab = ref<HTMLButtonElement>()
 const minimizeButton = ref<{ $el: HTMLElement }>()
@@ -189,13 +230,10 @@ function onInteractOutside(event: Event) {
         type="button"
         aria-expanded="false"
         :class="[
-          'fixed z-50 flex min-h-touch max-w-[min(calc(100%-2rem),320px)] items-center gap-2 border border-line bg-surface px-3 py-2 text-body-sm font-bold text-ink shadow-[0_8px_24px_rgb(var(--color-ink)/0.14)] hover:bg-surface-muted',
+          'fixed z-50 flex min-h-touch max-w-[min(calc(100%-2rem),320px)] items-center gap-2 border px-3 py-2 text-body-sm font-bold shadow-[0_8px_24px_rgb(var(--color-ink)/0.14)]',
           focusRing,
-          side === 'bottom'
-            ? 'bottom-0 left-1/2 -translate-x-1/2 rounded-t-control border-b-0'
-            : side === 'left'
-              ? 'bottom-6 left-0 rounded-r-control border-l-0'
-              : 'bottom-6 right-0 rounded-l-control border-r-0',
+          tabTones[tabTone],
+          tabPlacement,
         ]"
         data-drawer-tab
         @click="minimized = false"

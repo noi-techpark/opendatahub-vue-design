@@ -60,3 +60,31 @@ export const NonModalMinimizable: Story = {
       </div>`,
   }),
 }
+
+export const MinimizedTabOnTop: Story = {
+  args: {
+    side: 'right',
+    title: 'Add widget',
+    modal: false,
+    minimizable: true,
+    tabPosition: 'start',
+    tabTone: 'accent',
+  },
+  argTypes: {
+    tabPosition: { control: 'inline-radio', options: ['start', 'center', 'end'] },
+    tabTone: { control: 'inline-radio', options: ['neutral', 'accent'] },
+  },
+  render: (args) => ({
+    components: { Drawer, Button },
+    setup: () => ({ args, open: ref(false), minimized: ref(false) }),
+    template: `
+      <div class="flex flex-col gap-3">
+        <Button @click="open = true">Open drawer</Button>
+        <p class="text-body">Minimized, the drawer leaves a tab at the top of its edge, filled with the accent green.</p>
+        <Drawer v-bind="args" v-model:open="open" v-model:minimized="minimized">
+          <p class="p-4 text-body">The tab restores the drawer with its content as it was.</p>
+          <template #tab>Add widget: Time series chart</template>
+        </Drawer>
+      </div>`,
+  }),
+}

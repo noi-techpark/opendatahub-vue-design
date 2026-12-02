@@ -61,4 +61,24 @@ describe('FilterLayout', () => {
     expect(document.body.querySelector('[role="dialog"] button[aria-label="Schließen"]')).not.toBeNull()
     wrapper.unmount()
   })
+
+  describe('fill', () => {
+    const column = (wrapper: ReturnType<typeof mount>) => wrapper.get('aside + div')
+
+    it('keeps the sidebar and column out of the flex flow by default', () => {
+      mockViewport(true)
+      const wrapper = mount(FilterLayout, { slots })
+      expect(wrapper.classes()).not.toContain('flex-1')
+      expect(wrapper.get('aside').classes()).not.toContain('overflow-y-auto')
+      expect(column(wrapper).classes()).not.toContain('flex-col')
+    })
+
+    it('fills the height, scrolls the sidebar as its own containing block and makes the column a flex column', () => {
+      mockViewport(true)
+      const wrapper = mount(FilterLayout, { props: { fill: true }, slots })
+      expect(wrapper.classes()).toEqual(expect.arrayContaining(['flex-1', 'min-h-0']))
+      expect(wrapper.get('aside').classes()).toEqual(expect.arrayContaining(['relative', 'overflow-y-auto']))
+      expect(column(wrapper).classes()).toEqual(expect.arrayContaining(['flex', 'min-h-0', 'flex-col']))
+    })
+  })
 })
