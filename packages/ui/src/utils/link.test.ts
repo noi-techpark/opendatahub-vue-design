@@ -71,7 +71,7 @@ describe('provided link component', () => {
     const wrapper = withProvider(AccountNav, { groups })
     const links = wrapper.findAll('a')
     expect(links.map((a) => a.attributes('data-routed'))).toEqual(['/account/profile', '/account/requests', undefined])
-    expect(links[2]!.attributes('rel')).toBe('noopener noreferrer')
+    expect(links[2]!.attributes('target')).toBeUndefined()
   })
 })
 

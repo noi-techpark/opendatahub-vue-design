@@ -46,11 +46,11 @@ describe('AccountNav', () => {
     expect(wrapper.get('a[href="#webhooks"]').attributes('aria-current')).toBe('page')
   })
 
-  it('opens tool links in a new tab', () => {
+  it('opens tool links in the same tab, marked with the arrow', () => {
     const wrapper = mount(AccountNav, { props: { groups } })
     const link = wrapper.get('a[href="#db"]')
-    expect(link.attributes('target')).toBe('_blank')
-    expect(link.attributes('rel')).toContain('noopener')
+    expect(link.attributes('target')).toBeUndefined()
+    expect(link.text()).toContain('↗')
   })
 
   it('shows the user and the footer slot', () => {

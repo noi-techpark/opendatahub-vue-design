@@ -22,8 +22,6 @@ defineProps<{
   rating?: string
   /** Usage figure shown beside the rating, e.g. "1.2k installs". */
   usage?: string
-  /** Opens the link in a new tab, for products hosted outside the platform. */
-  external?: boolean
 }>()
 
 defineSlots<{
@@ -43,7 +41,6 @@ defineSlots<{
       <h3 class="text-body-lg font-bold">
         <SmartLink
           :href="href"
-          :target="external ? '_blank' : undefined"
           :class="stretchedLink"
         >{{ title }}</SmartLink>
       </h3>

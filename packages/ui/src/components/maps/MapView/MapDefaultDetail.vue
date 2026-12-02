@@ -87,8 +87,6 @@ const rows = computed(() => {
           <SmartLink
             v-if="row.href"
             :href="row.href"
-            target="_blank"
-            rel="noopener noreferrer"
             class="underline underline-offset-2"
           >{{ row.value }}</SmartLink>
           <template v-else>

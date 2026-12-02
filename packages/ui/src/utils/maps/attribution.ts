@@ -40,7 +40,7 @@ export function attributionPlan(option: AttributionOption | undefined): Attribut
 export const osmCopyright = 'https://www.openstreetmap.org/copyright'
 
 /** The credit appended when a style leaves OpenStreetMap out. */
-export const osmCredit = `<a href="${osmCopyright}" target="_blank" rel="noopener noreferrer">© OpenStreetMap contributors</a>`
+export const osmCredit = `<a href="${osmCopyright}">© OpenStreetMap contributors</a>`
 
 const escapes: Record<string, string> = { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }
 export const escapeText = (value: string) => value.replace(/[&<>"']/g, (char) => escapes[char]!)

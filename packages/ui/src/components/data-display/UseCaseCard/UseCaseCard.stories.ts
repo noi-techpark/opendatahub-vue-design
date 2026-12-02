@@ -14,7 +14,6 @@ const meta = {
     description: 'Parking occupancy published as open data and reused by apps and dashboards.',
     href: 'https://opendatahub.com',
     linkLabel: 'Read case study',
-    external: true,
   },
   decorators: [() => ({ template: '<div class="w-[430px]"><story /></div>' })],
 } satisfies Meta<typeof UseCaseCard>

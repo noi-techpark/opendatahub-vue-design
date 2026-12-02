@@ -18,7 +18,7 @@ withDefaults(
     description?: string
     /** Muted line under the button, such as the table it opens. */
     note?: string
-    /** Marks the destination as another site: an arrow after the label, and it opens in a new tab. */
+    /** Marks the destination as another site: an arrow after the label. */
     external?: boolean
   }>(),
   { external: true },
@@ -38,7 +38,6 @@ withDefaults(
         variant="primary"
         :href="href"
         :disabled="!href"
-        :target="external ? '_blank' : undefined"
         class="max-w-full"
       >
         <span class="truncate">{{ label }}</span>

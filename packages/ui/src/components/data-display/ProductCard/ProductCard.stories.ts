@@ -11,7 +11,6 @@ const meta = {
   args: {
     title: 'Parking App',
     href: 'https://opendatahub.com',
-    external: true,
     description: 'Find free parking spaces in real time on a map.',
     mediaLabel: 'Web component',
     rating: '4.5 (36 reviews)',

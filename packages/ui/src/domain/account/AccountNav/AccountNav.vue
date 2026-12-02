@@ -84,7 +84,6 @@ function linkAttrs(item: AccountNavItem) {
   return {
     ...(item.to !== undefined ? { to: item.to } : { href: item.href }),
     'aria-current': item.current ? 'page' : undefined,
-    ...(item.external ? { target: '_blank', rel: 'noopener noreferrer' } : {}),
   }
 }
 

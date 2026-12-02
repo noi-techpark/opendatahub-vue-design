@@ -7,13 +7,12 @@ import { describe, expect, it } from 'vitest'
 import SiteFooter from './SiteFooter.vue'
 
 describe('SiteFooter', () => {
-  it('SiteFooter opens external links in a new tab and marks them with an arrow', () => {
+  it('SiteFooter marks links to another site with an arrow and opens them in the same tab', () => {
     const wrapper = mount(SiteFooter, {
       props: { groups: [{ title: 'Tools', links: [{ label: 'Analytics', href: 'https://analytics.opendatahub.com', external: true }, { label: 'Datasets', href: '/datasets' }] }] },
     })
     const [external, internal] = wrapper.findAll('a')
-    expect(external!.attributes('target')).toBe('_blank')
-    expect(external!.attributes('rel')).toBe('noopener noreferrer')
+    expect(external!.attributes('target')).toBeUndefined()
     expect(external!.text()).toContain('↗')
     expect(internal!.attributes('target')).toBeUndefined()
     expect(wrapper.findAll('nav')).toHaveLength(1)

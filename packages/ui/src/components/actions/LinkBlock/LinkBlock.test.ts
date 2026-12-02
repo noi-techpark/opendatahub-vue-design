@@ -30,11 +30,10 @@ describe('LinkBlock', () => {
     expect(wrapper.classes()).toContain('p-4')
   })
 
-  it('draws the external arrow and opens a new tab unless the destination is internal', () => {
+  it('draws the external arrow unless the destination is internal, and opens either in the same tab', () => {
     const external = mount(LinkBlock, { props: { label: 'Hotels', href } })
     expect(external.find('svg').exists()).toBe(true)
-    expect(external.get('a').attributes('target')).toBe('_blank')
-    expect(external.get('a').attributes('rel')).toBe('noopener noreferrer')
+    expect(external.get('a').attributes('target')).toBeUndefined()
     const internal = mount(LinkBlock, { props: { label: 'Hotels', href, external: false } })
     expect(internal.find('svg').exists()).toBe(false)
     expect(internal.get('a').attributes('target')).toBeUndefined()

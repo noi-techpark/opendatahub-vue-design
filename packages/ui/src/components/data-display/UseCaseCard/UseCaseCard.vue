@@ -20,8 +20,6 @@ defineProps<{
   href: string
   /** Call to action beside the arrow, e.g. "See the example"; also the link's accessible name. */
   linkLabel: string
-  /** Opens in a new tab, for a target outside the platform. */
-  external?: boolean
 }>()
 </script>
 
@@ -42,7 +40,6 @@ defineProps<{
     <p class="mt-auto pt-6 text-eyebrow-lg uppercase tracking-widest">
       <SmartLink
         :href="href"
-        :target="external ? '_blank' : undefined"
         :class="[stretchedLink, 'inline-flex items-center gap-1.5']"
       >
         {{ linkLabel }}
