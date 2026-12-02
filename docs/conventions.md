@@ -78,7 +78,7 @@ responsive patterns.
 
 ## Dependencies
 - Only OSI-licensed open-source packages. Today: vue, reka-ui, @lucide/vue (icons),
-  @internationalized/date (dates of the date range picker) and highlight.js (BSD-3-Clause; colours the code of
+  @internationalized/date (the calendar dates of the date pickers) and highlight.js (BSD-3-Clause; colours the code of
   `CodePanel`, loaded as `lib/core` with seven languages, pinned to an exact version and left external in the
   build so consumers install it with its licence). Adding one needs a reason.
 - Heavy libraries are optional peers behind their own entry point (`opendatahub-vue-design/map`:

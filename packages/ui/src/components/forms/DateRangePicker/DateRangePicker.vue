@@ -5,330 +5,400 @@ SPDX-License-Identifier: AGPL-3.0-or-later
 -->
 
 <script setup lang="ts">
-import { CalendarDays, ChevronLeft, ChevronRight } from '@lucide/vue'
-import { getLocalTimeZone, parseDate, today } from '@internationalized/date'
-import type { CalendarDate } from '@internationalized/date'
+import { ChevronLeft, ChevronRight } from '@lucide/vue'
+import { getLocalTimeZone, today } from '@internationalized/date'
 import {
-  DateRangePickerCalendar,
-  DateRangePickerCell,
-  DateRangePickerCellTrigger,
-  DateRangePickerContent,
-  DateRangePickerGrid,
-  DateRangePickerGridBody,
-  DateRangePickerGridHead,
-  DateRangePickerGridRow,
-  DateRangePickerHeadCell,
-  DateRangePickerHeader,
-  DateRangePickerHeading,
-  DateRangePickerNext,
-  DateRangePickerPrev,
-  DateRangePickerRoot,
-  DateRangePickerTrigger,
+  RangeCalendarCell,
+  RangeCalendarCellTrigger,
+  RangeCalendarGrid,
+  RangeCalendarGridBody,
+  RangeCalendarGridHead,
+  RangeCalendarGridRow,
+  RangeCalendarHeadCell,
+  RangeCalendarHeader,
+  RangeCalendarHeading,
+  RangeCalendarNext,
+  RangeCalendarPrev,
+  RangeCalendarRoot,
 } from 'reka-ui'
-import type { DateValue } from 'reka-ui'
-import { computed, ref, shallowRef, watch } from 'vue'
-import { focusRing, touchTarget } from '../../../utils/classes'
+import type { DateRange as CalendarRange, DateValue } from 'reka-ui'
+import { computed, ref, shallowRef, useId, watch } from 'vue'
 import { useMediaQuery } from '../../../utils/useMediaQuery'
 import Button from '../../actions/Button/Button.vue'
-import SegmentedControl from '../SegmentedControl/SegmentedControl.vue'
+import CalendarPopover from '../calendar/CalendarPopover.vue'
+import { monthButton, rangeDayCell, weekdayCell } from '../calendar/classes'
+import { DAY_MS, atClock, clockOf, dayOf, endOfDay, formatter, resolvedLocale, startOfDay } from '../calendar/dates'
+import ChoiceChip from '../ChoiceChip/ChoiceChip.vue'
+import TimeField from '../TimeField/TimeField.vue'
 
-export interface DateRangeValue {
-  /** First day of the range, ISO `YYYY-MM-DD`. */
-  start: string
-  /** Last day of the range, inclusive, ISO `YYYY-MM-DD`. */
-  end: string
+export interface DateRange {
+  /** First instant of the range. */
+  from: Date
+  /** Last instant of the range: the end time, or 23:59:59.999 of the last day without times. */
+  to: Date
 }
 
 export interface DateRangePreset {
-  /** Identifier of the preset, stable across translations. */
+  /** Identifier of the preset, stable across translations; `v-model:preset` holds it while the preset is applied. */
   id: string
-  /** Visible text of the segment; a user-facing string, pass a translation. */
+  /** Text of the chip; a user-facing string, pass a translation. */
   label: string
-  /** Length in days, counting the last day: `7` is the last seven days. Use `days` or `months`, not both. */
-  days?: number
-  /** Length in calendar months, counting back from the last day. */
-  months?: number
+  /** The range the preset stands for at the moment it is picked. */
+  range: (now: Date) => DateRange
 }
 
 const props = withDefaults(
   defineProps<{
-    /** Accessible name of the whole control. */
+    /** Name of the field, read before its value. */
     label?: string
-    /** Quick ranges ending on `max` (today when unset), shown as segments before the custom picker; pass `[]` for the picker alone. */
+    /** Text of the field while there is no range. */
+    placeholder?: string
+    /** Quick ranges shown as chips beside the calendar; picking one applies it and closes the picker. */
     presets?: DateRangePreset[]
-    /** Earliest day that can be picked, ISO `YYYY-MM-DD`; presets reaching further back are cut to it. */
-    min?: string
-    /** Latest day that can be picked, ISO `YYYY-MM-DD`; also the last day of the presets. */
-    max?: string
-    /** BCP 47 locale for month and weekday names and the range text; the browser's when unset. */
+    /** Adds a start and an end time, typed as `HH:mm`; the range is then applied with Apply. Without times, picking the last day applies it. */
+    withTime?: boolean
+    /** Earliest day that can be picked; its time is ignored. */
+    min?: Date
+    /** Latest day that can be picked; its time is ignored. */
+    max?: Date
+    /** Days that cannot be picked, besides those outside `min` and `max`; called with the start of the local day. */
+    isDateDisabled?: (day: Date) => boolean
+    /** Longest range in days. Once the start is picked, days that would make the range longer are disabled, and with times Apply stays disabled while the range is longer than this many 24-hour days. */
+    maxSpanDays?: number
+    /** BCP 47 locale of the month and weekday names and the field's text; the browser's when unset. */
     locale?: string
-    /** First day of the week, `0` for Sunday to `6` for Saturday. */
+    /** First day of the week, `0` for Sunday to `6` for Saturday; the locale's when unset (Monday for `it` and `de`). */
     weekStartsOn?: 0 | 1 | 2 | 3 | 4 | 5 | 6
-    /** Text of the trigger while the range is one of the presets; once a custom range is saved the trigger shows its dates instead. */
-    customLabel?: string
-    /** Accessible name of the calendar dialog. */
-    calendarLabel?: string
-    /** Label of the button that discards the draft and closes the calendar. */
+    /** Short text under the calendar, such as the rule behind `maxSpanDays`. */
+    hint?: string
+    /** Accessible name of the dialog and the title of the phone sheet. */
+    dialogLabel?: string
+    /** Accessible name of the group of preset chips. */
+    presetsLabel?: string
+    /** Label of the start time. */
+    startLabel?: string
+    /** Label of the end time. */
+    endLabel?: string
+    /** Accessible name of the hour part of the times. */
+    hourLabel?: string
+    /** Accessible name of the minute part of the times. */
+    minuteLabel?: string
+    /** Label of the button that applies the range when there are times. */
+    applyLabel?: string
+    /** Label of the button that closes the picker without changing the range. */
     cancelLabel?: string
-    /** Label of the button that applies the picked range; disabled until both ends are picked. */
-    saveLabel?: string
+    /** Accessible name of the phone sheet's close button. */
+    closeLabel?: string
     /** Accessible name of the button that shows the previous month. */
     previousLabel?: string
     /** Accessible name of the button that shows the next month. */
     nextLabel?: string
-    /** Disables the presets and the picker. */
+    /** Shown while the end is not after the start. */
+    invalidLabel?: string
+    /** Shown while the range is longer than `maxSpanDays`. */
+    tooLongLabel?: string
+    /** Disables the field. */
     disabled?: boolean
   }>(),
   {
     label: 'Date range',
-    presets: () => [
-      { id: 'day', label: 'Day', days: 1 },
-      { id: 'week', label: 'Week', days: 7 },
-      { id: 'month', label: 'Month', months: 1 },
-      { id: 'six-months', label: '6 months', months: 6 },
-    ],
-    weekStartsOn: 1,
-    customLabel: 'Custom',
-    calendarLabel: 'Choose dates',
+    placeholder: 'Choose dates',
+    presets: () => [],
+    dialogLabel: 'Choose dates',
+    presetsLabel: 'Quick ranges',
+    startLabel: 'Start',
+    endLabel: 'End',
+    hourLabel: 'Hour',
+    minuteLabel: 'Minute',
+    applyLabel: 'Apply',
     cancelLabel: 'Cancel',
-    saveLabel: 'Save',
+    closeLabel: 'Close',
     previousLabel: 'Previous month',
     nextLabel: 'Next month',
+    invalidLabel: 'The end must be after the start.',
+    tooLongLabel: 'The range is too long.',
   },
 )
 
 const emit = defineEmits<{
-  /** The draft was applied with Save; carries the new range, which `v-model` also receives. */
-  save: [range: DateRangeValue]
-  /** The calendar was dismissed without saving, through Cancel, Escape or a click outside. */
+  /** A range was applied, from a preset or from the calendar; `v-model` and `v-model:preset` have changed already. */
+  apply: [change: { range: DateRange; preset: string | undefined }]
+  /** The picker closed without applying, through Cancel, Esc, a click outside or the sheet's close button. */
   cancel: []
 }>()
 
-/** The applied range as ISO dates; presets and Save write it, the calendar edits a draft until then. */
-const model = defineModel<DateRangeValue | undefined>()
-
-interface Draft {
-  start: DateValue | undefined
-  end: DateValue | undefined
-}
+/** The applied range, in local time. */
+const model = defineModel<DateRange | undefined>()
+/** `id` of the applied preset, `undefined` once a range is picked in the calendar. */
+const preset = defineModel<string | undefined>('preset')
 
 const open = ref(false)
-const draft = shallowRef<Draft>({ start: undefined, end: undefined })
-let saved = false
+const days = shallowRef<CalendarRange>({ start: undefined, end: undefined })
+const startClock = ref('00:00')
+const endClock = ref('23:59')
+const placeholderMonth = shallowRef<DateValue>()
+let applied = false
 
-const locale = computed(() => props.locale ?? (typeof navigator !== 'undefined' ? navigator.language : 'en'))
+const locale = computed(() => resolvedLocale(props.locale))
 const twoMonths = useMediaQuery('(min-width: 768px)')
+const minDay = computed(() => (props.min ? dayOf(props.min) : undefined))
+const maxDay = computed(() => (props.max ? dayOf(props.max) : undefined))
+const hintId = useId()
 
-const minValue = computed(() => (props.min ? parseDate(props.min) : undefined))
-const maxValue = computed(() => (props.max ? parseDate(props.max) : undefined))
-const lastDay = computed<CalendarDate>(() => maxValue.value ?? today(getLocalTimeZone()))
+const activePreset = computed(() => props.presets.find((p) => p.id === preset.value))
+const fieldText = computed(() =>
+  model.value ? formatter(locale.value, props.withTime).formatRange(model.value.from, model.value.to) : props.placeholder,
+)
 
-function presetRange(preset: DateRangePreset): DateRangeValue {
-  const end = lastDay.value
-  let start = preset.months ? end.subtract({ months: preset.months }).add({ days: 1 }) : end.subtract({ days: Math.max(1, preset.days ?? 1) - 1 })
-  if (minValue.value && start.compare(minValue.value) < 0) start = minValue.value
-  return { start: start.toString(), end: end.toString() }
+// Read by the calendar on every render of a day, so it follows the picked start.
+function isDayDisabled(day: DateValue): boolean {
+  if (props.isDateDisabled?.(startOfDay(day))) return true
+  const { start, end } = days.value
+  if (!props.maxSpanDays || !start || end) return false
+  // With times the last day may be the start's day plus the span; without, the days themselves count.
+  const reach = props.withTime ? props.maxSpanDays : props.maxSpanDays - 1
+  return Math.abs(day.compare(start)) > reach
 }
 
-const activePreset = computed(() => {
-  const range = model.value
+const draft = computed<DateRange | undefined>(() => {
+  const { start, end } = days.value
+  if (!start || !end) return undefined
+  return props.withTime
+    ? { from: atClock(start, startClock.value), to: atClock(end, endClock.value) }
+    : { from: startOfDay(start), to: endOfDay(end) }
+})
+
+const problem = computed(() => {
+  const range = draft.value
   if (!range) return undefined
-  return props.presets.find((preset) => {
-    const candidate = presetRange(preset)
-    return candidate.start === range.start && candidate.end === range.end
-  })
+  if (range.to.getTime() <= range.from.getTime()) return props.invalidLabel
+  if (props.maxSpanDays && range.to.getTime() - range.from.getTime() > props.maxSpanDays * DAY_MS) return props.tooLongLabel
+  return undefined
 })
-
-const isCustom = computed(() => !!model.value && !activePreset.value)
-
-const rangeText = computed(() => {
-  if (!model.value || !isCustom.value) return props.customLabel
-  const format = new Intl.DateTimeFormat(locale.value, { dateStyle: 'medium', timeZone: 'UTC' })
-  return format.formatRange(parseDate(model.value.start).toDate('UTC'), parseDate(model.value.end).toDate('UTC'))
-})
-
-function pickPreset(id: string | undefined) {
-  const preset = props.presets.find((p) => p.id === id)
-  if (preset) model.value = presetRange(preset)
-}
-
-function fromModel(): Draft {
-  return model.value ? { start: parseDate(model.value.start), end: parseDate(model.value.end) } : { start: undefined, end: undefined }
-}
-
-// Month the calendar opens on: the range being edited, else the latest month that can be picked.
-const placeholder = shallowRef<DateValue>()
 
 watch(open, (isOpen) => {
   if (isOpen) {
-    draft.value = fromModel()
-    const first = draft.value.start ?? lastDay.value
-    const inLastMonth = first.year === lastDay.value.year && first.month === lastDay.value.month
+    applied = false
+    const range = model.value
+    days.value = range ? { start: dayOf(range.from), end: dayOf(range.to) } : { start: undefined, end: undefined }
+    if (range) {
+      startClock.value = clockOf(range.from)
+      endClock.value = clockOf(range.to)
+    }
+    const first = days.value.start ?? maxDay.value ?? today(getLocalTimeZone())
+    const last = maxDay.value
     // With two months shown, the one after the last pickable month would be entirely disabled.
-    placeholder.value = twoMonths.value && inLastMonth ? first.subtract({ months: 1 }) : first
-    saved = false
+    placeholderMonth.value = twoMonths.value && last && first.year === last.year && first.month === last.month ? first.subtract({ months: 1 }) : first
     return
   }
-  if (!saved) emit('cancel')
+  if (!applied) emit('cancel')
 })
 
-const complete = computed(() => !!draft.value.start && !!draft.value.end)
-
-function save() {
-  if (!draft.value.start || !draft.value.end) return
-  const range = { start: draft.value.start.toString(), end: draft.value.end.toString() }
-  saved = true
+function commit(range: DateRange, presetId: string | undefined) {
+  applied = true
   model.value = range
-  emit('save', range)
+  preset.value = presetId
+  emit('apply', { range, preset: presetId })
   open.value = false
 }
 
-const cellClasses = [
-  'relative flex size-9 items-center justify-center rounded-control text-body outline-none transition-colors pointer-coarse:size-11',
-  'cursor-pointer select-none hover:bg-surface-muted',
-  'data-[selected]:rounded-none data-[selected]:bg-surface-muted',
-  'data-[selection-start]:rounded-l-control data-[selection-end]:rounded-r-control',
-  'data-[selection-start]:bg-ink data-[selection-end]:bg-ink data-[selection-start]:font-bold data-[selection-end]:font-bold',
-  'data-[selection-start]:text-primary-on data-[selection-end]:text-primary-on',
-  'data-[today]:ring-2 data-[today]:ring-inset data-[today]:ring-accent',
-  'data-[outside-view]:text-ink-subtle data-[disabled]:cursor-default data-[disabled]:text-ink-disabled data-[disabled]:hover:bg-transparent',
-  'data-[outside-view]:data-[selected]:rounded-none data-[outside-view]:data-[selected]:bg-transparent data-[outside-view]:data-[selected]:font-normal data-[outside-view]:data-[selected]:text-ink-subtle',
-  'data-[unavailable]:text-ink-disabled data-[unavailable]:line-through',
-  // Neighbouring cells paint over an outline drawn outside the cell, so the focused one is lifted.
-  'focus-visible:z-10 data-[focused]:z-10 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-focus',
-]
+function onDays(value: CalendarRange) {
+  const completed = !days.value.end && !!value.start && !!value.end
+  days.value = value
+  if (completed && !props.withTime && draft.value && !problem.value) commit(draft.value, undefined)
+}
+
+function pickPreset(item: DateRangePreset) {
+  commit(item.range(new Date()), item.id)
+}
+
+function apply() {
+  if (draft.value && !problem.value) commit(draft.value, undefined)
+}
+
+const dayText = (day: DateValue | undefined) =>
+  day ? new Intl.DateTimeFormat(locale.value, { day: 'numeric', month: 'short', year: 'numeric' }).format(startOfDay(day)) : '–'
 </script>
 
 <template>
-  <div
-    role="group"
-    :aria-label="label"
-    class="flex flex-wrap items-center gap-2"
+  <CalendarPopover
+    v-model:open="open"
+    :label="label"
+    :text="fieldText"
+    :emphasis="activePreset?.label"
+    :empty="!model"
+    :dialog-label="dialogLabel"
+    :close-label="closeLabel"
+    :disabled="disabled"
   >
-    <SegmentedControl
-      v-if="presets.length"
-      :model-value="activePreset?.id"
-      :options="presets.map((p) => ({ value: p.id, label: p.label, disabled }))"
-      @update:model-value="pickPreset"
-    />
-
-    <DateRangePickerRoot
-      v-model="draft"
-      v-model:open="open"
-      v-model:placeholder="placeholder"
-      :locale="locale"
-      :min-value="minValue"
-      :max-value="maxValue"
-      :week-starts-on="weekStartsOn"
-      :number-of-months="twoMonths ? 2 : 1"
-      :disabled="disabled"
-      prevent-deselect
-    >
-      <DateRangePickerTrigger
-        :class="[
-          'inline-flex h-[34.5px] min-w-0 max-w-full items-center gap-2 rounded-control border px-3 text-body transition-colors pointer-coarse:min-h-touch',
-          isCustom ? 'border-ink bg-ink font-bold text-primary-on' : 'border-line bg-surface text-ink hover:bg-surface-muted',
-          'disabled:pointer-events-none disabled:opacity-50',
-          focusRing,
-        ]"
+    <div class="flex flex-col gap-3 p-3 sm:flex-row">
+      <div
+        v-if="presets.length"
+        role="group"
+        :aria-label="presetsLabel"
+        class="flex flex-wrap gap-2 sm:w-32 sm:flex-col sm:flex-nowrap sm:border-r sm:border-line sm:pr-3"
       >
-        <CalendarDays
-          class="size-4 shrink-0"
-          aria-hidden="true"
-        />
-        <span class="truncate">{{ rangeText }}</span>
-      </DateRangePickerTrigger>
-
-      <DateRangePickerContent
-        :side-offset="6"
-        align="start"
-        :aria-label="calendarLabel"
-        class="z-50 max-w-[calc(100vw-1rem)] rounded-control border border-line-strong bg-surface text-ink shadow-[0_6px_16px_rgb(var(--color-ink)/0.12)]"
-      >
-        <DateRangePickerCalendar
-          v-slot="{ weekDays, grid }"
-          class="p-3"
+        <ChoiceChip
+          v-for="item in presets"
+          :key="item.id"
+          :selected="item.id === preset"
+          :data-preset="item.id"
+          @update:selected="pickPreset(item)"
         >
-          <DateRangePickerHeader class="mb-2 flex items-center justify-between gap-2">
-            <DateRangePickerPrev
+          {{ item.label }}
+        </ChoiceChip>
+      </div>
+
+      <div class="flex min-w-0 flex-col gap-3">
+        <RangeCalendarRoot
+          v-slot="{ weekDays, grid }"
+          v-model:placeholder="placeholderMonth"
+          :model-value="days"
+          :locale="locale"
+          :calendar-label="dialogLabel"
+          :min-value="minDay"
+          :max-value="maxDay"
+          :is-date-disabled="isDayDisabled"
+          :week-starts-on="weekStartsOn"
+          :number-of-months="twoMonths ? 2 : 1"
+          weekday-format="short"
+          fixed-weeks
+          prevent-deselect
+          initial-focus
+          :aria-describedby="hint ? hintId : undefined"
+          @update:model-value="onDays"
+        >
+          <RangeCalendarHeader class="mb-2 flex items-center justify-between gap-2">
+            <RangeCalendarPrev
               :aria-label="previousLabel"
-              :class="['inline-flex size-8 items-center justify-center rounded-control hover:bg-surface-muted pointer-coarse:size-11', focusRing]"
+              :class="monthButton"
             >
               <ChevronLeft
                 class="size-4"
                 aria-hidden="true"
               />
-            </DateRangePickerPrev>
-            <DateRangePickerHeading class="text-body font-bold" />
-            <DateRangePickerNext
+            </RangeCalendarPrev>
+            <RangeCalendarHeading class="text-body font-bold" />
+            <RangeCalendarNext
               :aria-label="nextLabel"
-              :class="['inline-flex size-8 items-center justify-center rounded-control hover:bg-surface-muted pointer-coarse:size-11', focusRing]"
+              :class="monthButton"
             >
               <ChevronRight
                 class="size-4"
                 aria-hidden="true"
               />
-            </DateRangePickerNext>
-          </DateRangePickerHeader>
+            </RangeCalendarNext>
+          </RangeCalendarHeader>
 
-          <div class="flex flex-col gap-4 sm:flex-row">
-            <DateRangePickerGrid
+          <div class="flex flex-col gap-4 md:flex-row">
+            <RangeCalendarGrid
               v-for="month in grid"
               :key="month.value.toString()"
               class="border-collapse select-none"
             >
-              <DateRangePickerGridHead>
-                <DateRangePickerGridRow class="flex">
-                  <DateRangePickerHeadCell
+              <RangeCalendarGridHead>
+                <RangeCalendarGridRow class="flex">
+                  <RangeCalendarHeadCell
                     v-for="day in weekDays"
                     :key="day"
-                    class="flex size-9 items-center justify-center text-caption font-bold text-ink-muted pointer-coarse:size-11"
+                    :class="weekdayCell"
                   >
                     {{ day }}
-                  </DateRangePickerHeadCell>
-                </DateRangePickerGridRow>
-              </DateRangePickerGridHead>
-              <DateRangePickerGridBody>
-                <DateRangePickerGridRow
+                  </RangeCalendarHeadCell>
+                </RangeCalendarGridRow>
+              </RangeCalendarGridHead>
+              <RangeCalendarGridBody>
+                <RangeCalendarGridRow
                   v-for="(week, index) in month.rows"
                   :key="`${month.value.toString()}-${index}`"
                   class="flex"
                 >
-                  <DateRangePickerCell
+                  <RangeCalendarCell
                     v-for="date in week"
                     :key="date.toString()"
                     :date="date"
                     class="p-0"
                   >
-                    <DateRangePickerCellTrigger
+                    <RangeCalendarCellTrigger
                       :day="date"
                       :month="month.value"
-                      :class="cellClasses"
+                      :class="rangeDayCell"
                     />
-                  </DateRangePickerCell>
-                </DateRangePickerGridRow>
-              </DateRangePickerGridBody>
-            </DateRangePickerGrid>
+                  </RangeCalendarCell>
+                </RangeCalendarGridRow>
+              </RangeCalendarGridBody>
+            </RangeCalendarGrid>
           </div>
-        </DateRangePickerCalendar>
+        </RangeCalendarRoot>
 
-        <div class="flex justify-end gap-2 border-t border-line p-3">
-          <Button
-            size="sm"
-            @click="open = false"
-          >
-            {{ cancelLabel }}
-          </Button>
-          <Button
-            size="sm"
-            variant="primary"
-            :disabled="!complete"
-            @click="save"
-          >
-            {{ saveLabel }}
-          </Button>
+        <div
+          v-if="withTime"
+          class="grid grid-cols-2 gap-3"
+        >
+          <div class="flex min-w-0 flex-col gap-1">
+            <span class="text-body-sm font-semibold">{{ startLabel }}</span>
+            <span class="text-body-sm text-ink-muted">{{ dayText(days.start) }}</span>
+            <TimeField
+              v-model="startClock"
+              :label="startLabel"
+              :hour-label="hourLabel"
+              :minute-label="minuteLabel"
+              :invalid="!!problem"
+              class="self-start"
+              data-time="start"
+            />
+          </div>
+          <div class="flex min-w-0 flex-col gap-1">
+            <span class="text-body-sm font-semibold">{{ endLabel }}</span>
+            <span class="text-body-sm text-ink-muted">{{ dayText(days.end) }}</span>
+            <TimeField
+              v-model="endClock"
+              :label="endLabel"
+              :hour-label="hourLabel"
+              :minute-label="minuteLabel"
+              :invalid="!!problem"
+              class="self-start"
+              data-time="end"
+            />
+          </div>
         </div>
-      </DateRangePickerContent>
-    </DateRangePickerRoot>
-  </div>
+
+        <p
+          v-if="hint"
+          :id="hintId"
+          class="max-w-xs text-body-sm text-ink-muted"
+        >
+          {{ hint }}
+        </p>
+        <p
+          role="status"
+          :class="problem ? 'text-body-sm text-danger' : 'sr-only'"
+          data-range-problem
+        >
+          {{ problem }}
+        </p>
+      </div>
+    </div>
+
+    <template
+      v-if="withTime"
+      #actions
+    >
+      <Button
+        size="sm"
+        @click="open = false"
+      >
+        {{ cancelLabel }}
+      </Button>
+      <Button
+        size="sm"
+        variant="primary"
+        :disabled="!draft || !!problem"
+        data-range-apply
+        @click="apply"
+      >
+        {{ applyLabel }}
+      </Button>
+    </template>
+  </CalendarPopover>
 </template>
