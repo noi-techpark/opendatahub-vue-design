@@ -3,6 +3,7 @@ export type MarkerShape = (typeof markerShapes)[number];
 export declare const chartTokenOrder: readonly [3, 4, 1, 6, 2, 7, 8, 5];
 export declare const STYLE_COUNT: number;
 export declare const DASH = "6 3";
+export declare const DISTINCT_STYLES: number;
 export interface SeriesStyle {
     token: number;
     stroke: string;

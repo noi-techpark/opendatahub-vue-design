@@ -56,6 +56,18 @@ export interface SeriesChartLabels {
     tooltipWithDetail: string;
     /** A tooltip line's value after the series name: `{value}`. */
     tooltipValue: string;
+    /** The last line of a tooltip that reads only the series nearest the pointer: `{count}` others. */
+    tooltipMore: string;
+    /** Accessible name of the legend, whose entries hide and show their series. */
+    legendLabel: string;
+    /** Label of the box that finds series in a long legend. */
+    legendFilter: string;
+    /** Said when the legend's box finds no series. */
+    legendNone: string;
+    /** Under a legend with hidden series: `{shown}` and `{count}`. */
+    legendShown: string;
+    /** Shows every hidden series again. */
+    legendShowAll: string;
 }
 export declare const defaultSeriesChartLabels: SeriesChartLabels;
 type PluralKey = 'valueOne' | 'valueOther' | 'valueDecimatedOne' | 'valueDecimatedOther';

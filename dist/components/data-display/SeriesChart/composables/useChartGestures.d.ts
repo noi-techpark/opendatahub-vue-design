@@ -12,6 +12,7 @@ export declare const useChartGestures: (props: ChartProps, layout: ChartLayout, 
     pointing: import('vue').Ref<boolean, boolean>;
     touched: import('vue').Ref<boolean, boolean>;
     liveReading: import('vue').Ref<string, string>;
+    pointerY: import('vue').Ref<number | undefined, number | undefined>;
     tooltip: import('vue').ComputedRef<{
         left: string;
         top: string;

@@ -1,4 +1,4 @@
-const c = ["circle", "square", "triangle", "diamond", "triangle-down"], r = [3, 4, 1, 6, 2, 7, 8, 5], a = {
+const h = ["circle", "square", "triangle", "diamond", "triangle-down"], n = [3, 4, 1, 6, 2, 7, 8, 5], s = {
   1: "stroke-chart-1",
   2: "stroke-chart-2",
   3: "stroke-chart-3",
@@ -7,7 +7,7 @@ const c = ["circle", "square", "triangle", "diamond", "triangle-down"], r = [3, 
   6: "stroke-chart-6",
   7: "stroke-chart-7",
   8: "stroke-chart-8"
-}, s = {
+}, k = {
   1: "fill-chart-1",
   2: "fill-chart-2",
   3: "fill-chart-3",
@@ -16,7 +16,7 @@ const c = ["circle", "square", "triangle", "diamond", "triangle-down"], r = [3, 
   6: "fill-chart-6",
   7: "fill-chart-7",
   8: "fill-chart-8"
-}, e = [
+}, o = [
   "circle",
   "square",
   "triangle",
@@ -33,16 +33,22 @@ const c = ["circle", "square", "triangle", "diamond", "triangle-down"], r = [3, 
   "triangle-down",
   "circle",
   "square"
-], o = e.length, k = "6 3", d = (t) => {
-  const l = t % o, n = r[l % r.length];
+], c = o.length, d = "6 3", e = ["2 3", "8 3 2 3"];
+n.length * (2 + e.length);
+const f = (l) => {
+  const t = Math.floor(l / n.length);
+  if (t !== 0)
+    return t === 1 ? d : e[t - 2];
+}, b = (l) => {
+  const t = l % (n.length * (2 + e.length)), i = t % c, r = n[i % n.length];
   return {
-    token: n,
-    stroke: a[n],
-    fill: s[n],
-    dash: l >= r.length ? k : void 0,
-    marker: e[l]
+    token: r,
+    stroke: s[r],
+    fill: k[r],
+    dash: f(t),
+    marker: o[i]
   };
-}, i = [
+}, a = [
   {
     fill: "fill-band-1",
     text: "fill-band-ink-1",
@@ -83,12 +89,12 @@ const c = ["circle", "square", "triangle", "diamond", "triangle-down"], r = [3, 
     text: "fill-band-ink-8",
     stroke: "stroke-band-ink-8"
   }
-], f = (t) => i[t % i.length];
+], g = (l) => a[l % a.length];
 export {
-  k as DASH,
-  o as STYLE_COUNT,
-  f as bandTint,
-  r as chartTokenOrder,
-  c as markerShapes,
-  d as seriesStyle
+  d as DASH,
+  c as STYLE_COUNT,
+  g as bandTint,
+  n as chartTokenOrder,
+  h as markerShapes,
+  b as seriesStyle
 };

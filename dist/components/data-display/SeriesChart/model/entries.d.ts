@@ -13,3 +13,15 @@ export interface SummaryRow {
     range: string;
     latest: string;
 }
+export declare const LEGEND_LONG_FROM = 9;
+export declare const READ_AT_MOST = 8;
+/**
+ * The series a reading names when there are too many for one: those whose
+ * marks at the cursor lie nearest the pointer's height, else the first ones.
+ * Series without a mark, a text band or a line without a value there, come
+ * last.
+ */
+export declare const nearestEntries: (entries: readonly LegendEntry[], marks: readonly {
+    key: string;
+    y: number;
+}[], pointerY: number | undefined, max?: number) => LegendEntry[];
