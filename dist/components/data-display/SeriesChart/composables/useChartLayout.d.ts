@@ -39,6 +39,10 @@ export declare const useChartLayout: (props: ChartProps, series: ChartSeriesMode
         style: import('../model/seriesStyle').SeriesStyle;
         decimated: boolean;
         d: string;
+        dots: {
+            x: number;
+            y: number;
+        }[];
     }[]>;
     lanes: import('vue').ComputedRef<{
         key: string;

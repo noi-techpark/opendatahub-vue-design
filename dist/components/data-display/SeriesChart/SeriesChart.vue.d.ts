@@ -1,5 +1,5 @@
 import { SeriesChartLabels } from './model/text';
-import { ChartRange, ChartSeries } from './model/types';
+import { ChartGaps, ChartRange, ChartSeries } from './model/types';
 type __VLS_Props = {
     /** What to draw: number series as lines against the axis of their unit (at most two units), text series as lanes of coloured state spans. A series keeps the colour and marker of its `styleIndex`, or of its position in the list. */
     series: readonly ChartSeries[];
@@ -11,6 +11,8 @@ type __VLS_Props = {
     loading?: boolean;
     /** Replaces the chart with this already-worded message, or with the `error` slot. */
     error?: string;
+    /** How a line crosses the time between two values: `break` leaves it open past the series' gap threshold, `hold` keeps each value until the next as a step line, `connect` draws a straight segment however long the pause. `hold` and `connect` dot the values on the line while they are few enough for its width and it is not decimated, and state lanes follow the same rule: with `break` a state lasts at most until the gap threshold, otherwise until the next state. */
+    gaps?: ChartGaps;
     /** Keeps the line of values under the legend on a desktop too, where the tooltip reads them as well; it is always there on a narrow screen and after a touch. */
     valueRow?: boolean;
     /** Strings the chart writes itself; any key left out keeps its English default. Pass translations. */
@@ -47,6 +49,7 @@ declare const __VLS_base: import('vue').DefineComponent<__VLS_PublicProps, {}, {
     labels: Partial<SeriesChartLabels>;
     locale: string;
     now: number;
+    gaps: ChartGaps;
     valueRow: boolean;
     formatDateTime: (ms: number) => string;
 }, {}, {}, {}, string, import('vue').ComponentProvideOptions, false, {}, any>;

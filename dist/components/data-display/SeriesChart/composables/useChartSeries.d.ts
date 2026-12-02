@@ -1,10 +1,11 @@
 import { ChartProps } from '../model/props';
+import { GapPolicy } from '../model/gaps';
 import { SeriesStyle } from '../model/seriesStyle';
 import { ChartSeries, NumberPoint, NumberSeries, StringSeries } from '../model/types';
 export interface Entry<S extends ChartSeries = ChartSeries> {
     series: S;
     style: SeriesStyle;
-    threshold: number;
+    policy: GapPolicy;
 }
 /**
  * The series of a chart cleaned, styled and sorted into what is drawn: lines
@@ -17,7 +18,7 @@ export declare const useChartSeries: (props: ChartProps) => {
     drawnEntries: import('vue').ComputedRef<Entry<ChartSeries>[]>;
     lineEntries: import('vue').ComputedRef<Entry<NumberSeries>[]>;
     bandEntries: import('vue').ComputedRef<Entry<StringSeries>[]>;
-    rangeKey: import('vue').ComputedRef<string>;
+    drawKey: import('vue').ComputedRef<string>;
     clipped: (e: Entry<NumberSeries>) => NumberPoint[];
     segmentsOf: (e: Entry<StringSeries>) => import('../model/bands').BandSegment[];
     inRange: (t: number | undefined) => t is number;

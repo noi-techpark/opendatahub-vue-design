@@ -184,4 +184,4 @@ export { bandTint, chartTokenOrder, markerShapes, seriesStyle, STYLE_COUNT } fro
 export type { BandTint, MarkerShape, SeriesStyle } from './components/data-display/SeriesChart/model/seriesStyle';
 export { formatNumber, formatValue } from './components/data-display/SeriesChart/model/labels';
 export type { SeriesChartLabels } from './components/data-display/SeriesChart/model/text';
-export type { ChartRange, ChartSeries, NumberPoint, NumberSeries, StringPoint, StringSeries, } from './components/data-display/SeriesChart/model/types';
+export type { ChartGaps, ChartRange, ChartSeries, NumberPoint, NumberSeries, StringPoint, StringSeries, } from './components/data-display/SeriesChart/model/types';

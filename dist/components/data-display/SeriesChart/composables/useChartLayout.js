@@ -1,92 +1,96 @@
-import { computed as t } from "vue";
-import { bandTintIndex as Y, labelFits as Z } from "../model/bands.js";
-import { formatTick as j, unitName as q } from "../model/labels.js";
-import { extent as z, linePath as D, createArrayMemo as J, lineRuns as Q } from "../model/lines.js";
-import { niceScale as V, alignedScale as ee, floorAtZero as te } from "../model/scales.js";
-import { bandTint as ne } from "../model/seriesStyle.js";
-import { timeTicks as ae } from "../model/timeTicks.js";
-const le = 20, oe = 200, R = le + 18, se = 2, ue = 7.2, re = 7.5, de = (o, y, X, h) => {
-  const b = (n, e) => h.value.t(n, e), k = t(() => h.value.locale), { groups: p, lineEntries: E, bandEntries: d, clipped: w, segmentsOf: I, rangeKey: N } = y, F = J(), _ = t(() => Math.max(240, Math.round(X.value))), M = t(() => p.value.units.length > 0), H = t(() => y.inRange(o.now) && o.now < o.range.to), g = t(() => M.value || H.value ? 22 : 4), r = t(() => M.value ? oe : 0), G = t(() => Math.max(2, Math.floor(r.value / 45))), x = t(() => {
-    let n = 0;
-    return p.value.units.map((e, l) => {
-      const s = E.value.filter((v) => v.series.unit === e).flatMap(w), { min: a, max: i } = z(s), m = te(a, i), u = l === 0 ? V(m, i, G.value) : ee(m, i, n);
-      n = u.ticks.length - 1;
-      const U = u.hi - u.lo || 1;
+import { computed as n } from "vue";
+import { bandTintIndex as Z, labelFits as j } from "../model/bands.js";
+import { formatTick as q, unitName as z } from "../model/labels.js";
+import { extent as J, createArrayMemo as Q, countInRange as V, lowerBound as X, lineRuns as tt } from "../model/lines.js";
+import { niceScale as et, alignedScale as nt, withHeadroom as at, floorAtZero as ot } from "../model/scales.js";
+import { bandTint as lt } from "../model/seriesStyle.js";
+import { timeTicks as st } from "../model/timeTicks.js";
+const ut = 20, it = 200, I = ut + 18, rt = 2, ct = 6, mt = 7.2, vt = 7.5, Tt = (l, T, L, g) => {
+  const w = (e, t) => g.value.t(e, t), E = n(() => g.value.locale), { groups: b, lineEntries: k, bandEntries: f, clipped: p, segmentsOf: N, drawKey: O } = T, F = Q(), _ = n(() => Math.max(240, Math.round(L.value))), x = n(() => b.value.units.length > 0), H = n(() => T.inRange(l.now) && l.now < l.range.to), d = n(() => x.value || H.value ? 22 : 4), c = n(() => x.value ? it : 0), G = n(() => Math.max(2, Math.floor(c.value / 45))), y = n(() => {
+    let e = 0;
+    return b.value.units.map((t, a) => {
+      const u = k.value.filter((h) => h.series.unit === t).flatMap(p), { min: o, max: i } = J(u), s = at(ot(o, i), i), r = a === 0 ? et(s.min, s.max, G.value) : nt(s.min, s.max, e);
+      e = r.ticks.length - 1;
+      const Y = r.hi - r.lo || 1;
       return {
-        unit: e,
-        name: q(e, b),
-        side: l === 0 ? "left" : "right",
-        scale: u,
-        labels: u.ticks.map((v) => j(v, u.step, k.value)),
-        y: (v) => g.value + r.value - (v - u.lo) / U * r.value
+        unit: t,
+        name: z(t, w),
+        side: a === 0 ? "left" : "right",
+        scale: r,
+        labels: r.ticks.map((h) => q(h, r.step, E.value)),
+        y: (h) => d.value + c.value - (h - r.lo) / Y * c.value
       };
     });
-  }), P = (n) => {
-    const e = x.value.find((s) => s.side === n);
-    if (e == null) return 12;
-    const l = Math.max(e.name.length, ...e.labels.map((s) => s.length));
-    return Math.max(28, Math.ceil(l * ue) + 12);
-  }, T = t(() => P("left")), A = t(() => P("right")), f = t(() => Math.max(1, _.value - T.value - A.value)), C = t(() => g.value + r.value + (M.value ? 18 : 14)), S = t(
-    () => d.value.length === 0 ? g.value + r.value : C.value + d.value.length * R - 14
-  ), K = t(() => S.value + 22), c = (n) => T.value + (n - o.range.from) / Math.max(1, o.range.to - o.range.from) * f.value, L = (n) => x.value.find((e) => e.unit === n), O = t(() => {
-    const n = Math.max(10, Math.floor(f.value / se));
-    return E.value.map((e) => {
-      const l = L(e.series.unit), { runs: s, decimated: a } = F(
-        e.series.points,
-        `${N.value}|${n}`,
-        () => Q(w(e), e.threshold, n)
-      );
+  }), P = (e) => {
+    const t = y.value.find((u) => u.side === e);
+    if (t == null) return 12;
+    const a = Math.max(t.name.length, ...t.labels.map((u) => u.length));
+    return Math.max(28, Math.ceil(a * mt) + 12);
+  }, M = n(() => P("left")), R = n(() => P("right")), v = n(() => Math.max(1, _.value - M.value - R.value)), A = n(() => d.value + c.value + (x.value ? 18 : 14)), C = n(
+    () => f.value.length === 0 ? d.value + c.value : A.value + f.value.length * I - 14
+  ), K = n(() => C.value + 22), m = (e) => M.value + (e - l.range.from) / Math.max(1, l.range.to - l.range.from) * v.value, S = (e) => y.value.find((t) => t.unit === e), B = (e, t) => {
+    const a = e.series.points;
+    return !e.policy.dots || t || V(a, l.range) > v.value / ct ? [] : a.slice(X(a, l.range.from), X(a, l.range.to + 1));
+  }, W = n(() => {
+    const e = Math.max(10, Math.floor(v.value / rt));
+    return k.value.map((t) => {
+      const a = S(t.series.unit), { runs: u, decimated: o } = F(
+        t.series.points,
+        `${O.value}|${e}`,
+        () => tt(p(t), t.policy.threshold, e)
+      ), i = a ? B(t, o).map((s) => ({ x: m(s.t), y: a.y(s.value) })) : [];
+      return {
+        key: t.series.key,
+        style: t.style,
+        decimated: o,
+        d: a ? t.policy.path(u, m, a.y) : "",
+        dots: i
+      };
+    });
+  }), $ = n(
+    () => f.value.map((e, t) => {
+      const a = N(e), u = Z(a);
       return {
         key: e.series.key,
-        style: e.style,
-        decimated: a,
-        d: l ? D(s, c, l.y) : ""
-      };
-    });
-  }), W = t(
-    () => d.value.map((n, e) => {
-      const l = I(n), s = Y(l);
-      return {
-        key: n.series.key,
-        label: n.series.label,
-        y: C.value + e * R,
-        segments: l.map((a) => {
-          const i = c(a.from), m = Math.max(1, c(a.to) - i);
+        label: e.series.label,
+        y: A.value + t * I,
+        segments: a.map((o) => {
+          const i = m(o.from), s = Math.max(1, m(o.to) - i);
           return {
-            ...a,
+            ...o,
             x: i,
-            width: m,
-            tint: ne(s.get(a.value) ?? 0),
-            labelled: Z(m, a.value, re),
-            title: b("bandSpan", {
-              value: a.value,
-              from: h.value.dateTime(a.from),
-              to: h.value.dateTime(a.to)
+            width: s,
+            tint: lt(u.get(o.value) ?? 0),
+            labelled: j(s, o.value, vt),
+            title: w("bandSpan", {
+              value: o.value,
+              from: g.value.dateTime(o.from),
+              to: g.value.dateTime(o.to)
             })
           };
         })
       };
     })
-  ), $ = t(() => ae(o.range, f.value, k.value)), B = t(() => H.value && o.now != null ? c(o.now) : null);
+  ), D = n(() => st(l.range, v.value, E.value)), U = n(() => H.value && l.now != null ? m(l.now) : null);
   return {
     width: _,
     height: K,
-    top: g,
-    axisY: S,
-    ml: T,
-    mr: A,
-    plotW: f,
-    plotH: r,
-    x: c,
-    axes: x,
-    axisFor: L,
-    lines: O,
-    lanes: W,
-    ticks: $,
-    nowX: B
+    top: d,
+    axisY: C,
+    ml: M,
+    mr: R,
+    plotW: v,
+    plotH: c,
+    x: m,
+    axes: y,
+    axisFor: S,
+    lines: W,
+    lanes: $,
+    ticks: D,
+    nowX: U
   };
 };
 export {
-  le as LANE_HEIGHT,
-  de as useChartLayout
+  ut as LANE_HEIGHT,
+  Tt as useChartLayout
 };

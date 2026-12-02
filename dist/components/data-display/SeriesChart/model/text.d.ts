@@ -58,6 +58,8 @@ export interface SeriesChartLabels {
     tooltipValue: string;
     /** The last line of a tooltip that reads only the series nearest the pointer: `{count}` others. */
     tooltipMore: string;
+    /** A value the line holds from an earlier time, with `gaps: 'hold'`: `{value}` and the `{time}` it was measured. */
+    heldValue: string;
     /** Accessible name of the legend, whose entries hide and show their series. */
     legendLabel: string;
     /** Label of the box that finds series in a long legend. */
@@ -85,6 +87,8 @@ export interface ChartText {
     locale: string | undefined;
     /** A moment as the chart writes it: date and time, in the browser's zone. */
     dateTime: (ms: number) => string;
+    /** The moment `ms` as read at the moment `at`: only its time when both fall on one day, else as `dateTime`. */
+    since: (ms: number, at: number) => string;
 }
 export declare const createChartText: (options: {
     labels: Partial<SeriesChartLabels>;

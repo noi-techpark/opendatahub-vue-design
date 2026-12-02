@@ -7,13 +7,21 @@ export declare const finiteTimes: (points: readonly StringPoint[]) => StringPoin
 export declare const lowerBound: (points: readonly Timed[], t: number) => number;
 export declare const countInRange: (points: readonly Timed[], range: ChartRange) => number;
 export declare const gapThreshold: (points: readonly Timed[], periodSeconds: number) => number;
-export declare const clipToRange: (points: readonly NumberPoint[], range: ChartRange, threshold: number) => NumberPoint[];
+export declare const interpolate: (a: NumberPoint, b: NumberPoint, t: number) => number;
+/** How a line gets from one value to the next: within how long a step, and at what value in between. */
+export interface Joining {
+    threshold: number;
+    valueBetween: (a: NumberPoint, b: NumberPoint, t: number) => number;
+}
+export declare const clipToRange: (points: readonly NumberPoint[], range: ChartRange, joining: Joining) => NumberPoint[];
 export interface LineRuns {
     runs: NumberPoint[][];
     decimated: boolean;
 }
 export declare const lineRuns: (points: readonly NumberPoint[], threshold: number, buckets: number) => LineRuns;
-export declare const linePath: (runs: readonly NumberPoint[][], x: (t: number) => number, y: (value: number) => number, digits?: number) => string;
+type Place = (t: number) => number;
+export declare const linePath: (runs: readonly NumberPoint[][], x: Place, y: Place, digits?: number) => string;
+export declare const stepPath: (runs: readonly NumberPoint[][], x: Place, y: Place, digits?: number) => string;
 export declare const extent: (points: readonly NumberPoint[]) => {
     min: number;
     max: number;
