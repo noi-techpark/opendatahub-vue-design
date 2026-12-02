@@ -17,6 +17,7 @@ const z = ["data-state"], N = {
     points: { default: void 0 },
     range: {},
     period: {},
+    gaps: { default: "break" },
     label: {},
     unit: { default: "" },
     failed: { type: Boolean, default: !1 },
@@ -25,18 +26,18 @@ const z = ["data-state"], N = {
     locale: { default: void 0 }
   },
   setup(p) {
-    const e = p, r = t(() => ({ ...S, ...e.labels })), a = t(() => e.points == null ? void 0 : g(e.points)), d = t(() => a.value == null ? void 0 : y(a.value, e.range)), n = t(() => e.failed ? "failed" : a.value == null ? "pending" : d.value == null ? "empty" : "ready"), c = t(() => a.value == null ? "" : B(a.value, e.range, e.period)), f = t(() => {
-      const s = d.value;
-      if (s == null) return "";
+    const e = p, r = t(() => ({ ...S, ...e.labels })), a = t(() => e.points == null ? void 0 : g(e.points)), d = t(() => a.value == null ? void 0 : y(a.value, e.range)), s = t(() => e.failed ? "failed" : a.value == null ? "pending" : d.value == null ? "empty" : "ready"), c = t(() => a.value == null ? "" : B(a.value, e.range, e.period, e.gaps)), f = t(() => {
+      const n = d.value;
+      if (n == null) return "";
       const l = (v) => b(v, e.unit, e.locale);
-      return w(r.value.description, { label: e.label, min: l(s.min), max: l(s.max), latest: l(s.latest.value) });
+      return w(r.value.description, { label: e.label, min: l(n.min), max: l(n.max), latest: l(n.latest.value) });
     }), m = t(() => x(e.styleIndex).stroke);
-    return (s, l) => (o(), i("span", {
+    return (n, l) => (o(), i("span", {
       class: "inline-flex h-6 w-full min-w-16 items-center",
       "data-testid": "series-sparkline",
-      "data-state": n.value
+      "data-state": s.value
     }, [
-      n.value === "pending" ? (o(), i("span", N)) : n.value === "ready" ? (o(), i("span", C, [
+      s.value === "pending" ? (o(), i("span", N)) : s.value === "ready" ? (o(), i("span", C, [
         (o(), i("svg", {
           viewBox: "0 0 100 24",
           preserveAspectRatio: "none",
@@ -56,10 +57,10 @@ const z = ["data-state"], N = {
         ], 8, E))
       ])) : (o(), i("span", {
         key: 2,
-        title: n.value === "failed" ? r.value.failed : void 0
+        title: s.value === "failed" ? r.value.failed : void 0
       }, [
         l[0] || (l[0] = u("span", { "aria-hidden": "true" }, "–", -1)),
-        u("span", j, h(n.value === "failed" ? r.value.failed : r.value.empty), 1)
+        u("span", j, h(s.value === "failed" ? r.value.failed : r.value.empty), 1)
       ], 8, V))
     ], 8, z));
   }

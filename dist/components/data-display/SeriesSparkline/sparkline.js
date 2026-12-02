@@ -1,16 +1,17 @@
-import { gapThreshold as h, clipToRange as a, extent as m, lineRuns as u, linePath as f, interpolate as d } from "../SeriesChart/model/lines.js";
-const x = 60, R = (s, t, c) => {
-  const r = h(s, c), n = a(s, t, { threshold: r, valueBetween: d });
+import { gapPolicy as h } from "../SeriesChart/model/gaps.js";
+import { gapThreshold as a, clipToRange as f, extent as u, lineRuns as d } from "../SeriesChart/model/lines.js";
+const x = 60, T = (c, o, e, i) => {
+  const t = h(i, a(c, e)), n = f(c, o, t);
   if (n.length === 0) return "";
-  const { min: e, max: l } = m(n), i = t.to - t.from || 1, { runs: p } = u(n, r, x);
-  return f(
-    p,
-    (o) => (o - t.from) / i * 100,
-    (o) => l === e ? 12 : 22 - (o - e) / (l - e) * 20,
+  const { min: r, max: p } = u(n), l = o.to - o.from || 1, { runs: m } = d(n, t.threshold, x);
+  return t.path(
+    m,
+    (s) => (s - o.from) / l * 100,
+    (s) => p === r ? 12 : 22 - (s - r) / (p - r) * 20,
     2
   );
 };
 export {
   x as SPARKLINE_BUCKETS,
-  R as sparklinePath
+  T as sparklinePath
 };
