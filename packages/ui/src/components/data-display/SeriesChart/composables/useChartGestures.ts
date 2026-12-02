@@ -37,6 +37,9 @@ export const useChartGestures = (props: ChartProps, layout: ChartLayout, readout
   // A finger on a wide screen reads the line under the legend too
   const touched = ref(false)
   const liveReading = ref('')
+  // Height of the pointer over the plot, which picks the series a crowded
+  // tooltip reads; none for the keyboard
+  const pointerY = ref<number>()
 
   const showTooltip = () => {
     pointing.value = hoverable.value
@@ -50,6 +53,7 @@ export const useChartGestures = (props: ChartProps, layout: ChartLayout, readout
 
   const setCursorFrom = (event: PointerEvent) => {
     const box = (event.currentTarget as SVGElement).getBoundingClientRect()
+    pointerY.value = event.clientY - box.top
     const fraction = Math.min(1, Math.max(0, (event.clientX - box.left - layout.ml.value) / layout.plotW.value))
     cursor.value = props.range.from + fraction * (props.range.to - props.range.from)
   }
@@ -120,6 +124,7 @@ export const useChartGestures = (props: ChartProps, layout: ChartLayout, readout
     const next = stepCursor(event.key, cursor.value, props.range)
     if (next === null) return
     event.preventDefault()
+    pointerY.value = undefined
     cursor.value = next
     // The slider already says it all for a few series
     liveReading.value = cursorTime.value == null || legendEntries.value.length <= VALUE_TEXT_MAX_SERIES ? '' : fullReading(cursorTime.value)
@@ -147,6 +152,7 @@ export const useChartGestures = (props: ChartProps, layout: ChartLayout, readout
     pointing,
     touched,
     liveReading,
+    pointerY,
     tooltip,
     tooltipSide,
     showTooltip,

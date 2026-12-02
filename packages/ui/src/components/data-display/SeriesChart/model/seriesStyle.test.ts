@@ -5,7 +5,7 @@
 import { readFileSync } from 'node:fs'
 import { fileURLToPath } from 'node:url'
 import { describe, expect, it } from 'vitest'
-import { chartTokenOrder, seriesStyle, STYLE_COUNT } from './seriesStyle'
+import { chartTokenOrder, DISTINCT_STYLES, seriesStyle, STYLE_COUNT } from './seriesStyle'
 
 type Rgb = [number, number, number]
 
@@ -111,7 +111,13 @@ describe('seriesStyle', () => {
     }
   })
 
-  it('starts over after 16', () => {
-    expect(seriesStyle(16)).toEqual(seriesStyle(0))
+  it('goes on past 16 in other dashes, so 32 styles differ, then starts over', () => {
+    const many = Array.from({ length: DISTINCT_STYLES }, (_, i) => seriesStyle(i))
+    const looks = new Set(many.map((s) => `${s.token}|${s.dash}|${s.marker}`))
+    expect(DISTINCT_STYLES).toBe(32)
+    expect(looks.size).toBe(32)
+    expect(seriesStyle(16).dash).not.toBe(seriesStyle(0).dash)
+    expect(seriesStyle(16).dash).not.toBe(seriesStyle(8).dash)
+    expect(seriesStyle(DISTINCT_STYLES)).toEqual(seriesStyle(0))
   })
 })

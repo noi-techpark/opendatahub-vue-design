@@ -61,24 +61,40 @@ export const STYLE_COUNT = markers.length
 
 export const DASH = '6 3'
 
+// Past the 16 styles a chart of many series goes on with the same colours
+// and markers drawn in other dashes, so styles repeat only after 32
+const LATER_DASHES = ['2 3', '8 3 2 3'] as const
+
+// Styles a chart gives before one repeats
+export const DISTINCT_STYLES = chartTokenOrder.length * (2 + LATER_DASHES.length)
+
 export interface SeriesStyle {
   // chart-N
   token: number
   stroke: string
   fill: string
-  // The second round of the palette is dashed
+  // Every round of the palette after the first is dashed, each its own way
   dash?: string
   marker: MarkerShape
 }
 
+// The dash of a style: none, then the dash of the second round, then the
+// later dashes round by round
+const dashOf = (index: number): string | undefined => {
+  const round = Math.floor(index / chartTokenOrder.length)
+  if (round === 0) return undefined
+  return round === 1 ? DASH : LATER_DASHES[round - 2]
+}
+
 export const seriesStyle = (index: number): SeriesStyle => {
-  const i = index % STYLE_COUNT
+  const at = index % (chartTokenOrder.length * (2 + LATER_DASHES.length))
+  const i = at % STYLE_COUNT
   const token = chartTokenOrder[i % chartTokenOrder.length]!
   return {
     token,
     stroke: strokes[token]!,
     fill: fills[token]!,
-    dash: i >= chartTokenOrder.length ? DASH : undefined,
+    dash: dashOf(at),
     marker: markers[i]!,
   }
 }

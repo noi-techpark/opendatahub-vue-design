@@ -381,7 +381,7 @@ describe('SeriesChart legend and tooltip', () => {
     expect(items.map((i) => i.get('b').text())).toEqual(['Occupied', 'Occupancy level'])
     expect(items.map((i) => i.get('[data-testid="chart-legend-detail"]').text())).toEqual(['· Parcheggio Via Dante', '· Rüthi SG'])
     // Nothing is cut: a long entry wraps inside its own line
-    expect(items[0]!.classes()).toContain('flex-wrap')
+    expect(items[0]!.get('[data-testid="chart-legend-toggle"]').classes()).toContain('flex-wrap')
     expect(items[0]!.get('b').classes()).toContain('break-words')
     expect(items[0]!.get('b').classes()).not.toContain('truncate')
   })
@@ -496,5 +496,72 @@ describe('SeriesChart words and slots', () => {
     expect(text({})).toBe('pick a series')
     expect(text({ series: [{ ...line('a', '%'), points: [] }], loading: true })).toContain('please wait')
     expect(text({ series: [{ ...line('a', '%'), points: [] }] })).toContain('nothing here')
+  })
+})
+
+describe('SeriesChart with many series', () => {
+  const many = (count: number) =>
+    Array.from({ length: count }, (_, i) => ({ ...line(`s${i}`, '°C', i * 10), label: `Station ${i}` }))
+  const legendItems = (wrapper: Wrapper) => wrapper.findAll('[data-testid="chart-legend-item"]')
+  const lines = (wrapper: Wrapper) => wrapper.findAll('[data-testid="series-chart-line"]')
+
+  beforeEach(() => {
+    media.desktop = true
+  })
+
+  afterEach(() => {
+    media.desktop = false
+  })
+
+  it('keeps a short legend as it is, with no search', () => {
+    const wrapper = mountChart({ series: many(3) })
+    expect(wrapper.find('[data-testid="chart-legend-filter"]').exists()).toBe(false)
+    expect(wrapper.get('[data-testid="chart-legend"]').classes()).not.toContain('overflow-y-auto')
+  })
+
+  it('scrolls a long legend and finds a series by its name', async () => {
+    const wrapper = mountChart({ series: many(100) })
+    expect(lines(wrapper)).toHaveLength(100)
+    expect(wrapper.get('[data-testid="chart-legend"]').classes()).toContain('overflow-y-auto')
+    await wrapper.get('[data-testid="chart-legend-filter"]').setValue('station 42')
+    expect(legendItems(wrapper).map((i) => i.get('b').text())).toEqual(['Station 42'])
+    await wrapper.get('[data-testid="chart-legend-filter"]').setValue('nothing')
+    expect(wrapper.find('[data-testid="chart-legend-none"]').exists()).toBe(true)
+  })
+
+  it('hides and shows a series from its legend entry, keeping the others in their style', async () => {
+    const wrapper = mountChart({ series: many(12) })
+    const before = lines(wrapper)[11]!.classes()
+    const toggle = () => legendItems(wrapper)[3]!.get('[data-testid="chart-legend-toggle"]')
+    await toggle().trigger('click')
+    expect(toggle().attributes('aria-pressed')).toBe('false')
+    expect(lines(wrapper)).toHaveLength(11)
+    expect(lines(wrapper)[10]!.classes()).toEqual(before)
+    expect(wrapper.get('[data-testid="chart-legend-shown"]').text()).toContain('11 of 12 series shown')
+    await wrapper.get('[data-testid="chart-legend-show-all"]').trigger('click')
+    expect(lines(wrapper)).toHaveLength(12)
+  })
+
+  it('singles out the line of the entry pointed at, drawn over the others', async () => {
+    const wrapper = mountChart({ series: many(5) })
+    await legendItems(wrapper)[1]!.get('[data-testid="chart-legend-toggle"]').trigger('pointerenter')
+    const drawn = lines(wrapper)
+    expect(drawn.at(-1)!.attributes('stroke-width')).toBe('2.5')
+    expect(drawn.slice(0, -1).every((l) => l.classes().includes('opacity-15'))).toBe(true)
+    await legendItems(wrapper)[1]!.get('[data-testid="chart-legend-toggle"]').trigger('pointerleave')
+    expect(lines(wrapper).some((l) => l.classes().includes('opacity-15'))).toBe(false)
+  })
+
+  it('reads at most eight series in the tooltip, those nearest the pointer, and counts the rest', async () => {
+    const wrapper = mountChart({ series: many(30) })
+    const at = { pointerType: 'mouse', pointerId: 1, clientX: 400, clientY: 20 }
+    await plot(wrapper).trigger('pointerenter', at)
+    await plot(wrapper).trigger('pointermove', at)
+    const tooltip = wrapper.get('[data-testid="chart-tooltip"]')
+    const read = tooltip.findAll('[data-testid="chart-tooltip-reading"]').map((r) => r.text().split(':')[0])
+    expect(read).toHaveLength(8)
+    // The pointer is near the top, where the highest lines run
+    expect(read).toContain('Station 29')
+    expect(tooltip.get('[data-testid="chart-tooltip-more"]').text()).toBe('and 22 more')
   })
 })

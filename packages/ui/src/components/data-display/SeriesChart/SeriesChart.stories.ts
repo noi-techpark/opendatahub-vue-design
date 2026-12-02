@@ -215,3 +215,14 @@ export const SharedCursor: Story = {
       </CursorScope>`,
   }),
 }
+
+const stations: NumberSeries[] = Array.from({ length: 60 }, (_, i) => ({
+  ...temperature,
+  key: `temperature-${i}`,
+  detail: `Station ${i + 1}`,
+  styleIndex: i,
+  points: sampled(10, (m) => Math.round((8 + (i % 12) + 6 * day(m + i * 20)) * 10) / 10),
+}))
+
+/** Sixty series of one unit: the legend scrolls and finds a series by name, an entry hides or singles out its line, and the tooltip reads the eight nearest the pointer. */
+export const ManySeries: Story = { args: { series: stations } }

@@ -14,6 +14,10 @@ import { useChartSeries } from './composables/useChartSeries'
 import { useChartSummary } from './composables/useChartSummary'
 import { useElementWidth } from './composables/useElementWidth'
 import { clampTime } from './model/cursor'
+import { nearestEntries } from './model/entries'
+import type { LegendEntry } from './model/entries'
+import { legendText } from './model/labels'
+import type { ChartProps } from './model/props'
 import { createChartText } from './model/text'
 import type { LabelKey, SeriesChartLabels } from './model/text'
 import type { ChartRange, ChartSeries } from './model/types'
@@ -68,18 +72,65 @@ const clipId = useId()
 const host = ref<HTMLElement>()
 const hostWidth = useElementWidth(host)
 
-const series = useChartSeries(props)
-const { state } = series
-const layout = useChartLayout(props, series, hostWidth, text)
+// Every series keeps the style of its place in the list, hidden or not
+const styled = computed(() => props.series.map((s, i) => ({ ...s, styleIndex: s.styleIndex ?? i })))
+// The series a reader hid in the legend, and the one singled out there
+const hidden = ref(new Set<string>())
+const highlighted = ref<string>()
+const toggle = (key: string) => {
+  const next = new Set(hidden.value)
+  if (!next.delete(key)) next.add(key)
+  hidden.value = next
+}
+const showAll = () => {
+  hidden.value = new Set()
+}
+
+// The props with other series, read by getters so each part follows them
+const propsWith = (series: () => ChartProps['series']): ChartProps => ({
+  get series() {
+    return series()
+  },
+  get range() {
+    return props.range
+  },
+  get now() {
+    return props.now
+  },
+  get loading() {
+    return props.loading
+  },
+  get error() {
+    return props.error
+  },
+  get valueRow() {
+    return props.valueRow
+  },
+})
+const allProps = propsWith(() => styled.value)
+const shownProps = propsWith(() => styled.value.filter((s) => !hidden.value.has(s.key)))
+
+const listed = useChartSeries(allProps)
+const series = useChartSeries(shownProps)
+const state = computed(() => (series.state.value === 'no-series' ? listed.state.value : series.state.value))
+const layout = useChartLayout(shownProps, series, hostWidth, text)
 const { width, height, top, axisY, ml, mr, plotW, plotH, x, axes, lanes, lines, ticks, nowX } = layout
+
+// The line singled out is drawn last, over the others, which fade
+const drawnLines = computed(() => {
+  const key = highlighted.value
+  if (key == null) return lines.value
+  return [...lines.value.filter((l) => l.key !== key), ...lines.value.filter((l) => l.key === key)]
+})
 const readout = useChartReadout(series, layout, text)
 const { cursor, cursorX, cursorTime, cursorMarks, legendEntries, readings, valueText } = readout
-const { hiddenNames, countText, summaryCaption, summaryRows } = useChartSummary(props, series, layout, text)
+const { hiddenNames, countText, summaryCaption, summaryRows } = useChartSummary(shownProps, series, layout, text)
 const {
   hoverable,
   pointing,
   touched,
   liveReading,
+  pointerY,
   tooltip,
   tooltipSide,
   showTooltip,
@@ -90,6 +141,33 @@ const {
   endGesture,
   onKeyDown,
 } = useChartGestures(props, layout, readout)
+
+// Every series the legend lists, hidden ones too
+const legendList = computed<LegendEntry[]>(() =>
+  listed.drawnEntries.value.map((e) => ({
+    key: e.series.key,
+    kind: e.series.kind,
+    style: e.style,
+    text: legendText(e.series, (key, named) => text.value.t(key, named)),
+  })),
+)
+const legendLabels = computed(() => ({
+  legend: t('legendLabel'),
+  filter: t('legendFilter'),
+  none: t('legendNone'),
+  shown: text.value.t('legendShown', {
+    shown: String(legendList.value.length - hidden.value.size),
+    count: String(legendList.value.length),
+  }),
+  showAll: t('legendShowAll'),
+}))
+
+// A crowded chart reads the series nearest the pointer and counts the others
+const readEntries = computed(() => nearestEntries(legendEntries.value, cursorMarks.value, pointerY.value))
+const readMore = computed(() => {
+  const more = legendEntries.value.length - readEntries.value.length
+  return more > 0 ? text.value.t('tooltipMore', { count: String(more) }) : undefined
+})
 
 const tableHeaders = computed(() => ({
   series: t('tableSeries'),
@@ -114,11 +192,18 @@ const tableHeaders = computed(() => ({
 
     <template v-else>
       <ChartLegend
-        :entries="legendEntries"
+        :entries="legendList"
+        :hidden="hidden"
         :readout="state === 'ready' && (valueRow || !hoverable || touched)"
+        :readout-entries="readEntries"
+        :more="readMore"
         :readings="readings"
         :time="cursorTime"
         :hint="t('hint')"
+        :labels="legendLabels"
+        @toggle="toggle"
+        @highlight="highlighted = $event"
+        @show-all="showAll"
       />
 
       <template v-if="state === 'loading'">
@@ -179,13 +264,13 @@ const tableHeaders = computed(() => ({
 
             <g :clip-path="`url(#${clipId})`">
               <path
-                v-for="line in lines"
+                v-for="line in drawnLines"
                 :key="line.key"
                 :d="line.d"
                 fill="none"
-                :class="line.style.stroke"
+                :class="[line.style.stroke, { 'opacity-15': highlighted != null && line.key !== highlighted }]"
                 :stroke-dasharray="line.style.dash"
-                stroke-width="1.5"
+                :stroke-width="line.key === highlighted ? 2.5 : 1.5"
                 stroke-linejoin="round"
                 stroke-linecap="round"
                 data-testid="series-chart-line"
@@ -215,10 +300,11 @@ const tableHeaders = computed(() => ({
           <ChartTooltip
             v-if="tooltip != null"
             :style="tooltip"
-            :entries="legendEntries"
+            :entries="readEntries"
             :readings="readings"
             :time="cursorTime"
             :side="tooltipSide"
+            :more="readMore"
             :with-detail="raw('tooltipWithDetail')"
             :with-value="raw('tooltipValue')"
           />
