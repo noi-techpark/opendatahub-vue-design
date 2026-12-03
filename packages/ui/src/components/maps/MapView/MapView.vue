@@ -231,6 +231,8 @@ const props = withDefaults(
     kinds?: MapKinds
     /** Pans to a place when it is selected, and zooms in far enough to leave its cluster when the selection comes from outside the pins. */
     centerOnSelect?: boolean
+    /** Draws the key to the pins over the map; turn it off where the page's own list of layers, such as `MapLayerRail`, already is the key. */
+    showLegend?: boolean
     /** Lets pins and shapes be focused and chosen; turn it off when the places are only context, as under a drawing tool. */
     selectable?: boolean
     /** Shows the button that opens the list of features in view. Keep it on unless the page next to the map lists them already and says so. */
@@ -269,6 +271,7 @@ const props = withDefaults(
     detailFields: undefined,
     kinds: undefined,
     centerOnSelect: true,
+    showLegend: true,
     selectable: true,
     showList: true,
     listLimit: 50,
@@ -867,7 +870,7 @@ const legendKinds = computed(() => {
     return style?.label ? [{ kind, label: style.label, color: pinColorOf(kind, kindsOf.value, canvas.value) }] : []
   })
 })
-const showLegend = computed(() => !!slots.legend || (layered.value ? legendKinds.value.length > 1 : legendKinds.value.length > 0))
+const drawLegend = computed(() => props.showLegend && (!!slots.legend || (layered.value ? legendKinds.value.length > 1 : legendKinds.value.length > 0)))
 
 function announce(message: string) {
   announcement.value = ''
@@ -1534,7 +1537,11 @@ onBeforeUnmount(() => {
     <!-- A live region has to exist before its text does, or a screen reader may not announce it: the container is always there, empty until there is something to say. -->
     <div
       role="status"
-      class="pointer-events-none absolute left-1/2 top-3 z-10 flex max-w-[calc(100%-8rem)] -translate-x-1/2 flex-col items-center gap-1 text-body-sm"
+      :class="[
+        'pointer-events-none absolute left-3 z-10 flex max-w-[calc(100%-4.5rem)] flex-col items-start gap-1 text-body-sm sm:left-1/2 sm:top-3 sm:max-w-[calc(100%-8rem)] sm:-translate-x-1/2 sm:items-center',
+        // Below the toolbar row on a phone, where the two would meet; at the top when there is no toolbar.
+        showList || $slots.toolbar ? 'top-14' : 'top-3',
+      ]"
     >
       <slot name="status" />
       <div
@@ -1547,10 +1554,11 @@ onBeforeUnmount(() => {
       </div>
       <div
         v-if="zoomNote"
-        class="pointer-events-auto flex items-center gap-2 rounded-control border border-line bg-surface px-3 py-1.5 text-ink"
+        class="pointer-events-auto flex max-w-full items-center gap-2 rounded-control border border-line bg-surface px-3 py-1.5 text-ink"
       >
-        {{ zoomNote.text }}
+        <span class="min-w-0">{{ zoomNote.text }}</span>
         <Button
+          class="shrink-0"
           size="xs"
           @click="zoomToNote(zoomNote.minzoom)"
         >
@@ -1578,7 +1586,7 @@ onBeforeUnmount(() => {
 
 
     <div
-      v-if="showLegend && !(compact && panelMode)"
+      v-if="drawLegend && !(compact && panelMode)"
       class="absolute bottom-8 right-3 z-10 max-w-[calc(100%-1.5rem)] rounded-control border border-line bg-surface px-2.5 py-1.5 text-body-sm text-ink"
     >
       <slot name="legend">

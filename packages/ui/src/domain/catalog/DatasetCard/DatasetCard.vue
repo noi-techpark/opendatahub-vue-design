@@ -6,7 +6,7 @@ SPDX-License-Identifier: AGPL-3.0-or-later
 
 <script setup lang="ts">
 import { Bell, Bookmark } from '@lucide/vue'
-import { computed } from 'vue'
+import { computed, type Component } from 'vue'
 import { stretchedLink } from '../../../utils/classes'
 import Button from '../../../components/actions/Button/Button.vue'
 import IconButton from '../../../components/actions/IconButton/IconButton.vue'
@@ -19,6 +19,8 @@ export interface DatasetTag {
   label: string
   /** Colour treatment of the tag; see Tag. */
   tone: TagTone
+  /** Icon drawn before the label, such as a lock for access on request; decorative, the label carries the meaning. */
+  icon?: Component
 }
 
 const props = withDefaults(
@@ -41,6 +43,8 @@ const props = withDefaults(
     distributionCount?: number
     /** Formats appended to the distribution line, e.g. "CSV", "JSON"; only shown when `distributionCount` is set. */
     distributionTypes?: string[]
+    /** Draws `distributionTypes` as a row of chips under the distribution line instead of appending them to it, so each type reads as one unit. */
+    typeChips?: boolean
     /** Number of distributions with a known issue; the line is omitted when 0 or undefined. */
     knownIssues?: number
     /** Free-form muted footer line, e.g. the update date or time coverage. */
@@ -75,6 +79,7 @@ const props = withDefaults(
   {
     tags: () => [],
     distributionTypes: () => [],
+    typeChips: false,
     previewable: true,
     bookmarkable: true,
     distributionsLabel: (count: number) => (count === 1 ? '1 distribution' : `${count} distributions`),
@@ -173,8 +178,16 @@ const distributionSummary = computed(() =>
         :key="tag.label"
         class="min-w-0 max-w-full"
       >
-        <Tag :tone="tag.tone">
-          {{ tag.label }}
+        <Tag
+          :tone="tag.tone"
+          :class="tag.icon ? 'gap-1' : undefined"
+        >
+          <component
+            :is="tag.icon"
+            v-if="tag.icon"
+            class="size-3 shrink-0"
+            aria-hidden="true"
+          />{{ tag.label }}
         </Tag>
       </li>
     </ul>
@@ -191,11 +204,27 @@ const distributionSummary = computed(() =>
       <div class="flex flex-col gap-1 border-t border-line pt-2.5 text-body-sm">
         <p v-if="distributionSummary">
           <strong>{{ distributionSummary }}</strong>
-          <template
+          <template v-if="!typeChips">
+            <template
+              v-for="type in distributionTypes"
+              :key="type"
+            > · {{ type }}</template>
+          </template>
+        </p>
+        <ul
+          v-if="distributionSummary && typeChips && distributionTypes.length"
+          class="flex flex-wrap gap-1.5"
+        >
+          <li
             v-for="type in distributionTypes"
             :key="type"
-          > · {{ type }}</template>
-        </p>
+            class="min-w-0 max-w-full"
+          >
+            <Tag tone="muted">
+              {{ type }}
+            </Tag>
+          </li>
+        </ul>
         <p v-if="matchIn">
           {{ matchInLabel }}: <strong>{{ matchIn }}</strong>
         </p>

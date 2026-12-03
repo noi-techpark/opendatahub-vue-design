@@ -3,6 +3,7 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
 
 import { mount } from '@vue/test-utils'
+import { Lock } from '@lucide/vue'
 import { describe, expect, it } from 'vitest'
 import { stretchedLink } from '../../../utils/classes'
 import DatasetCard from './DatasetCard.vue'
@@ -103,5 +104,23 @@ describe('DatasetCard', () => {
     expect(wrapper.get('p.text-ink-muted').attributes('lang')).toBe('it')
     expect(wrapper.get('article').attributes('lang')).toBeUndefined()
     expect(wrapper.get('button').attributes('lang')).toBeUndefined()
+  })
+
+  it('draws a tag icon before its label, hidden from assistive tech', () => {
+    const wrapper = mount(DatasetCard, {
+      props: { ...props, tags: [{ label: 'On request', tone: 'warning', icon: Lock }] },
+    })
+    const tag = wrapper.get('ul li span')
+    expect(tag.get('svg').attributes('aria-hidden')).toBe('true')
+    expect(tag.text()).toBe('On request')
+  })
+
+  it('draws the distribution types as chips, one per type, when typeChips is set', async () => {
+    const chips = { ...props, distributionCount: 2, distributionTypes: ['Content', 'GTFS'] }
+    const wrapper = mount(DatasetCard, { props: chips })
+    expect(wrapper.text()).toContain('2 distributions · Content · GTFS')
+    await wrapper.setProps({ typeChips: true })
+    expect(wrapper.text()).not.toContain('2 distributions ·')
+    expect(wrapper.findAll('ul li').map((item) => item.text())).toEqual(['Content', 'GTFS'])
   })
 })

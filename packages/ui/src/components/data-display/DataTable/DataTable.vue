@@ -57,10 +57,19 @@ const props = withDefaults(
     dense?: boolean
     /** Tailwind `min-w-*` class of the wide table; below it the table scrolls sideways. */
     minWidth?: string
+    /**
+     * The whole row opens its page. A cell holds the real link, marked `data-row-link`, which stays the
+     * one link keyboard and screen-reader users reach; a click elsewhere in the row (or card) is passed
+     * to it, unless it lands on a control of the row or ends a text selection, so text can still be
+     * selected and nested buttons and links keep working. Rows shade on hover.
+     */
+    linkedRows?: boolean
+    /** A tint for rows that need attention: `warning` for rows on request, for example. Returns nothing for an ordinary row. */
+    rowTone?: (row: Row) => 'warning' | undefined
     /** `aria-level` of each card's title below `md`; match it to the heading above the table so the outline has no gaps. */
     cardHeadingLevel?: 2 | 3 | 4 | 5 | 6
   }>(),
-  { actionsLabel: 'Actions', actionsClass: 'w-14', minWidth: 'min-w-[720px]', cardHeadingLevel: 3 },
+  { actionsLabel: 'Actions', actionsClass: 'w-14', minWidth: 'min-w-[720px]', cardHeadingLevel: 3, rowTone: undefined },
 )
 
 defineSlots<{
@@ -122,6 +131,26 @@ const titleColumns = inRole('title')
 const metaColumns = inRole('meta')
 const fieldColumns = inRole('field')
 
+const controls = 'a, button, input, select, textarea, summary, label, [role="button"], [role="link"], [role="checkbox"]'
+
+function openRow(event: MouseEvent) {
+  const row = event.currentTarget as HTMLElement
+  const target = event.target as Element | null
+  const control = target?.closest(controls)
+  if (control && row.contains(control)) return
+  if (event.button !== 0 || event.metaKey || event.ctrlKey || event.shiftKey || event.altKey) return
+  if (window.getSelection()?.toString()) return
+  row.querySelector<HTMLElement>('[data-row-link]')?.click()
+}
+
+const toneClasses = { warning: 'bg-warning-soft/20 hover:bg-warning-soft/40' }
+
+function rowClasses(row: Row) {
+  const tone = props.rowTone?.(row)
+  if (tone) return toneClasses[tone]
+  return props.linkedRows ? 'hover:bg-surface-sunken' : ''
+}
+
 /** Meta cells with no value in the row are skipped even when a slot would draw something, so no stray separator is left. */
 function hasContent(column: DataTableColumn, row: Row) {
   const value = row[column.key]
@@ -168,7 +197,8 @@ function hasContent(column: DataTableColumn, row: Row) {
         <tr
           v-for="row in rows"
           :key="String(row[rowKey])"
-          class="border-t border-line"
+          :class="['border-t border-line', linkedRows ? 'cursor-pointer' : '', rowClasses(row)]"
+          @click="linkedRows && openRow($event)"
         >
           <td
             v-for="column in columns"
@@ -213,7 +243,8 @@ function hasContent(column: DataTableColumn, row: Row) {
       <li
         v-for="(row, index) in rows"
         :key="String(row[rowKey])"
-        :class="['px-4 py-4', index > 0 ? 'border-t border-line' : '']"
+        :class="['px-4 py-4', index > 0 ? 'border-t border-line' : '', linkedRows ? 'cursor-pointer' : '', rowClasses(row)]"
+        @click="linkedRows && openRow($event)"
       >
         <div class="flex items-start justify-between gap-3">
           <div

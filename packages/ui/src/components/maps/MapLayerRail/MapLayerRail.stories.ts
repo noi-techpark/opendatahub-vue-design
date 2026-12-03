@@ -63,3 +63,21 @@ export const WithSymbols: Story = {
     ],
   },
 }
+
+const manyLayers = Array.from({ length: 12 }, (_, index) => ({
+  id: `layer-${index}`,
+  label: `Parking facilities, ${['inventory', 'occupancy', 'tariffs', 'forecast'][index % 4]} ${index + 1}`,
+  description: 'Static',
+  color: `map-kind-${(index % 8) + 1}`,
+}))
+
+export const TiedToTheMap: Story = {
+  args: { layers: manyLayers, tied: true, filterLabel: 'Filter layers', summary: '12 layers' },
+  render: (args) => ({
+    components: { MapLayerRail },
+    setup: () => ({ args, selected: ref(args.layers.map((layer) => layer.id)) }),
+    template:
+      '<MapLayerRail v-bind="args" v-model:selected="selected"><div class="flex h-[420px] items-center justify-center rounded-control border border-line bg-surface-muted text-body-sm text-ink-muted">The map decides the height; the list scrolls.</div></MapLayerRail>',
+  }),
+  parameters: { showcase: { viewports: [1280] } },
+}

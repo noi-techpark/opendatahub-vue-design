@@ -10,6 +10,8 @@ SPDX-License-Identifier: CC0-1.0
 
 Pages without bookmarks or a preview turn those buttons off with `bookmarkable` and `previewable`; the header then keeps only the category (and the bell while `following`). The distribution and known-issue lines are written by `distributionsLabel` and `knownIssuesLabel`, functions of the count, so a page can pluralise in its own language; the English defaults cover one and many. When the title or description is in another language than the page's, `titleLang` and `descriptionLang` mark just those two texts, not the card's own words.
 
+A tag takes an `icon` drawn before its label (a lock for access on request); the icon is decorative and the label carries the meaning. `typeChips` draws `distributionTypes` as a row of chips under the distribution line, one per type, instead of appending them to it.
+
 ## Accessibility
 
 - An `<article>` with one link: the title, rendered as `h2`-`h4` (`headingLevel`, default `h3`) and stretched over the card. Preview and bookmark sit above that overlay (`z-10`), so they stay separate tab stops.

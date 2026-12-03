@@ -69,4 +69,13 @@ describe('TextInput', () => {
     const wrapper = mount(TextInput, { attrs: { readonly: true } })
     expect(wrapper.get('input').classes()).toContain('read-only:bg-surface-muted')
   })
+
+  it('keeps the text clear of a trailing control, which stays interactive', () => {
+    const wrapper = mount(TextInput, {
+      props: { modelValue: '' },
+      slots: { trailing: '<button type="button">x</button>' },
+    })
+    expect(wrapper.get('input').classes()).toContain('pr-10')
+    expect(wrapper.get('button').element.closest('[aria-hidden="true"]')).toBeNull()
+  })
 })

@@ -40,6 +40,21 @@ export const WithLeadingIcon: Story = {
   }),
 }
 
+export const WithTrailingControl: Story = {
+  args: { label: 'Search datasets', size: 'lg', hideLabel: true },
+  render: (args) => ({
+    components: { TextInput, Search },
+    setup: () => ({ args, value: ref('parking') }),
+    template: `
+      <div class="w-96">
+        <TextInput v-bind="args" v-model="value">
+          <template #leading><Search /></template>
+          <template #trailing><button type="button" class="inline-flex size-9 items-center justify-center rounded-control hover:bg-surface-muted" aria-label="Clear" @click="value = ''">×</button></template>
+        </TextInput>
+      </div>`,
+  }),
+}
+
 export const DateRange: Story = {
   render: () => ({
     components: { TextInput },

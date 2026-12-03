@@ -2,6 +2,7 @@
 //
 // SPDX-License-Identifier: AGPL-3.0-or-later
 
+import { Lock } from '@lucide/vue'
 import type { Meta, StoryObj } from '@storybook/vue3-vite'
 import { ref } from 'vue'
 import DatasetCard from './DatasetCard.vue'
@@ -108,5 +109,14 @@ export const TranslatedLines: Story = {
     knownIssuesLabel: (count: number) => `${count} mit bekannten Problemen`,
     previewLabel: 'Vorschau',
     bookmarkLabel: 'Merken',
+  },
+}
+
+export const AccessTagAndTypeChips: Story = {
+  args: {
+    tags: [{ label: 'Partly on request', tone: 'warning', icon: Lock }],
+    distributionCount: 3,
+    distributionTypes: ['Time series', 'Content', 'GTFS'],
+    typeChips: true,
   },
 }

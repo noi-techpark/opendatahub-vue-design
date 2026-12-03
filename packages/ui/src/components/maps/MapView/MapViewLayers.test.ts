@@ -255,6 +255,23 @@ describe('MapView with layers', () => {
       expect(map.calls.find(([name]) => name === 'easeTo')![1]).toMatchObject({ zoom: 13 })
     })
 
+    it('puts the zoom notice below the toolbar row, or at the top when there is none, and lets the text wrap', async () => {
+      const bike = tileLayer('bike', { title: 'Bike sharing', source: { type: 'tiles', url: 'u', layers: ['points'], minzoom: 13 } })
+      const { wrapper, map } = await mountMap({ layers: [bike] })
+      map.fire('moveend')
+      await flushPromises()
+      const stack = (w: typeof wrapper) => w.findAll('[role="status"]').find((node) => node.classes().includes('absolute'))!
+      const status = stack(wrapper)
+      expect(status.classes()).toContain('top-14')
+      const text = wrapper.findAll('span').find((node) => node.text() === 'Zoom in to see Bike sharing')!
+      expect(text.classes()).not.toContain('truncate')
+      const { wrapper: bare, map: bareMap } = await mountMap({ layers: [bike], showList: false })
+      bareMap.fire('moveend')
+      await flushPromises()
+      expect(stack(bare).classes()).toContain('top-3')
+      expect(stack(bare).classes()).not.toContain('top-14')
+    })
+
     it('shows one notice for every tile layer below its minzoom, naming each title once, and zooms to the lowest minzoom', async () => {
       const tiles = (id: string, title: string, minzoom: number) => tileLayer(id, { title, source: { type: 'tiles', url: 'u', layers: ['points'], minzoom } })
       const { wrapper, map } = await mountMap({ layers: [tiles('a', 'Routes', 12), tiles('b', 'Stops', 10), tiles('c', 'Routes', 11), tiles('d', 'Stops', 14)] })

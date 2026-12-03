@@ -147,6 +147,11 @@ export const WithLegend: Story = {
   }),
 }
 
+/** `showLegend` false leaves the key out, for a page whose own list of layers, such as `MapLayerRail`, is the key. */
+export const WithoutLegend: Story = {
+  args: { showLegend: false },
+}
+
 /** Strings are props: here the German names of the map, the list, the cluster panel and its buttons. */
 export const Translated: Story = {
   args: {

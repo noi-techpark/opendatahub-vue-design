@@ -200,6 +200,13 @@ describe('MapView', () => {
       expect(custom.text()).not.toContain('Car park')
     })
 
+    it('leaves the key out when the page turns it off, whatever it holds', async () => {
+      const { wrapper } = await mountMap({ kinds, showLegend: false })
+      expect(wrapper.text()).not.toContain('Car park')
+      const { wrapper: slotted } = await mountMap({ kinds, showLegend: false }, { legend: '<span>Mine</span>' })
+      expect(slotted.text()).not.toContain('Mine')
+    })
+
     it('warns once in development about kinds shown together within 30 degrees of hue', async () => {
       const warn = vi.spyOn(console, 'warn').mockImplementation(() => {})
       await mountMap({

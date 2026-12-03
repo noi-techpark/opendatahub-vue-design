@@ -5,8 +5,10 @@ SPDX-License-Identifier: AGPL-3.0-or-later
 -->
 
 <script setup lang="ts">
-import { Search } from '@lucide/vue'
+import { Search, X } from '@lucide/vue'
+import { ref } from 'vue'
 import Button from '../../actions/Button/Button.vue'
+import IconButton from '../../actions/IconButton/IconButton.vue'
 import Select from '../Select/Select.vue'
 import type { SelectOption } from '../Select/Select.vue'
 import TextInput from '../TextInput/TextInput.vue'
@@ -25,12 +27,15 @@ withDefaults(
     sortLabel?: string
     /** Visible text in front of the selected sort option; hidden from assistive tech, so keep it short. */
     sortPrefix?: string
+    /** Accessible name and tooltip of the button that empties the field while it holds text; pass a translation. Without it the field has no clear button and Escape does not clear it. */
+    clearLabel?: string
   }>(),
   {
     inputLabel: 'Search',
     submitLabel: 'Search',
     sortLabel: 'Sort by',
     sortPrefix: 'Sort:',
+    clearLabel: undefined,
   },
 )
 
@@ -42,7 +47,20 @@ const sort = defineModel<string>('sort')
 const emit = defineEmits<{
   /** Fires on button click or Enter in the field; payload is the current query text, which may be empty. */
   submit: [query: string]
+  /** Fires when the clear button or Escape emptied a field that held text; the field keeps the focus. Submit does not fire, so a page that keeps the query in its URL removes it here. */
+  clear: []
 }>()
+
+const field = ref<HTMLElement>()
+
+function clear(event?: Event) {
+  if (!query.value) return
+  // An Escape that emptied the field is spent: a dialog around the bar must not close on it.
+  event?.stopPropagation()
+  query.value = ''
+  emit('clear')
+  field.value?.querySelector('input')?.focus()
+}
 </script>
 
 <template>
@@ -51,7 +69,10 @@ const emit = defineEmits<{
     class="flex flex-wrap gap-3 sm:flex-nowrap"
     @submit.prevent="emit('submit', query)"
   >
-    <div class="min-w-0 flex-1">
+    <div
+      ref="field"
+      class="min-w-0 flex-1"
+    >
       <TextInput
         v-model="query"
         :label="inputLabel"
@@ -59,9 +80,25 @@ const emit = defineEmits<{
         size="lg"
         enterkeyhint="search"
         :placeholder="placeholder"
+        @keydown.escape="clearLabel && clear($event)"
       >
         <template #leading>
           <Search />
+        </template>
+        <template
+          v-if="clearLabel && query"
+          #trailing
+        >
+          <IconButton
+            size="md"
+            :label="clearLabel"
+            @click="clear"
+          >
+            <X
+              class="size-5"
+              aria-hidden="true"
+            />
+          </IconButton>
         </template>
       </TextInput>
     </div>

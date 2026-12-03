@@ -36,3 +36,15 @@ export const Desktop: Story = { parameters: { showcase: { viewports: [1280, 375]
 export const Mobile: Story = { globals: { viewport: { value: 'mobile', isRotated: false } } }
 
 export const WithoutSort: Story = { args: { sortOptions: undefined } }
+
+export const WithText: Story = {
+  render: (args) => ({
+    components: { SearchBar },
+    setup: () => ({ args, query: ref('parking'), cleared: ref(0) }),
+    template: `
+      <div class="flex flex-col gap-3">
+        <SearchBar v-bind="args" v-model:query="query" clear-label="Clear the search" @clear="cleared++" />
+        <p class="text-body-sm text-ink-muted">Cleared: {{ cleared }} times</p>
+      </div>`,
+  }),
+}

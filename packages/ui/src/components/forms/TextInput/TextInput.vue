@@ -30,6 +30,8 @@ const model = defineModel<string>({ default: '' })
 defineSlots<{
   /** Decorative icon inside the left edge, sized to the input; hidden from assistive tech and it adds left padding. */
   leading?: () => unknown
+  /** Interactive control inside the right edge, such as a clear button; it adds right padding and, unlike `leading`, is reachable by keyboard and pointer; it follows the input in the tab order. */
+  trailing?: () => unknown
 }>()
 const ownId = useId()
 const attrs = useAttrs()
@@ -70,10 +72,17 @@ const ariaInvalid = computed(() => (isInvalid.value ? true : undefined))
           'disabled:cursor-not-allowed disabled:bg-surface-muted disabled:text-ink-subtle read-only:bg-surface-muted',
           isInvalid ? 'border-danger' : 'border-line',
           size === 'lg' ? 'h-[46px] text-ui' : 'h-10 text-body',
-          $slots.leading ? (size === 'lg' ? 'pl-11 pr-3' : 'pl-[34px] pr-2.5') : size === 'lg' ? 'px-3.5' : 'px-2.5',
+          $slots.leading ? (size === 'lg' ? 'pl-11' : 'pl-[34px]') : size === 'lg' ? 'pl-3.5' : 'pl-2.5',
+          $slots.trailing ? (size === 'lg' ? 'pr-12' : 'pr-10') : size === 'lg' ? 'pr-3.5' : 'pr-2.5',
           focusRing,
         ]"
       >
+      <span
+        v-if="$slots.trailing"
+        :class="['absolute top-1/2 -translate-y-1/2', size === 'lg' ? 'right-1.5' : 'right-0.5']"
+      >
+        <slot name="trailing" />
+      </span>
     </div>
   </div>
 </template>

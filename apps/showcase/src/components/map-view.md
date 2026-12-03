@@ -146,11 +146,13 @@ const kinds: MapKinds = {
 
 - `color` is a colour token (`map-kind-1` to `map-kind-8`, also exported as `mapKindTokens`) or any CSS colour. The tokens have the same lightness: at least 3:1 against the pin's white body and about 5:1 against the ink letter in the disc, with hues at least 30 degrees apart, so use them in order. A colour of your own should pass the same two checks.
 - Kinds the prop does not list keep the hash, so it can be given for some kinds only.
-- Kinds with a `label` make a key at the bottom right, unless the `legend` slot is used.
+- Kinds with a `label` make a key at the bottom right, unless the `legend` slot is used. `showLegend` false leaves the key out whatever the kinds or the slot hold, for a page whose own list of layers (`MapLayerList`, `MapLayerRail`) is the key.
 - In development builds the component warns, once per pair, when two kinds that are shown together have colours within 30 degrees of hue.
 - Colour is never the only cue: the letter in the disc and the key name the kind, and the selected pin is outlined.
 
 ## Overlap
+
+On a phone the status stack (the `status` slot, the zoom notice, the empty text) sits below the toolbar row, left-aligned and as wide as the map minus the zoom buttons, and its text wraps; when there is neither a list button nor a `toolbar` slot it moves up to the top edge, so no empty strip is left. From `sm` it is centred at the top.
 
 The pin is 69 by 76 pixels, so the default radius for one layer is its diagonal, 103: the clusters of a zoom level are at least a radius apart, so neighbouring pins and clusters do not overlap. Counts are inside the pin, so a pin on top covers the count under it instead of showing through. Above zoom 14 points are no longer clustered, so places closer than a pin can still overlap there. With several layers see Clustering and the banded pin: the radius follows the tallest pin and was measured on seeded data (no overlap from four layers on, one small pair in 35 views at two and three layers, because a cluster sits at the mean of its points).
 

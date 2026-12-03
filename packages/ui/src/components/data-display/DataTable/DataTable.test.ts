@@ -203,4 +203,78 @@ describe('DataTable', () => {
     expect(classes).toContain('overflow-x-auto')
     expect(classes).toContain('overflow-y-hidden')
   })
+
+  describe('linkedRows', () => {
+    const linked = {
+      ...props,
+      linkedRows: true,
+      rowTone: (row: Record<string, unknown>) => (row.id === 'b' ? ('warning' as const) : undefined),
+    }
+    const slotsWithLink = {
+      'cell-name': '<template #cell-name="{ row }"><a data-row-link :href="`#${row.id}`" @click.prevent>{{ row.name }}</a></template>',
+      'cell-expires': '<template #cell-expires="{ row }"><button type="button" data-test="nested">{{ row.expires }}</button></template>',
+    }
+
+    function mountLinked(wide: boolean) {
+      mockViewport(wide)
+      const opened: string[] = []
+      const wrapper = mount(DataTable, {
+        props: linked,
+        slots: slotsWithLink,
+        attachTo: document.body,
+      })
+      wrapper.element.querySelectorAll('[data-row-link]').forEach((link: Element) => link.addEventListener('click', () => opened.push(link.getAttribute('href')!)))
+      return { wrapper, opened }
+    }
+
+    afterEach(() => {
+      vi.restoreAllMocks()
+      document.body.innerHTML = ''
+    })
+
+    it('passes a click on the row to its link, in the table and in a card', async () => {
+      for (const wide of [true, false]) {
+        const { wrapper, opened } = mountLinked(wide)
+        const row = wrapper.findAll(wide ? 'tbody tr' : 'ul > li')[0]!
+        await row.trigger('click')
+        expect(opened).toEqual(['#a'])
+        wrapper.unmount()
+      }
+    })
+
+    it('keeps one real link per row and leaves text selection and nested controls alone', async () => {
+      const { wrapper, opened } = mountLinked(true)
+      const row = wrapper.findAll('tbody tr')[0]!
+      expect(row.findAll('a')).toHaveLength(1)
+      await row.get('[data-test="nested"]').trigger('click')
+      expect(opened).toEqual([])
+      vi.spyOn(window, 'getSelection').mockReturnValue({ toString: () => 'Thesis' } as Selection)
+      await row.trigger('click')
+      expect(opened).toEqual([])
+      wrapper.unmount()
+    })
+
+    it('does not take over a click with a modifier key', async () => {
+      const { wrapper, opened } = mountLinked(true)
+      await wrapper.findAll('tbody tr')[0]!.trigger('click', { ctrlKey: true })
+      expect(opened).toEqual([])
+      wrapper.unmount()
+    })
+
+    it('tints a row by its tone and shades the others on hover', () => {
+      mockViewport(true)
+      const wrapper = mount(DataTable, { props: linked })
+      const [first, second] = wrapper.findAll('tbody tr')
+      expect(first!.classes()).toContain('hover:bg-surface-sunken')
+      expect(second!.classes()).toContain('bg-warning-soft/20')
+    })
+  })
+
+  it('leaves rows plain without linkedRows or a tone', () => {
+    mockViewport(true)
+    const wrapper = mount(DataTable, { props })
+    const row = wrapper.get('tbody tr')
+    expect(row.classes()).not.toContain('cursor-pointer')
+    wrapper.unmount()
+  })
 })
