@@ -5,7 +5,8 @@ SPDX-License-Identifier: AGPL-3.0-or-later
 -->
 
 <!-- An entry that does not fit a line wraps, its name first: nothing is cut
-and nothing runs past the chart's edge. Each entry hides or shows its series
+and nothing runs past the chart's edge. When asked, an entry ends with the
+latest value and, in a wide chart, the range of values. Each entry hides or shows its series
 and, pointed at or focused, singles its line out. A long legend scrolls and
 can be searched -->
 <template>
@@ -50,6 +51,10 @@ can be searched -->
             >· {{ entry.text.detail }}</span
           >
           <span v-if="entry.text.unit" class="text-ink-muted" data-testid="chart-legend-unit">· {{ entry.text.unit }}</span>
+          <b v-if="entry.values" class="font-bold tabular-nums" data-testid="chart-legend-latest">{{ entry.values.latest }}</b>
+          <span v-if="wide && entry.values?.range" class="text-caption text-ink-muted tabular-nums" data-testid="chart-legend-range">{{
+            entry.values.range
+          }}</span>
         </button>
       </li>
     </ul>
@@ -62,7 +67,7 @@ can be searched -->
         {{ labels.showAll }}
       </button>
     </p>
-    <p v-if="readout" class="flex min-h-5 flex-wrap items-center gap-x-3 gap-y-0.5" aria-hidden="true" data-testid="chart-readout">
+    <p v-if="readout" class="flex flex-wrap items-center gap-x-3 gap-y-0.5" :class="fill ? 'min-h-10' : 'min-h-5'" aria-hidden="true" data-testid="chart-readout">
       <template v-if="time != null">
         <b class="font-semibold tabular-nums">{{ time }}</b>
         <span v-for="entry in readoutEntries ?? entries" :key="entry.key" class="flex items-center gap-1 tabular-nums" data-testid="chart-readout-value">
@@ -87,6 +92,10 @@ const props = withDefaults(
     entries: LegendEntry[]
     // Keys of the series hidden from the plot
     hidden?: ReadonlySet<string>
+    // Keeps the line of values two lines high, so a plot filling its container does not rescale as a reading comes and goes
+    fill?: boolean
+    // Whether the chart is wide enough for an entry to show the range of values besides the latest
+    wide?: boolean
     // Whether there is a plot to read
     readout: boolean
     // The series the line of values reads, all when unset, and the text
@@ -101,7 +110,7 @@ const props = withDefaults(
     hint: string
     labels: { legend: string; filter: string; none: string; shown: string; showAll: string }
   }>(),
-  { hidden: () => new Set<string>(), readoutEntries: undefined, more: undefined, readings: () => ({}), time: undefined },
+  { hidden: () => new Set<string>(), wide: false, fill: false, readoutEntries: undefined, more: undefined, readings: () => ({}), time: undefined },
 )
 
 const emit = defineEmits<{ toggle: [key: string]; highlight: [key: string | undefined]; showAll: [] }>()

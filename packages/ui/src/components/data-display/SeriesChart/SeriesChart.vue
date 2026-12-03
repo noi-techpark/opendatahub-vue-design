@@ -5,21 +5,22 @@ SPDX-License-Identifier: AGPL-3.0-or-later
 -->
 
 <script setup lang="ts">
-import { computed, ref, useId } from 'vue'
+import { computed, ref, useId, watch } from 'vue'
 import { focusRing } from '../../../utils/classes'
 import { useChartGestures } from './composables/useChartGestures'
 import { useChartLayout } from './composables/useChartLayout'
 import { useChartReadout } from './composables/useChartReadout'
 import { useChartSeries } from './composables/useChartSeries'
 import { useChartSummary } from './composables/useChartSummary'
-import { useElementWidth } from './composables/useElementWidth'
+import { useElementSize } from './composables/useElementSize'
 import { clampTime } from './model/cursor'
-import { nearestEntries } from './model/entries'
+import { legendIsWide, nearestEntries } from './model/entries'
 import type { LegendEntry } from './model/entries'
-import { legendText } from './model/labels'
+import { legendValues } from './model/labels'
+import { seriesNames } from './model/names'
 import type { ChartProps } from './model/props'
 import { createChartText } from './model/text'
-import type { LabelKey, SeriesChartLabels } from './model/text'
+import type { LabelKey, Named, SeriesChartLabels } from './model/text'
 import type { ChartGaps, ChartRange, ChartSeries } from './model/types'
 import ChartBandLanes from './parts/ChartBandLanes.vue'
 import ChartLegend from './parts/ChartLegend.vue'
@@ -43,6 +44,16 @@ const props = withDefaults(
     error?: string
     /** How a line crosses the time between two values: `break` leaves it open past the series' gap threshold, `hold` keeps each value until the next as a step line, `connect` draws a straight segment however long the pause. `hold` and `connect` dot the values on the line while they are few enough for its width and it is not decimated, and state lanes follow the same rule: with `break` a state lasts at most until the gap threshold, otherwise until the next state. */
     gaps?: ChartGaps
+    /** Dots the values on every line, or on none, in place of the rule of `gaps`: only `hold` and `connect` dot them. A line drawn decimated or with the values less than 6 px apart on average is not dotted either way. */
+    dots?: boolean
+    /** Makes the chart as tall as its container instead of 200 px of plot, so a tile or panel of a set height is filled and nothing inside scrolls. The container needs a definite height: in one of automatic height the plot is the 96 px minimum. The plot never gets shorter than 96 px, and a container below what that needs overflows. The legend and the line of values take their room first, and the line of values keeps room for two lines so a reading rarely moves the plot; one that wraps further, or the first touch on a screen that hovers, does. */
+    fill?: boolean
+    /** Leaves out of the legend the parts of the name every series shares, the data type and the station, for a page that writes them once as a title (`sharedNames` reads them). Each entry keeps what differs. Left off, each entry names its series whole; either way, when two entries would still read the same, `code` and then `provider` are added to all of them. */
+    distinctLegend?: boolean
+    /** Shows the latest value of each series in its legend entry, and from 640 px of chart width the lowest and highest value of the range as well. The width is the chart's own, not the screen's. */
+    legendValues?: boolean
+    /** Shows the line that counts the values under the plot. The count stays in the table for screen readers. */
+    showCount?: boolean
     /** Keeps the line of values under the legend on a desktop too, where the tooltip reads them as well; it is always there on a narrow screen and after a touch. */
     valueRow?: boolean
     /** Strings the chart writes itself; any key left out keeps its English default. Pass translations. */
@@ -52,7 +63,21 @@ const props = withDefaults(
     /** Writes a moment in the readings, the table and the state spans, in place of the locale's short date and time; for a page that writes every date in one fixed form. */
     formatDateTime?: (ms: number) => string
   }>(),
-  { now: undefined, loading: false, error: undefined, gaps: 'break', valueRow: false, labels: () => ({}), locale: undefined, formatDateTime: undefined },
+  {
+    now: undefined,
+    loading: false,
+    error: undefined,
+    gaps: 'break',
+    dots: undefined,
+    fill: false,
+    distinctLegend: false,
+    legendValues: false,
+    showCount: true,
+    valueRow: false,
+    labels: () => ({}),
+    locale: undefined,
+    formatDateTime: undefined,
+  },
 )
 
 defineSlots<{
@@ -67,15 +92,18 @@ defineSlots<{
 }>()
 
 const text = computed(() => createChartText({ labels: props.labels, locale: props.locale, formatDateTime: props.formatDateTime }))
-const t = (key: LabelKey) => text.value.t(key)
+const t = (key: LabelKey, named?: Named) => text.value.t(key, named)
 const raw = (key: keyof SeriesChartLabels) => text.value.raw(key)
 
 const clipId = useId()
 // A line on the lowest or highest gridline keeps the half of its stroke and
 // its dots that fall past the plot
 const CLIP_BLEED = 4
+const root = ref<HTMLElement>()
 const host = ref<HTMLElement>()
-const hostWidth = useElementWidth(host)
+// The legend adapts to the chart's width, not the screen's; the plot to its host
+const rootSize = useElementSize(root)
+const hostSize = useElementSize(host)
 
 // Every series keeps the style of its place in the list, hidden or not
 const styled = computed(() => props.series.map((s, i) => ({ ...s, styleIndex: s.styleIndex ?? i })))
@@ -120,6 +148,12 @@ const propsWith = (series: () => ChartProps['series']): ChartProps => ({
   get gaps() {
     return props.gaps
   },
+  get dots() {
+    return props.dots
+  },
+  get fill() {
+    return props.fill
+  },
 })
 const allProps = propsWith(() => styled.value)
 const shownProps = propsWith(() => styled.value.filter((s) => !hidden.value.has(s.key)))
@@ -127,7 +161,7 @@ const shownProps = propsWith(() => styled.value.filter((s) => !hidden.value.has(
 const listed = useChartSeries(allProps)
 const series = useChartSeries(shownProps)
 const state = computed(() => (series.state.value === 'no-series' ? listed.state.value : series.state.value))
-const layout = useChartLayout(shownProps, series, hostWidth, text)
+const layout = useChartLayout(shownProps, series, hostSize, text)
 const { width, height, top, axisY, ml, mr, plotW, plotH, x, axes, lanes, lines, ticks, nowX } = layout
 
 // The line singled out is drawn last, over the others, which fade
@@ -136,9 +170,10 @@ const drawnLines = computed(() => {
   if (key == null) return lines.value
   return [...lines.value.filter((l) => l.key !== key), ...lines.value.filter((l) => l.key === key)]
 })
-const readout = useChartReadout(series, layout, text)
+const names = computed(() => seriesNames(styled.value, t, { distinct: props.distinctLegend }))
+const readout = useChartReadout(series, layout, text, names)
 const { cursor, cursorX, cursorTime, cursorMarks, legendEntries, readings, valueText } = readout
-const { hiddenNames, countText, summaryCaption, summaryRows } = useChartSummary(shownProps, series, layout, text)
+const { hiddenNames, countText, summaryCaption, summaryRows } = useChartSummary(shownProps, series, layout, text, names)
 const {
   hoverable,
   pointing,
@@ -162,9 +197,12 @@ const legendList = computed<LegendEntry[]>(() =>
     key: e.series.key,
     kind: e.series.kind,
     style: e.style,
-    text: legendText(e.series, (key, named) => text.value.t(key, named)),
+    text: names.value.texts.get(e.series.key)!,
+    values: props.legendValues ? legendValues(e.series, props.range, text.value.locale, t) : undefined,
   })),
 )
+const legendWide = ref(false)
+watch(() => rootSize.width.value, (width) => (legendWide.value = legendIsWide(width, legendWide.value)), { immediate: true })
 const legendLabels = computed(() => ({
   legend: t('legendLabel'),
   filter: t('legendFilter'),
@@ -192,7 +230,14 @@ const tableHeaders = computed(() => ({
 </script>
 
 <template>
-  <div class="flex min-w-0 flex-col gap-2" :aria-busy="loading" data-testid="series-chart" :data-state="state">
+  <div
+    ref="root"
+    class="flex min-w-0 flex-col gap-2"
+    :class="{ 'h-full min-h-0': fill }"
+    :aria-busy="loading"
+    data-testid="series-chart"
+    :data-state="state"
+  >
     <template v-if="state === 'error'">
       <slot name="error" :message="error ?? ''">
         <p role="alert" class="rounded-inner bg-danger-soft px-3 py-2 text-body-sm text-danger">{{ error }}</p>
@@ -214,6 +259,8 @@ const tableHeaders = computed(() => ({
         :readings="readings"
         :time="cursorTime"
         :hint="t('hint')"
+        :wide="legendWide"
+        :fill="fill"
         :labels="legendLabels"
         @toggle="toggle"
         @highlight="highlighted = $event"
@@ -234,7 +281,7 @@ const tableHeaders = computed(() => ({
       </template>
 
       <template v-else>
-        <div ref="host" class="relative w-full">
+        <div ref="host" class="relative w-full" :class="{ 'min-h-0 flex-1': fill }">
           <svg
             :width="width"
             :height="height"
@@ -337,7 +384,7 @@ const tableHeaders = computed(() => ({
         <p class="sr-only" aria-live="polite" data-testid="series-chart-live">
           {{ liveReading }}
         </p>
-        <p class="text-caption text-ink-muted" data-testid="series-chart-count">
+        <p v-if="showCount" class="text-caption text-ink-muted" data-testid="series-chart-count">
           {{ countText }}
         </p>
         <p v-if="hiddenNames" class="text-caption text-ink-muted" data-testid="series-chart-hidden">

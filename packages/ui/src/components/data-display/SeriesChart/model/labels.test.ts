@@ -3,7 +3,7 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
 
 import { describe, expect, it } from 'vitest'
-import { chartState, formatTick, formatValue, legendText, summarize } from './labels'
+import { chartState, formatTick, formatValue, legendValues, summarize } from './labels'
 import { createChartText } from './text'
 import type { NumberSeries, StringSeries } from './types'
 
@@ -35,32 +35,23 @@ const level: StringSeries = {
 
 const { t } = createChartText({ labels: {}, locale: 'en' })
 
-describe('legendText', () => {
-  it('reads label, detail and the unit', () => {
-    expect(legendText(occupancy, t)).toEqual({
-      label: 'Occupancy',
-      detail: 'Parking Via Industriale',
-      unit: '%',
-      name: 'Occupancy · Parking Via Industriale',
-      title: 'Occupancy · Parking Via Industriale, in %',
-    })
+describe('legendValues', () => {
+  const range = { from: 0, to: 600_000 }
+
+  it('reads the latest value with its unit and the range of values', () => {
+    expect(legendValues(occupancy, range, 'en', t)).toEqual({ latest: '77 %', range: '12.35 % – 77 %' })
   })
 
-  it('names an empty unit and marks a forecast', () => {
-    expect(legendText({ ...occupancy, unit: '', forecast: true, detail: undefined }, t)).toEqual({
-      label: 'Occupancy (forecast)',
-      detail: undefined,
-      unit: 'value',
-      name: 'Occupancy (forecast)',
-      title: 'Occupancy (forecast), in value',
-    })
+  it('reads only the latest state of a text series', () => {
+    expect(legendValues(level, { from: 0, to: 3_600_000 }, 'en', t)).toEqual({ latest: 'MEDIUM' })
   })
 
-  it('gives a text series no unit', () => {
-    expect(legendText(level, t)).toMatchObject({
-      unit: undefined,
-      title: 'Estimated occupancy level',
-    })
+  it('leaves out the unit of a series without one', () => {
+    expect(legendValues({ ...occupancy, unit: '' }, range, 'en', t)).toEqual({ latest: '77', range: '12.35 – 77' })
+  })
+
+  it('reads a dash for a range without a value', () => {
+    expect(legendValues(occupancy, { from: 9e6, to: 1e7 }, 'en', t)).toEqual({ latest: '–' })
   })
 })
 

@@ -193,6 +193,8 @@ export type { SeriesSparklineLabels } from './components/data-display/SeriesSpar
 export { bandTint, chartTokenOrder, markerShapes, seriesStyle, STYLE_COUNT } from './components/data-display/SeriesChart/model/seriesStyle'
 export type { BandTint, MarkerShape, SeriesStyle } from './components/data-display/SeriesChart/model/seriesStyle'
 export { formatNumber, formatValue } from './components/data-display/SeriesChart/model/labels'
+export { sharedNames } from './components/data-display/SeriesChart/model/names'
+export type { SharedNames } from './components/data-display/SeriesChart/model/names'
 export type { SeriesChartLabels } from './components/data-display/SeriesChart/model/text'
 export type {
   ChartGaps,

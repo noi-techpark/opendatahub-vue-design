@@ -52,6 +52,22 @@ module.exports = {
 }
 ```
 
+A page that draws only the charts (a widget in a shadow root, say) scans less than `dist/**/*.js`. The classes of a component
+live in its own files and in the files it imports, and the folders those files sit in can change between releases. Do not
+list `dist` folders by hand; take the list the library keeps for its charts, which a test checks against the imports of the
+chart components:
+
+```js
+// tailwind.config.js
+import preset from 'opendatahub-vue-design/tailwind-preset'
+import content from 'opendatahub-vue-design/tailwind-content'
+
+export default {
+  presets: [preset],
+  content: ['./src/**/*.{vue,ts}', ...content.charts], // or content.all, the same as dist/**/*.js
+}
+```
+
 Against the sources, as the platform app does, point the glob at `../../packages/ui/src/**/*.{vue,ts}`
 and alias `opendatahub-vue-design`, `opendatahub-vue-design/tokens.css` and `opendatahub-vue-design/fonts.css`
 to `packages/ui/src` in `vite.config.ts`.

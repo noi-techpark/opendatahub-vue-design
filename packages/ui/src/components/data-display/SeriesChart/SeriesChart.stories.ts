@@ -3,9 +3,10 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
 
 import type { Meta, StoryObj } from '@storybook/vue3-vite'
-import { defineComponent, ref } from 'vue'
+import { computed, defineComponent, ref } from 'vue'
 import SeriesChart from './SeriesChart.vue'
 import { provideChartCursor } from './composables/useChartCursor'
+import { sharedNames } from './model/names'
 import type { NumberSeries, StringSeries } from './model/types'
 
 const MIN = 60_000
@@ -209,7 +210,6 @@ export const Translated: Story = {
       tableLatest: 'Ultimo',
       tableBetween: 'da {min} a {max}',
       tableLatestAt: '{value} alle {time}',
-      unitless: 'valore',
       legendUnit: '{name}, in {unit}',
       bandSpan: '{value}, da {from} a {to}',
     },
@@ -267,3 +267,54 @@ const stations: NumberSeries[] = Array.from({ length: 60 }, (_, i) => ({
 
 /** Sixty series of one unit: the legend scrolls and finds a series by name, an entry hides or singles out its line, and the tooltip reads the eight nearest the pointer. */
 export const ManySeries: Story = { args: { series: stations } }
+
+const bicibox = (code: string, base: number): NumberSeries => ({
+  key: `bicibox-${code}`,
+  kind: 'number',
+  label: 'free',
+  detail: 'Bolzano / Bicibox individuali',
+  code,
+  provider: 'STA',
+  unit: '',
+  period: 600,
+  points: sampled(10, (m) => Math.max(0, Math.round(base + 2 * Math.sin(m / 150 + base)))),
+})
+
+/** Two stations of one name, a series without a unit. A legend entry names its series whole, and because two would read the same it adds the `code`, then the `provider` if that still does not tell them apart. There is no axis title without a unit. */
+export const SameName: Story = { args: { series: [bicibox('2209', 4), bicibox('2184', 6)] } }
+
+/** `distinctLegend` leaves out what every series shares, so each entry keeps what differs and the page writes the rest once, as a title: `sharedNames(series)` returns the parts. Tooltips, readings and the table still name the series whole. */
+export const DistinctLegend: Story = {
+  args: { series: [bicibox('2209', 4), bicibox('2184', 6)], distinctLegend: true, legendValues: true },
+  render: (args) => ({
+    components: { SeriesChart },
+    setup: () => {
+      const shared = computed(() => sharedNames(args.series))
+      const title = computed(() => [shared.value.label, shared.value.detail].filter(Boolean).join(' · '))
+      return { args, title }
+    },
+    template: `
+      <div class="flex flex-col gap-2">
+        <h3 class="text-body-lg font-bold">{{ title }}</h3>
+        <SeriesChart v-bind="args" />
+      </div>`,
+  }),
+}
+
+/** `fill` makes the chart as tall as its container: a tile of a set height is filled and nothing inside scrolls. `showCount` hides the line that counts values to give the plot that room. The legend follows the chart's own width: with `legendValues` each entry ends with its latest value, and from 640 px of chart width with the lowest and highest value too. */
+export const FillsItsContainer: Story = {
+  args: { series: [bicibox('2209', 4), bicibox('2184', 6)], distinctLegend: true, legendValues: true, fill: true, showCount: false, dots: false, gaps: 'hold' },
+  render: (args) => ({
+    components: { SeriesChart },
+    setup: () => ({ args, sizes: [[300, 220], [520, 360], [820, 560]] }),
+    template: `
+      <div class="flex flex-wrap items-start gap-4">
+        <div v-for="[w, h] in sizes" :key="w" class="rounded-inner border border-line p-3" :style="{ width: w + 'px', height: h + 'px' }">
+          <SeriesChart v-bind="args" />
+        </div>
+      </div>`,
+  }),
+}
+
+/** `dots` overrides the rule that only `hold` and `connect` dot the values. Dots are still left out where the values lie too close together to tell apart. */
+export const Dots: Story = { args: { series: [{ ...occupied, points: sampled(60, (m) => Math.round(120 + 90 * day(m))) }], dots: true } }

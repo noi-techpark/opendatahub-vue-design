@@ -19,30 +19,35 @@ export const formatValue = (value: number, unit: string, locale: string | undefi
 export const formatTick = (value: number, step: number, locale: string | undefined): string => formatNumber(value, locale, decimalsOf(step))
 
 export interface LegendText {
-  // The label, marked when a forecast
+  // The first part of the entry, marked when a forecast
   label: string
+  // The other parts, joined
   detail?: string
-  // Axis name of the unit; undefined for a text series
+  // Unit of a number series; undefined for a text series and for a series without a unit
   unit?: string
-  // Label and detail, as the hidden table and the readings name the series
+  // The name readings and the hidden table give the series
   name: string
   // Everything, for the tooltip of a truncated entry
   title: string
 }
 
-export const unitName = (unit: string, t: Translate): string => unit || t('unitless')
+export const unitText = (series: ChartSeries): string | undefined => (series.kind === 'number' && series.unit ? series.unit : undefined)
 
-export const legendText = (series: ChartSeries, t: Translate): LegendText => {
-  const label = series.forecast ? t('legendForecast', { label: series.label }) : series.label
-  const name = series.detail ? t('legendDetail', { label, detail: series.detail }) : label
-  const unit = series.kind === 'number' ? unitName(series.unit, t) : undefined
-  return {
-    label,
-    detail: series.detail,
-    unit,
-    name,
-    title: unit ? t('legendUnit', { name, unit }) : name,
-  }
+export interface LegendValues {
+  // The last value in the range, formatted with its unit
+  latest: string
+  // Lowest and highest value of a number series in the range
+  range?: string
+}
+
+/** The figures a legend entry shows; `–` for a series without a value in the range. */
+export const legendValues = (series: ChartSeries, range: ChartRange, locale: string | undefined, t: Translate): LegendValues => {
+  const summary = summarize(series, range)
+  if (summary == null) return { latest: '–' }
+  if (summary.kind === 'string') return { latest: summary.latest.value }
+  const unit = series.kind === 'number' ? series.unit : ''
+  const show = (value: number) => formatValue(value, unit, locale)
+  return { latest: show(summary.latest.value), range: t('legendRange', { min: show(summary.min), max: show(summary.max) }) }
 }
 
 export type ChartState = 'error' | 'no-series' | 'loading' | 'empty' | 'ready'

@@ -20,12 +20,12 @@ export interface SeriesChartLabels {
   noSeries: string
   /** Shown when no series has a value in the range, unless the `empty` slot replaces it. */
   noValues: string
-  /** Name of the unit axis of a series without a unit. */
-  unitless: string
   /** Legend name of a forecast series: `{label}`. */
   legendForecast: string
   /** Legend name of a series with a detail: `{label}` and `{detail}`. */
   legendDetail: string
+  /** The lowest and highest value of a series in its legend entry: `{min}` and `{max}`, each with its unit. Optional: a label left out keeps its English default, so a label added to the chart never breaks a page that lists them all. */
+  legendRange?: string
   /** Title of a legend entry that has a unit: `{name}` and `{unit}`. */
   legendUnit: string
   /** Caption of the line that marks the present. */
@@ -76,7 +76,7 @@ export interface SeriesChartLabels {
   legendShowAll: string
 }
 
-export const defaultSeriesChartLabels: SeriesChartLabels = {
+export const defaultSeriesChartLabels: Required<SeriesChartLabels> = {
   hint: 'Hover or tap the chart to read the values at one moment.',
   cursorLabel: 'Time cursor',
   cursorValue: '{time}, {readings}',
@@ -85,9 +85,9 @@ export const defaultSeriesChartLabels: SeriesChartLabels = {
   loading: 'Loading values …',
   noSeries: 'No series in this chart.',
   noValues: 'No values in this range.',
-  unitless: 'value',
   legendForecast: '{label} (forecast)',
   legendDetail: '{label} · {detail}',
+  legendRange: '{min} – {max}',
   legendUnit: '{name}, in {unit}',
   now: 'Now',
   valueOne: '{count} value',
@@ -114,10 +114,12 @@ export const defaultSeriesChartLabels: SeriesChartLabels = {
   legendShowAll: 'Show all',
 }
 
+type ChartLabels = Required<SeriesChartLabels>
+
 type PluralKey = 'valueOne' | 'valueOther' | 'valueDecimatedOne' | 'valueDecimatedOther'
 
 /** Keys of the labels that are one string each; the counts pick between two by the locale's plural rule. */
-export type LabelKey = Exclude<keyof SeriesChartLabels, PluralKey>
+export type LabelKey = Exclude<keyof ChartLabels, PluralKey>
 
 export type Named = Record<string, string>
 
@@ -129,7 +131,7 @@ export const fill = (template: string, named: Named = {}): string =>
 export interface ChartText {
   t: Translate
   /** A label as written, placeholders unfilled. */
-  raw: (key: keyof SeriesChartLabels) => string
+  raw: (key: keyof ChartLabels) => string
   /** The count of values, said as the line is drawn: whole or decimated. */
   count: (count: number, decimated: boolean) => string
   locale: string | undefined

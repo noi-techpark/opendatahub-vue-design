@@ -5,19 +5,26 @@
 import { computed, type Ref } from 'vue'
 import type { ChartProps } from '../model/props'
 import type { SummaryRow } from '../model/entries'
-import { formatNumber, formatValue, legendText, summarize } from '../model/labels'
+import { formatNumber, formatValue, summarize } from '../model/labels'
+import type { SeriesNames } from '../model/names'
 import { countInRange } from '../model/lines'
 import type { ChartLayout } from './useChartLayout'
 import type { ChartSeriesModel } from './useChartSeries'
 import type { ChartText, Translate } from '../model/text'
 
 /** The words around the plot: counts, hidden units and the table of figures. */
-export const useChartSummary = (props: ChartProps, series: ChartSeriesModel, layout: ChartLayout, text: Ref<ChartText>) => {
+export const useChartSummary = (
+  props: ChartProps,
+  series: ChartSeriesModel,
+  layout: ChartLayout,
+  text: Ref<ChartText>,
+  names: Ref<SeriesNames>,
+) => {
   const t: Translate = (key, named) => text.value.t(key, named)
   const locale = computed(() => text.value.locale)
   const { drawnEntries, groups } = series
 
-  const hiddenNames = computed(() => groups.value.hidden.map((s) => legendText(s, t).name).join(t('separator')))
+  const hiddenNames = computed(() => groups.value.hidden.map((s) => names.value.texts.get(s.key)!.name).join(t('separator')))
 
   const countText = computed(() => {
     const count = drawnEntries.value.reduce((sum, e) => sum + countInRange(e.series.points, props.range), 0)
@@ -37,7 +44,7 @@ export const useChartSummary = (props: ChartProps, series: ChartSeriesModel, lay
   const summaryRows = computed<SummaryRow[]>(() =>
     drawnEntries.value.map((e) => {
       const summary = summarize(e.series, props.range)
-      const label = legendText(e.series, t).name
+      const label = names.value.texts.get(e.series.key)!.name
       if (summary == null) {
         return {
           key: e.series.key,

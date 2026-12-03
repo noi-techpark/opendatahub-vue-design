@@ -4,6 +4,7 @@
 
 import { describe, expect, it } from 'vitest'
 import { createChartText, defaultSeriesChartLabels, fill } from './text'
+import type { SeriesChartLabels } from './text'
 
 describe('fill', () => {
   it('replaces named values and leaves unknown placeholders as written', () => {
@@ -31,5 +32,13 @@ describe('createChartText', () => {
     expect(createChartText({ labels: {}, locale: 'en-GB' }).dateTime(at)).toBe('27/11/2026, 15:23')
     expect(createChartText({ labels: {}, locale: 'de' }).dateTime(at)).toBe('27.11.2026, 15:23')
     expect(createChartText({ labels: {}, locale: 'en', formatDateTime: () => 'then' }).dateTime(at)).toBe('then')
+  })
+})
+
+describe('labels added in a later release', () => {
+  it('may be left out of a full list and keep their English default', () => {
+    const { legendRange: _left, ...older } = defaultSeriesChartLabels
+    const labels: SeriesChartLabels = older
+    expect(createChartText({ labels, locale: 'en' }).t('legendRange', { min: '1', max: '2' })).toBe('1 – 2')
   })
 })

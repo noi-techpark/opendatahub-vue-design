@@ -11,17 +11,17 @@ import type { ChartSeries, NumberSeries, StringSeries } from './model/types'
 import { provideChartCursor } from './composables/useChartCursor'
 import { defaultSeriesChartLabels } from './model/text'
 
-// happy-dom lays nothing out: the chart is given its width, as a page would
-const WIDTH = 960
+// happy-dom lays nothing out: the chart is given its size, as a page would
+const size = vi.hoisted(() => ({ width: 960, height: 400 }))
 // Whether the screen is at least md wide; a phone unless a test says so
 const media = vi.hoisted(() => ({ desktop: false }))
 vi.mock('../../../utils/useMediaQuery', async () => {
   const { shallowRef } = await import('vue')
   return { useMediaQuery: () => shallowRef(media.desktop) }
 })
-vi.mock('./composables/useElementWidth', async () => {
+vi.mock('./composables/useElementSize', async () => {
   const { shallowRef } = await import('vue')
-  return { useElementWidth: () => shallowRef(WIDTH) }
+  return { useElementSize: () => ({ width: shallowRef(size.width), height: shallowRef(size.height) }) }
 })
 
 const MIN = 60_000
@@ -114,7 +114,7 @@ describe('SeriesChart drawing', () => {
       series: [line('a', '%'), line('b', '%'), line('c', '', 1000)],
     })
     expect(wrapper.findAll('[data-testid="series-chart-line"]')).toHaveLength(3)
-    expect(wrapper.findAll('[data-testid="series-chart-unit"]').map((u) => u.text())).toEqual(['%', 'value'])
+    expect(wrapper.findAll('[data-testid="series-chart-unit"]').map((u) => u.text())).toEqual(['%'])
     expect(wrapper.get('[data-testid="series-chart-count"]').text()).toBe('867 values')
   })
 
@@ -644,5 +644,135 @@ describe('SeriesChart gaps', () => {
     const wrapper = mountChart({ series: [{ ...onChange, points: [{ t: from, value: 0 }, { t: from + MIN, value: 240 }] }] })
     const ticks = wrapper.findAll('[data-testid="series-chart-plot"] text').map((t) => Number(t.text().replace(/,/g, '')))
     expect(Math.max(...ticks.filter(Number.isFinite))).toBeGreaterThan(240)
+  })
+})
+
+const stationLine = (key: string, code: string, start: number): NumberSeries => ({
+  ...line(key, '', start),
+  label: 'free',
+  detail: 'Bolzano / Bicibox individuali',
+  code,
+})
+
+const legendTexts = (wrapper: Wrapper) => wrapper.findAll('[data-testid="chart-legend-toggle"]').map((e) => e.text())
+
+describe('SeriesChart filling its container', () => {
+  const plotHeight = (wrapper: Wrapper) => Number(plot(wrapper).attributes('height'))
+
+  afterEach(() => {
+    size.width = 960
+    size.height = 400
+  })
+
+  it('keeps 200 px of plot by default, whatever the container', () => {
+    size.height = 900
+    const wrapper = mountChart({ series: [line('a', '%')] })
+    expect(plotHeight(wrapper)).toBe(200 + 22 + 22)
+    expect(wrapper.classes()).not.toContain('h-full')
+  })
+
+  it('gives the plot the height its container has left, below the axis and above the margin for the unit', () => {
+    size.height = 300
+    const wrapper = mountChart({ series: [line('a', '%')], fill: true })
+    expect(plotHeight(wrapper)).toBe(300)
+    expect(wrapper.classes()).toContain('h-full')
+  })
+
+  it('leaves room for the lanes of text series', () => {
+    size.height = 400
+    const wrapper = mountChart({ series: [line('a', '%'), band], fill: true })
+    expect(plotHeight(wrapper)).toBe(400)
+  })
+
+  it('keeps the line of values two lines high, so a reading does not rescale the plot', () => {
+    const readout = (fill: boolean) => mountChart({ series: [line('a', '%')], fill }).get('[data-testid="chart-readout"]').classes()
+    expect(readout(true)).toContain('min-h-10')
+    expect(readout(false)).toContain('min-h-5')
+  })
+
+  it('never shrinks the plot below a readable height', () => {
+    size.height = 40
+    const wrapper = mountChart({ series: [line('a', '%')], fill: true })
+    expect(plotHeight(wrapper)).toBe(96 + 22 + 22)
+  })
+
+  it('draws more ticks in a taller plot', () => {
+    const ticks = (height: number) => {
+      size.height = height
+      return mountChart({ series: [line('a', '%')], fill: true }).findAll('[data-testid="series-chart-gridline"]').length
+    }
+    expect(ticks(600)).toBeGreaterThan(ticks(200))
+  })
+})
+
+describe('SeriesChart telling series apart', () => {
+  const same = [stationLine('a', '2209', 5), stationLine('b', '2184', 9)]
+
+  it('writes the code after the name when two entries would read the same', () => {
+    const wrapper = mountChart({ series: same })
+    expect(legendTexts(wrapper)).toEqual(['free· Bolzano / Bicibox individuali · 2209', 'free· Bolzano / Bicibox individuali · 2184'])
+  })
+
+  it('keeps only what differs with distinctLegend, and names the series whole in the table', () => {
+    const wrapper = mountChart({ series: same, distinctLegend: true })
+    expect(legendTexts(wrapper)).toEqual(['2209', '2184'])
+    expect(wrapper.findAll('[data-testid="chart-legend-item"]')[0]!.attributes('title')).toBe('free · Bolzano / Bicibox individuali · 2209')
+    expect(wrapper.text()).toContain('free · Bolzano / Bicibox individuali · 2184')
+  })
+
+  it('names each unit axis only when the unit is not empty', () => {
+    const wrapper = mountChart({ series: same })
+    expect(wrapper.find('[data-testid="series-chart-unit"]').exists()).toBe(false)
+    expect(wrapper.text()).not.toMatch(/\bvalue\b/)
+  })
+})
+
+describe('SeriesChart legend values', () => {
+  afterEach(() => {
+    size.width = 960
+  })
+
+  const series = [line('a', '%')]
+
+  it('shows nothing beside the names unless asked', () => {
+    const wrapper = mountChart({ series })
+    expect(wrapper.find('[data-testid="chart-legend-latest"]').exists()).toBe(false)
+  })
+
+  it('shows the latest value of each series, and the range when the chart is wide', () => {
+    const wrapper = mountChart({ series: [line('a', '%'), line('b', 'kW', 100)], legendValues: true })
+    expect(wrapper.findAll('[data-testid="chart-legend-latest"]').map((e) => e.text())).toEqual(['48 %', '108 kW'])
+    expect(wrapper.findAll('[data-testid="chart-legend-range"]').map((e) => e.text())).toEqual(['40 % – 59 %', '100 kW – 119 kW'])
+  })
+
+  it('drops the range, not the latest value, from the width of the chart rather than the screen', () => {
+    size.width = 520
+    const wrapper = mountChart({ series, legendValues: true })
+    expect(wrapper.get('[data-testid="chart-legend-latest"]').text()).toBe('48 %')
+    expect(wrapper.find('[data-testid="chart-legend-range"]').exists()).toBe(false)
+  })
+
+  it('reads the latest state of a text series', () => {
+    const wrapper = mountChart({ series: [band], legendValues: true })
+    expect(wrapper.get('[data-testid="chart-legend-latest"]').text()).toBe('LOW')
+    expect(wrapper.find('[data-testid="chart-legend-range"]').exists()).toBe(false)
+  })
+})
+
+describe('SeriesChart counting and dots', () => {
+  it('leaves out the count line on request, keeping the count for the table', () => {
+    const wrapper = mountChart({ series: [line('a', '%')], showCount: false })
+    expect(wrapper.find('[data-testid="series-chart-count"]').exists()).toBe(false)
+    expect(wrapper.text()).toContain('289')
+  })
+
+  const sparse: NumberSeries = { ...line('a', '%'), points: [0, 1, 2].map((i) => ({ t: from + i * 60 * MIN, value: i })) }
+  const dots = (wrapper: Wrapper) => wrapper.findAll('[data-testid="series-chart-dots"] circle')
+
+  it('dots the values of a broken line when asked, and of a held one never when told not to', () => {
+    expect(dots(mountChart({ series: [sparse] }))).toHaveLength(0)
+    expect(dots(mountChart({ series: [sparse], dots: true }))).toHaveLength(3)
+    expect(dots(mountChart({ series: [sparse], gaps: 'hold' }))).toHaveLength(3)
+    expect(dots(mountChart({ series: [sparse], gaps: 'hold', dots: false }))).toHaveLength(0)
   })
 })

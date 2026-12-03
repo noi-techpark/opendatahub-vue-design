@@ -50,6 +50,12 @@ the package alone, built, with its licences. `scripts/release.sh` builds the pac
 version and creates the tag (`v<version>`); push it with `git push origin <tag>`. A release needs a
 clean working tree and a version that has no tag yet.
 
+A Tailwind 3 consumer that scans `node_modules/opendatahub-vue-design/dist` takes the whole of it with
+`dist/**/*.js`, or one part with the lists of `opendatahub-vue-design/tailwind-content` (`all`, `charts`), never paths it
+writes itself: a component's files can change folders between releases, and a scan of the old folder silently loses the
+classes of whatever moved. A Tailwind 4 app imports `tailwind4.css`, which carries its own `@source`. See
+[Getting started](apps/showcase/src/guide/getting-started.md#tailwind).
+
 To try unreleased changes in a consumer, link the package from a checkout (`npm link` here and
 `npm link opendatahub-vue-design` there) and build it with `npm run build -w packages/ui`.
 

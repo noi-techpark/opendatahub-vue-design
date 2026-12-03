@@ -29,6 +29,7 @@ SPDX-License-Identifier: AGPL-3.0-or-later
         {{ axis.labels[i] }}
       </text>
       <text
+        v-if="axis.name"
         :x="axis.side === 'left' ? ml - 6 : width - mr + 6"
         :y="top - 8"
         :text-anchor="axis.side === 'left' ? 'end' : 'start'"

@@ -5,7 +5,8 @@
 import { computed, type Ref } from 'vue'
 import { segmentAt } from '../model/bands'
 import type { LegendEntry } from '../model/entries'
-import { formatValue, legendText } from '../model/labels'
+import { formatValue } from '../model/labels'
+import type { SeriesNames } from '../model/names'
 import type { ChartLayout } from './useChartLayout'
 import type { ChartSeriesModel, Entry } from './useChartSeries'
 import type { ChartText, Translate } from '../model/text'
@@ -20,7 +21,7 @@ export const VALUE_TEXT_MAX_SERIES = 3
  * the marks it puts on the lines and the sentences that say it to a screen
  * reader.
  */
-export const useChartReadout = (series: ChartSeriesModel, layout: ChartLayout, text: Ref<ChartText>) => {
+export const useChartReadout = (series: ChartSeriesModel, layout: ChartLayout, text: Ref<ChartText>, names: Ref<SeriesNames>) => {
   const t: Translate = (key, named) => text.value.t(key, named)
   const locale = computed(() => text.value.locale)
   const cursor = useChartCursor()
@@ -54,7 +55,7 @@ export const useChartReadout = (series: ChartSeriesModel, layout: ChartLayout, t
       key: e.series.key,
       kind: e.series.kind,
       style: e.style,
-      text: legendText(e.series, t),
+      text: names.value.texts.get(e.series.key)!,
     })),
   )
 

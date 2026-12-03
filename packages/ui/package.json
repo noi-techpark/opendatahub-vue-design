@@ -38,6 +38,7 @@
     "./map-core.css": "./dist/map-core.css",
     "./tailwind4.css": "./dist/tailwind4.css",
     "./tailwind-preset": "./tailwind/preset.cjs",
+    "./tailwind-content": "./tailwind/content.cjs",
     "./tokens.css": "./dist/tokens.css",
     "./fonts.css": "./dist/fonts.css"
   },

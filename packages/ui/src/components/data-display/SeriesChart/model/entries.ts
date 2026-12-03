@@ -2,7 +2,7 @@
 //
 // SPDX-License-Identifier: AGPL-3.0-or-later
 
-import type { LegendText } from './labels'
+import type { LegendText, LegendValues } from './labels'
 import type { SeriesStyle } from './seriesStyle'
 
 export interface LegendEntry {
@@ -10,6 +10,8 @@ export interface LegendEntry {
   kind: 'number' | 'string'
   style: SeriesStyle
   text: LegendText
+  // The figures the legend shows beside the name, when it is asked to
+  values?: LegendValues
 }
 
 // A row of the hidden table, every cell formatted
@@ -20,6 +22,16 @@ export interface SummaryRow {
   range: string
   latest: string
 }
+
+// From this width of the chart, in pixels, a legend entry adds the range of values to the latest one
+export const LEGEND_WIDE_FROM = 640
+
+// Once wide, a legend stays wide until the chart is this much narrower, so the scrollbar a taller legend brings
+// (which narrows the chart) cannot flip it back and forth
+export const LEGEND_WIDE_HYSTERESIS = 24
+
+export const legendIsWide = (width: number, wasWide: boolean): boolean =>
+  width >= (wasWide ? LEGEND_WIDE_FROM - LEGEND_WIDE_HYSTERESIS : LEGEND_WIDE_FROM)
 
 // From this many entries a legend scrolls and offers a search
 export const LEGEND_LONG_FROM = 9
