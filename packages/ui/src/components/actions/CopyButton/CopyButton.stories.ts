@@ -32,3 +32,8 @@ export const ClipboardUnavailable: Story = {
     template: '<CopyButton v-bind="args" />',
   }),
 }
+
+/** The icon alone, named and given a tooltip by `label`: for beside an address or in a tab bar. */
+export const IconOnly: Story = {
+  args: { label: 'Copy URL', iconOnly: true, value: 'https://api.example/v2/parking' },
+}

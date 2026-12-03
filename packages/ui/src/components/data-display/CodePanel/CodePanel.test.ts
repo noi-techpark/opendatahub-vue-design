@@ -144,4 +144,10 @@ describe('CodePanel', () => {
       }
     })
   })
+
+  it('draws the copy button as an icon alone when asked, named by copyLabel', () => {
+    const wrapper = mount(CodePanel, { props: { code: 'x', label: 'Code', copyLabel: 'Copy code', copyIconOnly: true } })
+    const button = wrapper.get('button[aria-label="Copy code"]')
+    expect(button.text()).toBe('')
+  })
 })

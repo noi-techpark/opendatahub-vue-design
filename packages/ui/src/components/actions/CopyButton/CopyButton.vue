@@ -5,16 +5,17 @@ SPDX-License-Identifier: AGPL-3.0-or-later
 -->
 
 <script setup lang="ts">
-import { Check, X } from '@lucide/vue'
+import { Check, Copy, X } from '@lucide/vue'
 import { onBeforeUnmount, ref } from 'vue'
 import Button from '../Button/Button.vue'
+import IconButton from '../IconButton/IconButton.vue'
 import type { ButtonVariant } from '../Button/Button.vue'
 
 const props = withDefaults(
   defineProps<{
     /** Text written to the clipboard when clicked. */
     value: string
-    /** Visible button text before copying; apps pass a translation. */
+    /** Visible button text before copying, or with `iconOnly` the accessible name and tooltip of the icon button (such as "Copy URL"); apps pass a translation. */
     label?: string
     /** Text shown for two seconds after a copy, announced politely to screen readers; pass a translation. */
     copiedLabel?: string
@@ -22,8 +23,10 @@ const props = withDefaults(
     failedLabel?: string
     /** Passed to the underlying button; `primary` makes the copy action prominent. */
     variant?: ButtonVariant
+    /** Draws the copy icon alone, in an `IconButton` named and given a tooltip by `label`, for a place where a text button would be heavy, such as beside an address. The icon turns into a check or a cross for two seconds and the result is announced; `variant` does not apply. */
+    iconOnly?: boolean
   }>(),
-  { label: 'Copy', copiedLabel: 'Copied', failedLabel: 'Copy failed', variant: 'primary' },
+  { label: 'Copy', copiedLabel: 'Copied', failedLabel: 'Copy failed', variant: 'primary', iconOnly: false },
 )
 
 const emit = defineEmits<{
@@ -57,7 +60,39 @@ onBeforeUnmount(() => clearTimeout(timer))
 </script>
 
 <template>
+  <span
+    v-if="iconOnly"
+    class="inline-flex"
+  >
+    <IconButton
+      :label="label"
+      size="md"
+      @click="copy"
+    >
+      <Check
+        v-if="result === 'copied'"
+        class="size-4"
+        aria-hidden="true"
+      />
+      <X
+        v-else-if="result === 'failed'"
+        class="size-4"
+        aria-hidden="true"
+      />
+      <Copy
+        v-else
+        class="size-4"
+        aria-hidden="true"
+      />
+    </IconButton>
+    <span
+      class="sr-only"
+      role="status"
+      aria-live="polite"
+    >{{ result === 'copied' ? copiedLabel : result === 'failed' ? failedLabel : '' }}</span>
+  </span>
   <Button
+    v-else
     :variant="variant"
     @click="copy"
   >

@@ -50,4 +50,37 @@ describe('CopyButton', () => {
     expect(wrapper.text()).toBe('Copy')
     vi.useRealTimers()
   })
+
+  describe('iconOnly', () => {
+    it('is an icon button named and given a tooltip by label, with no visible text', () => {
+      const wrapper = mount(CopyButton, { props: { value: 'x', label: 'Copy URL', iconOnly: true } })
+      const button = wrapper.get('button')
+      expect(button.attributes('aria-label')).toBe('Copy URL')
+      expect(button.attributes('title')).toBe('Copy URL')
+      expect(button.text()).toBe('')
+      expect(button.find('svg').exists()).toBe(true)
+    })
+
+    it('copies, swaps the icon for a check and announces Copied, politely', async () => {
+      const writeText = vi.fn().mockResolvedValue(undefined)
+      vi.stubGlobal('navigator', { clipboard: { writeText } })
+      const wrapper = mount(CopyButton, { props: { value: 'v', iconOnly: true, label: 'Copy URL', copiedLabel: 'URL copied' } })
+      const before = wrapper.get('button svg').classes().join(' ')
+      await wrapper.get('button').trigger('click')
+      await vi.waitFor(() => expect(wrapper.get('[role="status"]').text()).toBe('URL copied'))
+      expect(writeText).toHaveBeenCalledWith('v')
+      expect(wrapper.get('[role="status"]').attributes('aria-live')).toBe('polite')
+      expect(wrapper.emitted('copy')?.[0]).toEqual(['v'])
+      expect(wrapper.get('button').attributes('aria-label')).toBe('Copy URL')
+      expect(wrapper.get('button svg').html()).not.toBe(before)
+    })
+
+    it('announces a failure and emits copy-failed', async () => {
+      vi.stubGlobal('navigator', {})
+      const wrapper = mount(CopyButton, { props: { value: 'x', iconOnly: true, failedLabel: 'Copy failed' } })
+      await wrapper.get('button').trigger('click')
+      await vi.waitFor(() => expect(wrapper.get('[role="status"]').text()).toBe('Copy failed'))
+      expect(wrapper.emitted('copy-failed')).toHaveLength(1)
+    })
+  })
 })

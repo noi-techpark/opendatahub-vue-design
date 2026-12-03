@@ -41,14 +41,16 @@ const props = withDefaults(
     status?: string
     /** Shows a copy button that copies the code of the visible block only. */
     copyable?: boolean
-    /** Text of the copy button; apps pass a translation. */
+    /** Text of the copy button, or with `copyIconOnly` the name and tooltip of the icon button; apps pass a translation. */
     copyLabel?: string
+    /** Draws the copy button as the icon alone (see `CopyButton`'s `iconOnly`), so it sits in the tab bar without weight. */
+    copyIconOnly?: boolean
     /** Text the copy button shows briefly after a successful copy; pass a translation. */
     copiedLabel?: string
     /** Text the copy button shows briefly when the clipboard refused the code; pass a translation. */
     copyFailedLabel?: string
   }>(),
-  { lineNumbers: true, copyable: true, copyLabel: 'Copy', copiedLabel: 'Copied', copyFailedLabel: 'Copy failed' },
+  { lineNumbers: true, copyable: true, copyIconOnly: false, copyLabel: 'Copy', copiedLabel: 'Copied', copyFailedLabel: 'Copy failed' },
 )
 
 /** `value` of the active tab; falls back to the first tab when unset or unknown. Ignored without `tabs`. */
@@ -122,6 +124,7 @@ const colours = [
           :label="copyLabel"
           :copied-label="copiedLabel"
           :failed-label="copyFailedLabel"
+          :icon-only="copyIconOnly"
           variant="secondary"
         />
       </div>

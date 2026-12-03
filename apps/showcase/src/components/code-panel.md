@@ -8,6 +8,8 @@ SPDX-FileCopyrightText: NOI Techpark <digital@noi.bz.it>
 SPDX-License-Identifier: CC0-1.0
 -->
 
+`copyIconOnly` draws the copy button as the icon alone (see `CopyButton`'s `iconOnly`), named by `copyLabel`.
+
 ## Accessibility
 
 - With `tabs` it uses Reka UI Tabs: the tab list is named by `label`, arrow keys move between tabs (roving tabindex) and each panel is tied to its tab with `aria-controls`/`aria-labelledby`. Without tabs `label` is a visible caption, or `sr-only` with `hideLabel`.

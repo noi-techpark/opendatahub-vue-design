@@ -2,6 +2,7 @@
 //
 // SPDX-License-Identifier: AGPL-3.0-or-later
 
+import { Lock } from '@lucide/vue'
 import type { Meta, StoryObj } from '@storybook/vue3-vite'
 import Tag from './Tag.vue'
 
@@ -37,5 +38,18 @@ export const Tones: Story = {
         <Tag tone="danger">Deprecated · Archived from 31.03.2027</Tag>
         <Tag tone="dark">Dark</Tag>
       </div>`,
+  }),
+}
+
+/** A leading icon is sized and spaced by the tag; tags with and without one are the same height and sit level in a line, also when they wrap inside list items. */
+export const WithIcon: Story = {
+  render: () => ({
+    components: { Tag, Lock },
+    template: `
+      <ul class="flex flex-wrap gap-1.5">
+        <li><Tag tone="outline"><Lock aria-hidden="true" />Partly on request</Tag></li>
+        <li><Tag tone="outline">Realtime</Tag></li>
+        <li><Tag tone="warning"><Lock aria-hidden="true" />On request</Tag></li>
+      </ul>`,
   }),
 }

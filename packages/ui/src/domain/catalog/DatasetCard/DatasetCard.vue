@@ -178,14 +178,10 @@ const distributionSummary = computed(() =>
         :key="tag.label"
         class="min-w-0 max-w-full"
       >
-        <Tag
-          :tone="tag.tone"
-          :class="tag.icon ? 'gap-1' : undefined"
-        >
+        <Tag :tone="tag.tone">
           <component
             :is="tag.icon"
             v-if="tag.icon"
-            class="size-3 shrink-0"
             aria-hidden="true"
           />{{ tag.label }}
         </Tag>
