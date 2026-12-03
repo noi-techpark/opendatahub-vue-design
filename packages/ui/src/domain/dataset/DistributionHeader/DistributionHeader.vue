@@ -53,11 +53,11 @@ withDefaults(
 defineSlots<{
   /** Trail above the header, e.g. a Breadcrumb; omitted when empty. */
   breadcrumb?: () => unknown
-  /** Tags above the title: access, lifecycle, real-time. */
+  /** Tags on the row above the title, after the link back to the dataset: access, lifecycle, real-time. */
   badges?: () => unknown
   /** Buttons at the end of the header, such as download or bookmark; the actions note is drawn below them. */
   actions?: () => unknown
-  /** Text after the switcher: update time, version, providers. */
+  /** Text under the description, after the switcher: version, providers. */
   meta?: () => unknown
 }>()
 </script>
@@ -70,14 +70,21 @@ defineSlots<{
     >
       <slot name="breadcrumb" />
     </div>
+    <div class="mb-3 flex flex-wrap items-center gap-x-4 gap-y-2">
+      <SmartLink
+        :href="datasetHref"
+        :class="['inline-flex items-center gap-2 text-body font-bold underline-offset-2 hover:underline', focusRing]"
+      >
+        <ArrowLeft
+          class="size-3.5"
+          aria-hidden="true"
+        />
+        {{ datasetTitle }}
+      </SmartLink>
+      <slot name="badges" />
+    </div>
     <div class="flex flex-col gap-5 lg:flex-row lg:items-start lg:justify-between lg:gap-10">
       <div class="min-w-0 flex-1">
-        <div
-          v-if="$slots.badges"
-          class="mb-3 flex flex-wrap items-center gap-x-3 gap-y-2"
-        >
-          <slot name="badges" />
-        </div>
         <h1 class="text-title sm:text-display">
           {{ title }}
         </h1>
@@ -87,17 +94,10 @@ defineSlots<{
         >
           {{ description }}
         </p>
-        <div class="mt-4 flex flex-wrap items-center gap-x-5 gap-y-2 text-body">
-          <SmartLink
-            :href="datasetHref"
-            :class="['inline-flex items-center gap-2 font-bold underline-offset-2 hover:underline', focusRing]"
-          >
-            <ArrowLeft
-              class="size-3.5"
-              aria-hidden="true"
-            />
-            {{ datasetTitle }}
-          </SmartLink>
+        <div
+          v-if="siblings.length || $slots.meta"
+          class="mt-4 flex flex-wrap items-center gap-x-5 gap-y-2 text-body"
+        >
           <DropdownMenuRoot v-if="siblings.length">
             <DropdownMenuTrigger
               :class="[

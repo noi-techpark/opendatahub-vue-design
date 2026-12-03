@@ -126,9 +126,9 @@ export const UnbreakableText: Story = {
   globals: { viewport: { value: 'desktop', isRotated: false } },
 }
 
-/** `linkedRows`: the title link, marked `data-row-link`, stays the one real link; a click elsewhere in the row goes to it, and nested controls and text selection still work. `rowTone` tints the rows that need attention. */
+/** `linkedRows`: the title link, marked `data-row-link`, stays the one real link; a click elsewhere in the row goes to it, and nested controls and text selection still work. */
 export const LinkedRows: Story = {
-  args: { linkedRows: true, rowTone: (row: Record<string, unknown>) => (row.id === 'b' ? 'warning' : undefined) },
+  args: { linkedRows: true },
   render: (args) => ({
     components: { DataTable: DataTable as unknown as ConcreteComponent },
     setup: () => ({ args }),

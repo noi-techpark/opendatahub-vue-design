@@ -64,12 +64,10 @@ const props = withDefaults(
      * selected and nested buttons and links keep working. Rows shade on hover.
      */
     linkedRows?: boolean
-    /** A tint for rows that need attention: `warning` for rows on request, for example. Returns nothing for an ordinary row. */
-    rowTone?: (row: Row) => 'warning' | undefined
     /** `aria-level` of each card's title below `md`; match it to the heading above the table so the outline has no gaps. */
     cardHeadingLevel?: 2 | 3 | 4 | 5 | 6
   }>(),
-  { actionsLabel: 'Actions', actionsClass: 'w-14', minWidth: 'min-w-[720px]', cardHeadingLevel: 3, rowTone: undefined },
+  { actionsLabel: 'Actions', actionsClass: 'w-14', minWidth: 'min-w-[720px]', cardHeadingLevel: 3 },
 )
 
 defineSlots<{
@@ -143,14 +141,6 @@ function openRow(event: MouseEvent) {
   row.querySelector<HTMLElement>('[data-row-link]')?.click()
 }
 
-const toneClasses = { warning: 'bg-warning-soft/20 hover:bg-warning-soft/40' }
-
-function rowClasses(row: Row) {
-  const tone = props.rowTone?.(row)
-  if (tone) return toneClasses[tone]
-  return props.linkedRows ? 'hover:bg-surface-sunken' : ''
-}
-
 /** Meta cells with no value in the row are skipped even when a slot would draw something, so no stray separator is left. */
 function hasContent(column: DataTableColumn, row: Row) {
   const value = row[column.key]
@@ -197,7 +187,7 @@ function hasContent(column: DataTableColumn, row: Row) {
         <tr
           v-for="row in rows"
           :key="String(row[rowKey])"
-          :class="['border-t border-line', linkedRows ? 'cursor-pointer' : '', rowClasses(row)]"
+          :class="['border-t border-line', linkedRows ? 'cursor-pointer hover:bg-surface-sunken' : '']"
           @click="linkedRows && openRow($event)"
         >
           <td
@@ -243,7 +233,7 @@ function hasContent(column: DataTableColumn, row: Row) {
       <li
         v-for="(row, index) in rows"
         :key="String(row[rowKey])"
-        :class="['px-4 py-4', index > 0 ? 'border-t border-line' : '', linkedRows ? 'cursor-pointer' : '', rowClasses(row)]"
+        :class="['px-4 py-4', index > 0 ? 'border-t border-line' : '', linkedRows ? 'cursor-pointer hover:bg-surface-sunken' : '']"
         @click="linkedRows && openRow($event)"
       >
         <div class="flex items-start justify-between gap-3">

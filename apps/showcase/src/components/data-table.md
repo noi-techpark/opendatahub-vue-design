@@ -13,7 +13,7 @@ Use DataTable for lists of records with a few comparable columns. Cell content i
 
 ### Rows that open a page
 
-With `linkedRows` the whole row opens its page while the markup keeps a single real link: put the link in a cell and mark it `data-row-link`. A click anywhere else in the row (or, below `md`, the card) is passed to that link, so a router link navigates as it always does. The click is left alone when it lands on a control of the row (a link, button, input, label, `summary`), when it ends a text selection, or when it carries a modifier key, so text can still be selected and nested controls work. Rows show a pointer and shade on hover. `rowTone` returns `warning` for the rows that need attention, such as rows on request, and the table tints them; keyboard and screen-reader users reach the row through its link only.
+With `linkedRows` the whole row opens its page while the markup keeps a single real link: put the link in a cell and mark it `data-row-link`. A click anywhere else in the row (or, below `md`, the card) is passed to that link, so a router link navigates as it always does. The click is left alone when it lands on a control of the row (a link, button, input, label, `summary`), when it ends a text selection, or when it carries a modifier key, so text can still be selected and nested controls work. Rows show a pointer and shade on hover. Keyboard and screen-reader users reach the row through its link only.
 
 ## Accessibility
 

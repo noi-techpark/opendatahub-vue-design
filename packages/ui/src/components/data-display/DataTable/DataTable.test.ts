@@ -208,7 +208,6 @@ describe('DataTable', () => {
     const linked = {
       ...props,
       linkedRows: true,
-      rowTone: (row: Record<string, unknown>) => (row.id === 'b' ? ('warning' as const) : undefined),
     }
     const slotsWithLink = {
       'cell-name': '<template #cell-name="{ row }"><a data-row-link :href="`#${row.id}`" @click.prevent>{{ row.name }}</a></template>',
@@ -261,16 +260,14 @@ describe('DataTable', () => {
       wrapper.unmount()
     })
 
-    it('tints a row by its tone and shades the others on hover', () => {
+    it('shades rows on hover and shows a pointer', () => {
       mockViewport(true)
       const wrapper = mount(DataTable, { props: linked })
-      const [first, second] = wrapper.findAll('tbody tr')
-      expect(first!.classes()).toContain('hover:bg-surface-sunken')
-      expect(second!.classes()).toContain('bg-warning-soft/20')
+      expect(wrapper.get('tbody tr').classes()).toEqual(expect.arrayContaining(['cursor-pointer', 'hover:bg-surface-sunken']))
     })
   })
 
-  it('leaves rows plain without linkedRows or a tone', () => {
+  it('leaves rows plain without linkedRows', () => {
     mockViewport(true)
     const wrapper = mount(DataTable, { props })
     const row = wrapper.get('tbody tr')
