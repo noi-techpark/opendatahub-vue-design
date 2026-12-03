@@ -29,6 +29,8 @@ export interface AccountNavItem {
   external?: boolean
   /** Two-letter mark of a tool, drawn in a square. */
   badge?: string
+  /** Icon drawn before the label; ignored when `badge` is set. */
+  icon?: Component
   /** Indents the item as a child of the one above it. */
   nested?: boolean
 }
@@ -55,7 +57,7 @@ const props = withDefaults(
   defineProps<{
     /** Sections of the sidebar in order; a group's `label` is drawn as its heading and names the section. */
     groups: AccountNavGroup[]
-    /** Identity block above the groups; hidden when omitted. */
+    /** Identity block at the bottom, under the footer; hidden when omitted. */
     user?: AccountNavUser
     /** Accessible name of the navigation landmark; pass a translation. */
     label?: string
@@ -71,7 +73,7 @@ const injectedLink = useLinkComponent()
 const routedLink = computed(() => props.linkAs ?? injectedLink ?? 'a')
 
 defineSlots<{
-  /** Pinned to the bottom of the sidebar under a divider, e.g. a sign-out button; drawn only when provided. */
+  /** Pinned to the bottom of the sidebar under a divider, above the identity block; drawn only when provided. */
   footer?: () => unknown
 }>()
 
@@ -101,23 +103,6 @@ function itemClasses(item: AccountNavItem) {
     :aria-label="label"
     class="flex min-h-full flex-col bg-surface-muted p-4"
   >
-    <div
-      v-if="user"
-      class="mb-5 mt-2 flex items-center gap-3 px-2"
-    >
-      <Avatar :initials="user.initials" />
-      <div class="min-w-0">
-        <p class="truncate text-body-lg font-bold">
-          {{ user.name }}
-        </p>
-        <p
-          v-if="user.summary"
-          class="text-body-sm text-ink-muted"
-        >
-          {{ user.summary }}
-        </p>
-      </div>
-    </div>
     <div class="flex flex-col gap-5">
       <section
         v-for="group in groups"
@@ -147,6 +132,12 @@ function itemClasses(item: AccountNavItem) {
                   class="inline-flex size-6 shrink-0 items-center justify-center rounded-control border-1.5 border-ink text-2xs font-bold leading-none"
                   aria-hidden="true"
                 >{{ item.badge }}</span>
+                <component
+                  :is="item.icon"
+                  v-else-if="item.icon"
+                  class="size-5 shrink-0"
+                  aria-hidden="true"
+                />
                 <span class="truncate">{{ item.label }}</span>
               </span>
               <span
@@ -173,10 +164,28 @@ function itemClasses(item: AccountNavItem) {
       </section>
     </div>
     <div
-      v-if="$slots.footer"
-      class="mt-auto border-t border-line px-2 pt-3"
+      v-if="$slots.footer || user"
+      class="mt-auto flex flex-col gap-4 border-t border-line px-2 pt-3"
     >
       <slot name="footer" />
+      <div
+        v-if="user"
+        class="flex items-center gap-3"
+        data-identity
+      >
+        <Avatar :initials="user.initials" />
+        <div class="min-w-0">
+          <p class="truncate text-body-lg font-bold">
+            {{ user.name }}
+          </p>
+          <p
+            v-if="user.summary"
+            class="text-body-sm text-ink-muted"
+          >
+            {{ user.summary }}
+          </p>
+        </div>
+      </div>
     </div>
   </nav>
 </template>

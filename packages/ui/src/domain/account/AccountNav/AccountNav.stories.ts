@@ -3,11 +3,12 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
 
 import type { Meta, StoryObj } from '@storybook/vue3-vite'
+import { House } from '@lucide/vue'
 import AccountNav from './AccountNav.vue'
 import type { AccountNavGroup } from './AccountNav.vue'
 
 const groups: AccountNavGroup[] = [
-  { id: 'main', items: [{ id: 'overview', label: 'Overview', href: '#overview', current: true }] },
+  { id: 'main', items: [{ id: 'home', label: 'Home', href: '#home', icon: House, current: true }] },
   {
     id: 'tools',
     label: 'My tools',

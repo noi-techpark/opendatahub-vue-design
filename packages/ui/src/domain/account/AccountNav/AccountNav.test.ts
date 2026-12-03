@@ -62,4 +62,24 @@ describe('AccountNav', () => {
     expect(wrapper.text()).toContain('Basic access · Individual')
     expect(wrapper.find('[data-test="footer"]').exists()).toBe(true)
   })
+
+  it('draws the identity block last, under the footer', () => {
+    const wrapper = mount(AccountNav, {
+      props: { groups, user: { name: 'Anna Bauer', initials: 'AB' } },
+      slots: { footer: '<p data-test="footer">Docs</p>' },
+    })
+    const html = wrapper.html()
+    expect(html.indexOf('data-test="footer"')).toBeLessThan(html.indexOf('data-identity'))
+    expect(html.indexOf('Anna Bauer')).toBeGreaterThan(html.lastIndexOf('<ul'))
+  })
+
+  it('draws an item icon before its label', () => {
+    const Icon = { template: '<svg data-test="icon" />' }
+    const wrapper = mount(AccountNav, {
+      props: { groups: [{ id: 'main', items: [{ id: 'home', label: 'Home', href: '#home', icon: Icon }] }] },
+    })
+    const link = wrapper.get('a[href="#home"]')
+    expect(link.find('[data-test="icon"]').exists()).toBe(true)
+    expect(link.find('svg').attributes('aria-hidden')).toBe('true')
+  })
 })
