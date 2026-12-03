@@ -1,4 +1,5 @@
-const g = {
+import { fillTemplate as g } from "../../../../utils/fillTemplate.js";
+const v = {
   hint: "Hover or tap the chart to read the values at one moment.",
   cursorLabel: "Time cursor",
   cursorValue: "{time}, {readings}",
@@ -7,9 +8,9 @@ const g = {
   loading: "Loading values …",
   noSeries: "No series in this chart.",
   noValues: "No values in this range.",
-  unitless: "value",
   legendForecast: "{label} (forecast)",
   legendDetail: "{label} · {detail}",
+  legendRange: "{min} – {max}",
   legendUnit: "{name}, in {unit}",
   now: "Now",
   valueOne: "{count} value",
@@ -34,29 +35,29 @@ const g = {
   legendNone: "No series matches.",
   legendShown: "{shown} of {count} series shown",
   legendShowAll: "Show all"
-}, s = (l, t = {}) => l.replace(/\{(\w+)\}/g, (a, o) => t[o] ?? a), v = (l) => {
-  const t = { ...g, ...l.labels }, { locale: a } = l, o = new Intl.PluralRules(a), u = new Intl.DateTimeFormat(a, {
+}, r = (n, t = {}) => g(n, t), b = (n) => {
+  const t = { ...v, ...n.labels }, { locale: o } = n, s = new Intl.PluralRules(o), u = new Intl.DateTimeFormat(o, {
     day: "2-digit",
     month: "2-digit",
     year: "numeric",
     hour: "2-digit",
     minute: "2-digit",
     hourCycle: "h23"
-  }), c = new Intl.DateTimeFormat(a, { hour: "2-digit", minute: "2-digit", hourCycle: "h23" }), m = new Intl.NumberFormat(a, { maximumFractionDigits: 0 }), i = l.formatDateTime ?? ((e) => u.format(e)), d = (e, n) => new Date(e).toDateString() === new Date(n).toDateString();
+  }), m = new Intl.DateTimeFormat(o, { hour: "2-digit", minute: "2-digit", hourCycle: "h23" }), c = new Intl.NumberFormat(o, { maximumFractionDigits: 0 }), l = n.formatDateTime ?? ((e) => u.format(e)), d = (e, a) => new Date(e).toDateString() === new Date(a).toDateString();
   return {
-    t: (e, n) => s(t[e], n),
+    t: (e, a) => r(t[e], a),
     raw: (e) => t[e],
-    count: (e, n) => {
-      const r = o.select(e) === "one", h = n ? r ? t.valueDecimatedOne : t.valueDecimatedOther : r ? t.valueOne : t.valueOther;
-      return s(h, { count: m.format(e) });
+    count: (e, a) => {
+      const i = s.select(e) === "one", h = a ? i ? t.valueDecimatedOne : t.valueDecimatedOther : i ? t.valueOne : t.valueOther;
+      return r(h, { count: c.format(e) });
     },
-    locale: a,
-    dateTime: i,
-    since: (e, n) => d(e, n) ? c.format(e) : i(e)
+    locale: o,
+    dateTime: l,
+    since: (e, a) => d(e, a) ? m.format(e) : l(e)
   };
 };
 export {
-  v as createChartText,
-  g as defaultSeriesChartLabels,
-  s as fill
+  b as createChartText,
+  v as defaultSeriesChartLabels,
+  r as fill
 };

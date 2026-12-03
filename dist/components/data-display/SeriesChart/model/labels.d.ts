@@ -10,8 +10,13 @@ export interface LegendText {
     name: string;
     title: string;
 }
-export declare const unitName: (unit: string, t: Translate) => string;
-export declare const legendText: (series: ChartSeries, t: Translate) => LegendText;
+export declare const unitText: (series: ChartSeries) => string | undefined;
+export interface LegendValues {
+    latest: string;
+    range?: string;
+}
+/** The figures a legend entry shows; `–` for a series without a value in the range. */
+export declare const legendValues: (series: ChartSeries, range: ChartRange, locale: string | undefined, t: Translate) => LegendValues;
 export type ChartState = 'error' | 'no-series' | 'loading' | 'empty' | 'ready';
 export declare const chartState: (options: {
     series: readonly ChartSeries[];

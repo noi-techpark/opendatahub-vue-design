@@ -1,96 +1,95 @@
 import { computed as n } from "vue";
-import { bandTintIndex as Z, labelFits as j } from "../model/bands.js";
-import { formatTick as q, unitName as z } from "../model/labels.js";
-import { extent as J, createArrayMemo as Q, countInRange as V, lowerBound as X, lineRuns as tt } from "../model/lines.js";
-import { niceScale as et, alignedScale as nt, withHeadroom as at, floorAtZero as ot } from "../model/scales.js";
-import { bandTint as lt } from "../model/seriesStyle.js";
-import { timeTicks as st } from "../model/timeTicks.js";
-const ut = 20, it = 200, I = ut + 18, rt = 2, ct = 6, mt = 7.2, vt = 7.5, Tt = (l, T, L, g) => {
-  const w = (e, t) => g.value.t(e, t), E = n(() => g.value.locale), { groups: b, lineEntries: k, bandEntries: f, clipped: p, segmentsOf: N, drawKey: O } = T, F = Q(), _ = n(() => Math.max(240, Math.round(L.value))), x = n(() => b.value.units.length > 0), H = n(() => T.inRange(l.now) && l.now < l.range.to), d = n(() => x.value || H.value ? 22 : 4), c = n(() => x.value ? it : 0), G = n(() => Math.max(2, Math.floor(c.value / 45))), y = n(() => {
+import { bandTintIndex as z, labelFits as J } from "../model/bands.js";
+import { formatTick as Q } from "../model/labels.js";
+import { extent as V, createArrayMemo as tt, countInRange as et, lowerBound as O, lineRuns as nt } from "../model/lines.js";
+import { niceScale as at, alignedScale as ot, withHeadroom as lt, floorAtZero as st } from "../model/scales.js";
+import { bandTint as ut } from "../model/seriesStyle.js";
+import { timeTicks as ct } from "../model/timeTicks.js";
+const rt = 20, it = 200, mt = 96, N = 22, vt = 18, ht = 14, ft = 14, R = rt + 18, dt = 2, gt = 6, Tt = 7.2, _t = 7.5, Pt = (o, M, y, d) => {
+  const X = (e, t) => d.value.t(e, t), E = n(() => d.value.locale), { groups: w, lineEntries: H, bandEntries: g, clipped: A, segmentsOf: C, drawKey: W } = M, F = tt(), P = n(() => Math.max(240, Math.round(y.width.value))), T = n(() => w.value.units.length > 0), b = n(() => M.inRange(o.now) && o.now < o.range.to), v = n(() => T.value || b.value ? 22 : 4), I = n(() => T.value ? vt : ht), L = n(() => g.value.length === 0 ? 0 : I.value + g.value.length * R - ft), i = n(() => T.value ? o.fill ? Math.max(mt, Math.floor(y.height.value - v.value - L.value - N)) : it : 0), K = n(() => Math.max(2, Math.floor(i.value / 45))), _ = n(() => {
     let e = 0;
-    return b.value.units.map((t, a) => {
-      const u = k.value.filter((h) => h.series.unit === t).flatMap(p), { min: o, max: i } = J(u), s = at(ot(o, i), i), r = a === 0 ? et(s.min, s.max, G.value) : nt(s.min, s.max, e);
+    return w.value.units.map((t, a) => {
+      const u = H.value.filter((f) => f.series.unit === t).flatMap(A), { min: l, max: c } = V(u), s = lt(st(l, c), c), r = a === 0 ? at(s.min, s.max, K.value) : ot(s.min, s.max, e);
       e = r.ticks.length - 1;
-      const Y = r.hi - r.lo || 1;
+      const q = r.hi - r.lo || 1;
       return {
         unit: t,
-        name: z(t, w),
+        name: t,
         side: a === 0 ? "left" : "right",
         scale: r,
-        labels: r.ticks.map((h) => q(h, r.step, E.value)),
-        y: (h) => d.value + c.value - (h - r.lo) / Y * c.value
+        labels: r.ticks.map((f) => Q(f, r.step, E.value)),
+        y: (f) => v.value + i.value - (f - r.lo) / q * i.value
       };
     });
-  }), P = (e) => {
-    const t = y.value.find((u) => u.side === e);
+  }), k = (e) => {
+    const t = _.value.find((u) => u.side === e);
     if (t == null) return 12;
     const a = Math.max(t.name.length, ...t.labels.map((u) => u.length));
-    return Math.max(28, Math.ceil(a * mt) + 12);
-  }, M = n(() => P("left")), R = n(() => P("right")), v = n(() => Math.max(1, _.value - M.value - R.value)), A = n(() => d.value + c.value + (x.value ? 18 : 14)), C = n(
-    () => f.value.length === 0 ? d.value + c.value : A.value + f.value.length * I - 14
-  ), K = n(() => C.value + 22), m = (e) => M.value + (e - l.range.from) / Math.max(1, l.range.to - l.range.from) * v.value, S = (e) => y.value.find((t) => t.unit === e), B = (e, t) => {
+    return Math.max(28, Math.ceil(a * Tt) + 12);
+  }, x = n(() => k("left")), S = n(() => k("right")), h = n(() => Math.max(1, P.value - x.value - S.value)), B = n(() => v.value + i.value + I.value), p = n(() => v.value + i.value + L.value), U = n(() => p.value + N), m = (e) => x.value + (e - o.range.from) / Math.max(1, o.range.to - o.range.from) * h.value, G = (e) => _.value.find((t) => t.unit === e), $ = (e, t) => {
     const a = e.series.points;
-    return !e.policy.dots || t || V(a, l.range) > v.value / ct ? [] : a.slice(X(a, l.range.from), X(a, l.range.to + 1));
-  }, W = n(() => {
-    const e = Math.max(10, Math.floor(v.value / rt));
-    return k.value.map((t) => {
-      const a = S(t.series.unit), { runs: u, decimated: o } = F(
+    return !(o.dots ?? e.policy.dots) || t || et(a, o.range) > h.value / gt ? [] : a.slice(O(a, o.range.from), O(a, o.range.to + 1));
+  }, D = n(() => {
+    const e = Math.max(10, Math.floor(h.value / dt));
+    return H.value.map((t) => {
+      const a = G(t.series.unit), { runs: u, decimated: l } = F(
         t.series.points,
-        `${O.value}|${e}`,
-        () => tt(p(t), t.policy.threshold, e)
-      ), i = a ? B(t, o).map((s) => ({ x: m(s.t), y: a.y(s.value) })) : [];
+        `${W.value}|${e}`,
+        () => nt(A(t), t.policy.threshold, e)
+      ), c = a ? $(t, l).map((s) => ({ x: m(s.t), y: a.y(s.value) })) : [];
       return {
         key: t.series.key,
         style: t.style,
-        decimated: o,
+        decimated: l,
         d: a ? t.policy.path(u, m, a.y) : "",
-        dots: i
+        dots: c
       };
     });
-  }), $ = n(
-    () => f.value.map((e, t) => {
-      const a = N(e), u = Z(a);
+  }), Y = n(
+    () => g.value.map((e, t) => {
+      const a = C(e), u = z(a);
       return {
         key: e.series.key,
         label: e.series.label,
-        y: A.value + t * I,
-        segments: a.map((o) => {
-          const i = m(o.from), s = Math.max(1, m(o.to) - i);
+        y: B.value + t * R,
+        segments: a.map((l) => {
+          const c = m(l.from), s = Math.max(1, m(l.to) - c);
           return {
-            ...o,
-            x: i,
+            ...l,
+            x: c,
             width: s,
-            tint: lt(u.get(o.value) ?? 0),
-            labelled: j(s, o.value, vt),
-            title: w("bandSpan", {
-              value: o.value,
-              from: g.value.dateTime(o.from),
-              to: g.value.dateTime(o.to)
+            tint: ut(u.get(l.value) ?? 0),
+            labelled: J(s, l.value, _t),
+            title: X("bandSpan", {
+              value: l.value,
+              from: d.value.dateTime(l.from),
+              to: d.value.dateTime(l.to)
             })
           };
         })
       };
     })
-  ), D = n(() => st(l.range, v.value, E.value)), U = n(() => H.value && l.now != null ? m(l.now) : null);
+  ), Z = n(() => ct(o.range, h.value, E.value)), j = n(() => b.value && o.now != null ? m(o.now) : null);
   return {
-    width: _,
-    height: K,
-    top: d,
-    axisY: C,
-    ml: M,
-    mr: R,
-    plotW: v,
-    plotH: c,
+    width: P,
+    height: U,
+    top: v,
+    axisY: p,
+    ml: x,
+    mr: S,
+    plotW: h,
+    plotH: i,
     x: m,
-    axes: y,
-    axisFor: S,
-    lines: W,
-    lanes: $,
-    ticks: D,
-    nowX: U
+    axes: _,
+    axisFor: G,
+    lines: D,
+    lanes: Y,
+    ticks: Z,
+    nowX: j
   };
 };
 export {
-  ut as LANE_HEIGHT,
-  Tt as useChartLayout
+  rt as LANE_HEIGHT,
+  mt as MIN_PLOT_HEIGHT,
+  Pt as useChartLayout
 };

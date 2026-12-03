@@ -29,6 +29,10 @@ interface SeriesBase {
     label: string;
     /** Second part of the legend entry, for example the station name. */
     detail?: string;
+    /** Identifier of what the series measures, for example a station code. Added to the legend entry when two entries would otherwise read the same. */
+    code?: string;
+    /** Who supplies the series. Added to the legend entry after `code` when two entries would still read the same. */
+    provider?: string;
     /** Marks the legend entry as a forecast. */
     forecast?: boolean;
     /** Seconds between two values. With `gaps: 'break'`, a gap longer than twice this, or than three times the median step, breaks the line. */

@@ -12,7 +12,7 @@ import { default as L } from "./components/forms/SegmentedControl/SegmentedContr
 import { default as b } from "./components/feedback/EmptyState/EmptyState.vue.js";
 import { default as y } from "./components/feedback/NotificationList/NotificationList.vue.js";
 import { default as A } from "./components/overlays/Drawer/Drawer.vue.js";
-import { default as D } from "./components/data-display/Tag/Tag.vue.js";
+import { default as N } from "./components/data-display/Tag/Tag.vue.js";
 import { default as H } from "./domain/account/PermissionChecklist/PermissionChecklist.vue.js";
 import { default as E } from "./components/actions/ActionMenu/ActionMenu.vue.js";
 import { default as w } from "./components/forms/Toggle/Toggle.vue.js";
@@ -39,7 +39,7 @@ import { default as Le } from "./components/data-display/Avatar/Avatar.vue.js";
 import { default as be } from "./components/forms/SearchBar/SearchBar.vue.js";
 import { default as ye } from "./components/forms/ChoiceCard/ChoiceCard.vue.js";
 import { default as Ae } from "./components/feedback/ConfirmationPanel/ConfirmationPanel.vue.js";
-import { default as De } from "./components/navigation/Pagination/Pagination.vue.js";
+import { default as Ne } from "./components/navigation/Pagination/Pagination.vue.js";
 import { default as He } from "./components/layout/AuthLayout/AuthLayout.vue.js";
 import { default as Ee } from "./components/navigation/Stepper/Stepper.vue.js";
 import { default as we } from "./domain/account/AccountNav/AccountNav.vue.js";
@@ -66,7 +66,7 @@ import { default as Lt } from "./domain/catalog/DatasetRowList/DatasetRowList.vu
 import { default as bt } from "./domain/catalog/LocationCard/LocationCard.vue.js";
 import { default as yt } from "./domain/catalog/MapPanel/MapPanel.vue.js";
 import { default as At } from "./domain/catalog/DatasetPreview/DatasetPreview.vue.js";
-import { default as Dt } from "./domain/catalog/DatasetTable/DatasetTable.vue.js";
+import { default as Nt } from "./domain/catalog/DatasetTable/DatasetTable.vue.js";
 import { default as Ht } from "./components/layout/AppShell/AppShell.vue.js";
 import { default as Et } from "./components/layout/SiteShell/SiteShell.vue.js";
 import { default as wt } from "./components/layout/NotFoundPage/NotFoundPage.vue.js";
@@ -93,7 +93,7 @@ import { default as La } from "./components/data-display/CodePanel/CodePanel.vue
 import { default as ba } from "./domain/dataset/DatasetHeader/DatasetHeader.vue.js";
 import { default as ya } from "./domain/dataset/DistributionHeader/DistributionHeader.vue.js";
 import { default as Aa } from "./domain/dataset/BookmarkActions/BookmarkActions.vue.js";
-import { default as Da } from "./domain/dataset/NotificationChooser/NotificationChooser.vue.js";
+import { default as Na } from "./domain/dataset/NotificationChooser/NotificationChooser.vue.js";
 import { default as Ha } from "./domain/dataset/UpdateHistory/UpdateHistory.vue.js";
 import { default as Ea } from "./domain/dataset/ExploreTable/ExploreTable.vue.js";
 import { default as wa } from "./components/forms/QueryBar/QueryBar.vue.js";
@@ -117,12 +117,13 @@ import { default as kr } from "./components/actions/CardButton/CardButton.vue.js
 import { default as Pr } from "./components/dashboard/ReorderList/ReorderList.vue.js";
 import { default as vr } from "./components/data-display/SeriesChart/SeriesChart.vue.js";
 import { provideChartCursor as Br, useChartCursor as Ar } from "./components/data-display/SeriesChart/composables/useChartCursor.js";
-import { defaultSeriesChartLabels as Dr } from "./components/data-display/SeriesChart/model/text.js";
+import { defaultSeriesChartLabels as Nr } from "./components/data-display/SeriesChart/model/text.js";
 import { default as Hr } from "./components/data-display/SeriesSwatch/SeriesSwatch.vue.js";
 import { default as Er } from "./components/data-display/SeriesSparkline/SeriesSparkline.vue.js";
 import { defaultSeriesSparklineLabels as wr } from "./components/data-display/SeriesSparkline/labels.js";
 import { STYLE_COUNT as Ur, bandTint as Gr, chartTokenOrder as Or, markerShapes as Qr, seriesStyle as Vr } from "./components/data-display/SeriesChart/model/seriesStyle.js";
 import { formatNumber as Yr, formatValue as _r } from "./components/data-display/SeriesChart/model/labels.js";
+import { sharedNames as qr } from "./components/data-display/SeriesChart/model/names.js";
 export {
   we as AccountNav,
   l as AccountShell,
@@ -156,7 +157,7 @@ export {
   ba as DatasetHeader,
   At as DatasetPreview,
   Lt as DatasetRowList,
-  Dt as DatasetTable,
+  Nt as DatasetTable,
   Ka as DatePicker,
   za as DateRangePicker,
   ya as DistributionHeader,
@@ -186,10 +187,10 @@ export {
   Ve as Modal,
   wt as NotFoundPage,
   xa as NoticeCounts,
-  Da as NotificationChooser,
+  Na as NotificationChooser,
   y as NotificationList,
   Y as PageHeader,
-  De as Pagination,
+  Ne as Pagination,
   aa as Panel,
   d as PasswordInput,
   H as PermissionChecklist,
@@ -225,7 +226,7 @@ export {
   je as SummaryList,
   Kt as TabNav,
   Ye as Tabs,
-  D as Tag,
+  N as Tag,
   Cr as TextBlock,
   le as TextDivider,
   x as TextInput,
@@ -244,7 +245,7 @@ export {
   Or as chartTokenOrder,
   er as container,
   tr as containerPadding,
-  Dr as defaultSeriesChartLabels,
+  Nr as defaultSeriesChartLabels,
   wr as defaultSeriesSparklineLabels,
   ar as focusRing,
   Yr as formatNumber,
@@ -256,6 +257,7 @@ export {
   Br as provideChartCursor,
   lr as provideLinkComponent,
   Vr as seriesStyle,
+  qr as sharedNames,
   rr as touchTarget,
   Ar as useChartCursor,
   sr as useLinkComponent,

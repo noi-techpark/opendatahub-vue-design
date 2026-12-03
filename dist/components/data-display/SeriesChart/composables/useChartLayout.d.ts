@@ -3,12 +3,16 @@ import { ChartProps } from '../model/props';
 import { ChartText } from '../model/text';
 import { ChartSeriesModel } from './useChartSeries';
 export declare const LANE_HEIGHT = 20;
+export declare const MIN_PLOT_HEIGHT = 96;
 /**
  * Where everything sits in the plot: margins from the axis labels, the y
  * axes per unit, the time scale, the lines, the lanes of text bands and the
  * time ticks.
  */
-export declare const useChartLayout: (props: ChartProps, series: ChartSeriesModel, hostWidth: Ref<number>, text: Ref<ChartText>) => {
+export declare const useChartLayout: (props: ChartProps, series: ChartSeriesModel, host: {
+    width: Ref<number>;
+    height: Ref<number>;
+}, text: Ref<ChartText>) => {
     width: import('vue').ComputedRef<number>;
     height: import('vue').ComputedRef<number>;
     top: import('vue').ComputedRef<4 | 22>;
@@ -16,7 +20,7 @@ export declare const useChartLayout: (props: ChartProps, series: ChartSeriesMode
     ml: import('vue').ComputedRef<number>;
     mr: import('vue').ComputedRef<number>;
     plotW: import('vue').ComputedRef<number>;
-    plotH: import('vue').ComputedRef<0 | 200>;
+    plotH: import('vue').ComputedRef<number>;
     x: (time: number) => number;
     axes: import('vue').ComputedRef<{
         unit: string;

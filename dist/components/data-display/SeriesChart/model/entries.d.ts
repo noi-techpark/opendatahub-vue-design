@@ -1,10 +1,11 @@
-import { LegendText } from './labels';
+import { LegendText, LegendValues } from './labels';
 import { SeriesStyle } from './seriesStyle';
 export interface LegendEntry {
     key: string;
     kind: 'number' | 'string';
     style: SeriesStyle;
     text: LegendText;
+    values?: LegendValues;
 }
 export interface SummaryRow {
     key: string;
@@ -13,6 +14,9 @@ export interface SummaryRow {
     range: string;
     latest: string;
 }
+export declare const LEGEND_WIDE_FROM = 640;
+export declare const LEGEND_WIDE_HYSTERESIS = 24;
+export declare const legendIsWide: (width: number, wasWide: boolean) => boolean;
 export declare const LEGEND_LONG_FROM = 9;
 export declare const READ_AT_MOST = 8;
 /**

@@ -1,57 +1,57 @@
 import { computed as s } from "vue";
-import { segmentAt as R } from "../model/bands.js";
-import { legendText as V, formatValue as A } from "../model/labels.js";
+import { segmentAt as V } from "../model/bands.js";
+import { formatValue as A } from "../model/labels.js";
 import { useChartCursor as C } from "./useChartCursor.js";
-const M = 3, j = (f, c, u) => {
-  const a = (e, r) => u.value.t(e, r), g = s(() => u.value.locale), t = C(), { drawnEntries: d, lineEntries: y, segmentsOf: k, inRange: i } = f, E = s(() => i(t.value) ? c.x(t.value) : null), o = s(() => i(t.value) ? u.value.dateTime(t.value) : void 0), h = s(() => {
+const M = 3, j = (f, c, l, g) => {
+  const a = (e, r) => l.value.t(e, r), y = s(() => l.value.locale), t = C(), { drawnEntries: m, lineEntries: k, segmentsOf: E, inRange: i } = f, h = s(() => i(t.value) ? c.x(t.value) : null), o = s(() => i(t.value) ? l.value.dateTime(t.value) : void 0), x = s(() => {
     const e = t.value;
-    return i(e) ? y.value.flatMap((r) => {
-      const n = r.policy.read(r.series.points, e), l = c.axisFor(r.series.unit);
-      return n == null || l == null ? [] : [
+    return i(e) ? k.value.flatMap((r) => {
+      const n = r.policy.read(r.series.points, e), u = c.axisFor(r.series.unit);
+      return n == null || u == null ? [] : [
         {
           key: r.series.key,
           style: r.style,
           x: c.x(n.held ? e : n.point.t),
-          y: l.y(n.point.value)
+          y: u.y(n.point.value)
         }
       ];
     }) : [];
   }), v = s(
-    () => d.value.map((e) => ({
+    () => m.value.map((e) => ({
       key: e.series.key,
       kind: e.series.kind,
       style: e.style,
-      text: V(e.series, a)
+      text: g.value.texts.get(e.series.key)
     }))
-  ), x = (e, r) => {
+  ), T = (e, r) => {
     if (e.series.kind === "number") {
       const n = e.policy.read(e.series.points, r);
       if (n == null) return "–";
-      const l = A(n.point.value, e.series.unit, g.value);
-      return n.held ? a("heldValue", { value: l, time: u.value.since(n.point.t, r) }) : l;
+      const u = A(n.point.value, e.series.unit, y.value);
+      return n.held ? a("heldValue", { value: u, time: l.value.since(n.point.t, r) }) : u;
     }
-    return R(k(e), r)?.value ?? "–";
-  }, m = s(() => {
+    return V(E(e), r)?.value ?? "–";
+  }, d = s(() => {
     const e = t.value;
-    return i(e) ? Object.fromEntries(d.value.map((r) => [r.series.key, x(r, e)])) : {};
+    return i(e) ? Object.fromEntries(m.value.map((r) => [r.series.key, T(r, e)])) : {};
   }), p = (e) => a("cursorValue", {
     time: e,
     readings: v.value.map(
       (r) => a("reading", {
         name: r.text.name,
-        value: m.value[r.key] ?? "–"
+        value: d.value[r.key] ?? "–"
       })
     ).join(a("separator"))
-  }), T = s(() => o.value == null ? a("hint") : v.value.length > M ? o.value : p(o.value));
+  }), R = s(() => o.value == null ? a("hint") : v.value.length > M ? o.value : p(o.value));
   return {
     cursor: t,
-    cursorX: E,
+    cursorX: h,
     cursorTime: o,
-    cursorMarks: h,
+    cursorMarks: x,
     legendEntries: v,
-    readings: m,
+    readings: d,
     fullReading: p,
-    valueText: T
+    valueText: R
   };
 };
 export {

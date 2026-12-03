@@ -2,6 +2,8 @@ import { LegendEntry } from '../model/entries';
 type __VLS_Props = {
     entries: LegendEntry[];
     hidden?: ReadonlySet<string>;
+    fill?: boolean;
+    wide?: boolean;
     readout: boolean;
     readoutEntries?: LegendEntry[];
     more?: string;
@@ -25,8 +27,10 @@ declare const __VLS_export: import('vue').DefineComponent<__VLS_Props, {}, {}, {
     onHighlight?: ((key: string | undefined) => any) | undefined;
     onShowAll?: (() => any) | undefined;
 }>, {
+    fill: boolean;
     time: string;
     hidden: ReadonlySet<string>;
+    wide: boolean;
     readings: Record<string, string>;
     readoutEntries: LegendEntry[];
     more: string;

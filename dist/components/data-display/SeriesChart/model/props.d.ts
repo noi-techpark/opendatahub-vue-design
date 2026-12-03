@@ -8,4 +8,6 @@ export interface ChartProps {
     error?: string;
     valueRow?: boolean;
     gaps: ChartGaps;
+    dots?: boolean;
+    fill?: boolean;
 }
