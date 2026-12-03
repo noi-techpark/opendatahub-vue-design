@@ -5,68 +5,147 @@ SPDX-License-Identifier: AGPL-3.0-or-later
 -->
 
 <script setup lang="ts">
-import { ChevronDown, ChevronRight } from '@lucide/vue'
-import { computed, ref, watch } from 'vue'
-import { focusRing, wrapAnywhere } from '../../../utils/classes'
-import Button from '../../../components/actions/Button/Button.vue'
+import { computed, nextTick, ref, useId, watch } from 'vue'
+import { wrapAnywhere } from '../../../utils/classes'
+import { fillTemplate } from '../../../utils/fillTemplate'
+import { useElementSize } from '../../../utils/useElementSize'
 import TypeBadge from '../TypeBadge/TypeBadge.vue'
+import MarkedText from './MarkedText.vue'
+import SchemaFieldDetails from './SchemaFieldDetails.vue'
+
+export interface SchemaValue {
+  /** The value as written in the data. */
+  value: string
+  /** How many records hold it. */
+  count: number
+}
 
 export interface SchemaField {
-  /** Dotted path, unique in the schema. */
+  /** Dotted path, unique in the schema; it is the name of the field in the details, in the copied path and in `open`. */
   id: string
-  /** Field name as written in the data, drawn in monospace; indented by its depth in the tree. */
+  /** Field name as written in the data, drawn in monospace; the part a reader needs inside its parent. */
   name: string
-  /** Short explanation drawn under the name. */
+  /** Short explanation, always visible next to the name. */
   description?: string
-  /** Data type shown in the type badge, e.g. `string` or `number`. */
+  /** Data type shown in the type badge, e.g. `string` or `list of objects`. */
   type: string
-  /** Storage type shown under the type, e.g. `float64`. */
+  /** Storage type shown in the details, e.g. `float64`. */
   subtype?: string
-  /** `object` and `array` fields are group rows that fold their children. */
+  /** Marks a field that has nested fields; its name is drawn bold. The nested fields are rows of their own. */
   group?: 'object' | 'array'
-  /** `id` of the group row this field belongs to. */
+  /** `id` of the field this one is nested in; the table indents by it. A field whose parent is not in `fields` is drawn at the top level. */
   parent?: string
-  /** Share of null values, 0–100; the completeness bar and percentage show the rest, and the cell is empty when undefined. */
+  /** Share of records without a value, 0–100. 100 reads as a field without data; undefined leaves the Filled cell empty. */
   nullPercent?: number
-  /** Distinct-value count, right-aligned; pass a pre-formatted string for large numbers. */
+  /** Distinct-value count shown in the details; pass a pre-formatted string for large numbers. */
   distinct?: number | string
-  /** Strikes the name through, and hides the row unless `showDeprecated` is set. */
+  /** Strikes the name through and adds the deprecated label. */
   deprecated?: boolean
+  /** The most frequent values with their counts, most frequent first, shown in the details. */
+  topValues?: SchemaValue[]
+  /** How many values the analysis counted when `topValues` holds only the most frequent of them. */
+  topValuesTotal?: number
 }
+
+/** Every string the table writes itself. `{name}` marks a value the table fills in. Pass translations. */
+export interface SchemaTableLabels {
+  /** Column heading. */
+  field: string
+  /** Column heading. */
+  type: string
+  /** Column heading of the share of records that hold a value. */
+  filled: string
+  /** Column heading. */
+  description: string
+  /** Replaces the Filled bar of a field that no record holds a value for. */
+  noData: string
+  /** Marks a deprecated field next to its name. */
+  deprecated: string
+  /** Tooltip of the details button of a closed row. */
+  details: string
+  /** Tooltip of the details button of the open row. */
+  hideDetails: string
+  /** Accessible name of the details button: `{path}`. */
+  detailsFor: string
+  /** Link-style button that copies the field's path. */
+  copyPath: string
+  /** Link-style button that copies `linkFor(id)`. */
+  copyLink: string
+  /** Shown on the copy button after a successful copy. */
+  copied: string
+  /** Shown on the copy button when the clipboard refused the copy. */
+  copyFailed: string
+  /** Distinct values when there is one: `{count}`. */
+  distinctOne: string
+  /** Distinct values otherwise: `{count}`. */
+  distinctOther: string
+  /** Heading of the most frequent values. */
+  topValues: string
+  /** After that heading when only the most frequent values were kept: `{shown}` and `{total}`. */
+  topValuesKept: string
+  /** Button that lists every kept value: `{count}`. */
+  showAllValues: string
+  /** Button that goes back to the first values. */
+  showFewerValues: string
+}
+
+const defaultLabels: SchemaTableLabels = {
+  field: 'Field',
+  type: 'Type',
+  filled: 'Filled',
+  description: 'Description',
+  noData: 'no data',
+  deprecated: 'Deprecated',
+  details: 'Details',
+  hideDetails: 'Hide details',
+  detailsFor: 'Details for {path}',
+  copyPath: 'Copy path',
+  copyLink: 'Copy link',
+  copied: 'Copied',
+  copyFailed: 'Copy failed',
+  distinctOne: '{count} distinct value',
+  distinctOther: '{count} distinct values',
+  topValues: 'Most frequent values',
+  topValuesKept: 'first {shown} of {total} kept',
+  showAllValues: 'Show all {count} values',
+  showFewerValues: 'Show fewer values',
+}
+
+// Below this container width a row takes two lines: name, filled, type and details button, then the description.
+// The wide grid keeps 536px for its fixed columns, the name's 220px minimum and the gaps; at 760px the description still gets about 216px.
+const COMPACT_BELOW = 760
+const INDENT_WIDE = 16
+const INDENT_COMPACT = 12
+// Deeper fields indent no further, so a deeply nested name keeps room.
+const MAX_INDENT_DEPTH = 6
+// A filled share below this rounds to 0% in the cell; it reads as "<0.1%" instead.
+const TINY_FILL = 0.05
+const FILL_FLOOR = 0.1
 
 const props = withDefaults(
   defineProps<{
-    /** Flat list of fields; nesting comes from each field's `parent`. */
+    /** The rows to draw, in reading order, each nested field after its parent. The table draws every one of them, expanded; a page that filters passes the matching rows with the fields that lead to them. */
     fields: SchemaField[]
-    /** Deprecated fields are hidden unless this is set. */
-    showDeprecated?: boolean
-    /** Accessible name of the table region and its caption; pass a translation. */
+    /** Accessible name of the table; pass a translation. */
     caption?: string
-    /** Shows the Inspect column and its checkboxes; turn it off where there is no inspector to send fields to. */
-    inspectable?: boolean
-    /** How many rows show before the rest is folded behind a button, for schemas of hundreds of fields; every row shows when it is not set. Rows hidden by folded groups or deprecation do not count. */
-    limit?: number
-    /** Text of the button that shows every row, from their number; pass a function in the page's language. */
-    showAllLabel?: (total: number) => string
-    /** Text of the button that folds the rows beyond `limit` away again; pass a translation. */
-    showFewerLabel?: string
-    /** Column headings and the null suffix and inspect checkbox name; pass translations. */
-    labels?: { field: string; type: string; completeness: string; distinct: string; inspect: string; null: string }
+    /** Column headings and the other strings the table writes; labels left out keep their English default. */
+    labels?: Partial<SchemaTableLabels>
+    /** BCP 47 locale of counts; the browser's when unset. */
+    locale?: string
+    /** Text to mark in names and descriptions wherever it occurs, ignoring case, for a search match. */
+    highlight?: string
+    /** Builds the link that Copy link copies, from the field's `id`; the page knows its own URL scheme. Without it the button is not drawn. */
+    linkFor?: (id: string) => string
+    /** Brings this field's row to the middle of the view when it is set or first shown. */
+    scrollTo?: string
   }>(),
   {
     caption: 'Fields of the distribution',
-    inspectable: true,
-    limit: undefined,
-    showAllLabel: (total: number) => `Show all ${total} fields`,
-    showFewerLabel: 'Show fewer fields',
-    labels: () => ({
-      field: 'Field',
-      type: 'Type',
-      completeness: 'Completeness',
-      distinct: 'Distinct',
-      inspect: 'Inspect',
-      null: 'null',
-    }),
+    labels: () => ({}),
+    locale: undefined,
+    highlight: '',
+    linkFor: undefined,
+    scrollTo: undefined,
   },
 )
 
@@ -75,214 +154,247 @@ defineSlots<{
   'field-help'?: () => unknown
 }>()
 
-/** Fields sent to the Field Inspector. */
-const inspected = defineModel<string[]>('inspected', { default: () => [] })
-const folded = ref<Set<string>>(new Set())
+/** `id` of the field whose details are open, or undefined; set it to open a field, such as one a link points at. */
+const open = defineModel<string | undefined>('open', { default: undefined })
 
-const byId = computed(() => new Map(props.fields.map((f) => [f.id, f])))
+const root = ref<HTMLElement>()
+const { width } = useElementSize(root)
+const compact = computed(() => width.value > 0 && width.value < COMPACT_BELOW)
 
-function depth(field: SchemaField): number {
-  let level = 0
-  let parent = field.parent ? byId.value.get(field.parent) : undefined
-  while (parent) {
-    level += 1
-    parent = parent.parent ? byId.value.get(parent.parent) : undefined
-  }
-  return level
+const text = computed(() => ({ ...defaultLabels, ...props.labels }))
+const number = computed(() => new Intl.NumberFormat(props.locale))
+const plurals = computed(() => new Intl.PluralRules(props.locale))
+const formatNumber = (value: number) => number.value.format(value)
+const plural = (count: number) => (plurals.value.select(count) === 'one' ? 'one' : 'other')
+
+const percent = computed(() => new Intl.NumberFormat(props.locale, { style: 'percent', maximumFractionDigits: 1 }))
+const formatFilled = (filled: number) =>
+  filled < TINY_FILL ? `<${percent.value.format(FILL_FLOOR / 100)}` : percent.value.format(filled / 100)
+
+const rows = computed(() => {
+  const depths = new Map<string, number>()
+  return props.fields.map((field) => {
+    const depth = field.parent === undefined ? 0 : (depths.get(field.parent) ?? -1) + 1
+    depths.set(field.id, depth)
+    const filled = field.nullPercent === undefined ? undefined : Math.max(0, 100 - field.nullPercent)
+    return { field, depth, indent: Math.min(depth, MAX_INDENT_DEPTH), filled, empty: field.nullPercent !== undefined && field.nullPercent >= 100 }
+  })
+})
+
+// One details row exists at a time, so one id serves them all.
+const detailsId = `${useId()}-details`
+
+function toggle(id: string) {
+  open.value = open.value === id ? undefined : id
 }
 
-function hidden(field: SchemaField): boolean {
-  if (field.deprecated && !props.showDeprecated) return true
-  let parent = field.parent ? byId.value.get(field.parent) : undefined
-  while (parent) {
-    if (folded.value.has(parent.id)) return true
-    parent = parent.parent ? byId.value.get(parent.parent) : undefined
-  }
-  return false
+// A click on a button or link inside the row does its own job, and a drag that selects text must not collapse the details.
+function onRowClick(event: MouseEvent, id: string) {
+  if ((event.target as Element).closest('button, a, input, select, textarea')) return
+  if (window.getSelection()?.toString()) return
+  toggle(id)
 }
 
-const open = computed(() => props.fields.filter((f) => !hidden(f)))
-const expanded = ref(false)
-// A new list of fields starts folded again, so a search does not leave a long result open.
-watch(() => props.fields, () => (expanded.value = false))
-const folding = computed(() => props.limit !== undefined && open.value.length > props.limit)
-const visible = computed(() => (folding.value && !expanded.value ? open.value.slice(0, props.limit) : open.value))
-const completeness = (nullPercent: number) => Math.round((100 - nullPercent) * 10) / 10
-
-function toggleFold(id: string) {
-  const next = new Set(folded.value)
-  if (next.has(id)) next.delete(id)
-  else next.add(id)
-  folded.value = next
+const elements = new Map<string, Element>()
+const track = (id: string, element: unknown) => {
+  if (element instanceof Element) elements.set(id, element)
+  else elements.delete(id)
 }
 
-function setInspected(id: string, on: boolean) {
-  inspected.value = on ? [...inspected.value, id] : inspected.value.filter((item) => item !== id)
-}
+const shownTarget = computed(() => props.scrollTo !== undefined && props.fields.some((field) => field.id === props.scrollTo))
+let scrolledTo: string | undefined
+watch(
+  [() => props.scrollTo, shownTarget],
+  async ([target, shown]) => {
+    if (target === undefined) {
+      scrolledTo = undefined
+      return
+    }
+    if (!shown || scrolledTo === target) return
+    scrolledTo = target
+    await nextTick()
+    elements.get(target)?.scrollIntoView({ block: 'center' })
+  },
+  { immediate: true, flush: 'post' },
+)
+
+const WIDE_COLUMNS = 'grid-cols-[minmax(220px,30%)_116px_104px_minmax(0,1fr)_24px] gap-x-3.5'
+const COMPACT_COLUMNS = 'grid-cols-[minmax(0,1fr)_auto_auto_20px] gap-x-2'
+const guide =
+  'bg-[repeating-linear-gradient(to_right,transparent_0_7px,rgb(var(--color-line))_7px_8px,transparent_8px_16px)]'
+
+// The button is 20px so a row stays 31px. Its hit area reaches the row's own padding above and below and 20px to the left, never into a
+// neighbouring row or past the table's right edge; the row's click handler covers the rest of the row.
+const infoButton =
+  "relative inline-flex size-5 items-center justify-center rounded-full border p-0 before:absolute before:-inset-y-1.5 before:-left-5 before:-right-[3px] before:content-[''] focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-focus"
+const infoTip =
+  "after:pointer-events-none after:absolute after:bottom-[calc(100%+6px)] after:right-0 after:z-10 after:whitespace-nowrap after:rounded-inner after:bg-ink after:px-2 after:py-[3px] after:font-sans after:text-caption after:text-surface after:opacity-0 after:transition-opacity after:content-[attr(data-tip)] hover:after:opacity-100 focus-visible:after:opacity-100"
 </script>
 
 <template>
-  <div class="overflow-hidden rounded-control border border-line bg-surface">
-    <div
-      class="overflow-x-auto overflow-y-hidden"
-      role="region"
-      tabindex="0"
-      :aria-label="caption"
-    >
-      <table :class="['w-full min-w-[760px] table-fixed border-collapse text-left', wrapAnywhere]">
-        <caption class="sr-only">
-          {{ caption }}
-        </caption>
-        <thead class="bg-surface-muted text-body-sm">
-          <tr>
-            <th
-              scope="col"
-              class="w-[34%] px-4 py-3 font-bold"
-            >
-              {{ labels.field }}
-              <slot name="field-help" />
-            </th>
-            <th
-              scope="col"
-              class="w-[14%] px-4 py-3 font-bold"
-            >
-              {{ labels.type }}
-            </th>
-            <th
-              scope="col"
-              class="px-4 py-3 font-bold"
-            >
-              {{ labels.completeness }}
-            </th>
-            <th
-              scope="col"
-              class="w-[10%] px-4 py-3 text-right font-bold"
-            >
-              {{ labels.distinct }}
-            </th>
-            <th
-              v-if="inspectable"
-              scope="col"
-              class="w-[11%] px-4 py-3 text-center font-bold"
-            >
-              {{ labels.inspect }}
-            </th>
-          </tr>
-        </thead>
-        <tbody>
-          <template
-            v-for="field in visible"
-            :key="field.id"
-          >
-            <tr
-              v-if="field.group"
-              class="border-t border-line bg-surface-sunken"
-            >
-              <td
-                :colspan="inspectable ? 5 : 4"
-                class="py-2.5 pr-4"
-                :style="{ paddingLeft: `${16 + depth(field) * 20}px` }"
-              >
-                <button
-                  type="button"
-                  :aria-expanded="!folded.has(field.id)"
-                  :aria-label="field.name"
-                  :class="['-ml-1 mr-1 inline-flex size-5 items-center justify-center rounded-inner align-middle', focusRing]"
-                  @click="toggleFold(field.id)"
-                >
-                  <ChevronRight
-                    v-if="folded.has(field.id)"
-                    class="size-3.5"
-                    aria-hidden="true"
-                  />
-                  <ChevronDown
-                    v-else
-                    class="size-3.5"
-                    aria-hidden="true"
-                  />
-                </button>
-                <span class="font-mono text-body-sm font-bold">{{ field.name }}</span>
-                <span
-                  :class="[
-                    'ml-2 rounded-inner px-1.5 py-px align-middle text-caption font-bold text-primary-on',
-                    field.group === 'array' ? 'bg-danger' : 'bg-ink',
-                  ]"
-                >{{ field.group }}</span>
-                <span
-                  v-if="field.description"
-                  class="mt-0.5 block pl-5 text-caption text-ink-muted"
-                >{{ field.description }}</span>
-              </td>
-            </tr>
-            <tr
-              v-else
-              class="border-t border-line"
-            >
-              <td
-                class="py-2.5 pr-4"
-                :style="{ paddingLeft: `${16 + depth(field) * 20}px` }"
-              >
-                <span :class="['font-mono text-body-sm', field.deprecated ? 'line-through' : '']">{{ field.name }}</span>
-                <span
-                  v-if="field.description"
-                  class="mt-0.5 block text-caption text-ink-muted"
-                >{{ field.description }}</span>
-              </td>
-              <td class="px-4 py-2.5">
-                <TypeBadge :type="field.type" />
-                <span
-                  v-if="field.subtype"
-                  class="mt-0.5 block text-caption text-ink-muted"
-                >{{ field.subtype }}</span>
-              </td>
-              <td class="px-4 py-2.5">
-                <template v-if="field.nullPercent !== undefined">
-                  <div class="flex items-center gap-3">
-                    <span
-                      class="h-0.5 flex-1 bg-line"
-                      aria-hidden="true"
-                    >
-                      <span
-                        class="block h-full bg-accent"
-                        :style="{ width: `${completeness(field.nullPercent)}%` }"
-                      />
-                    </span>
-                    <span class="w-10 text-right text-caption">{{ completeness(field.nullPercent) }}%</span>
-                  </div>
-                  <span class="mt-0.5 block text-caption text-ink-muted">{{ field.nullPercent }}% {{ labels.null }}</span>
-                </template>
-              </td>
-              <td class="px-4 py-2.5 text-right font-mono text-body-sm">
-                {{ field.distinct }}
-              </td>
-              <td
-                v-if="inspectable"
-                class="px-4 py-2.5 text-center"
-              >
-                <input
-                  type="checkbox"
-                  class="size-4 cursor-pointer accent-ink"
-                  :checked="inspected.includes(field.id)"
-                  :aria-label="`${labels.inspect} ${field.id}`"
-                  @change="(event) => setInspected(field.id, (event.target as HTMLInputElement).checked)"
-                >
-              </td>
-            </tr>
-          </template>
-        </tbody>
-      </table>
-    </div>
-    <div
-      v-if="folding"
-      class="border-t border-line p-3"
-    >
-      <Button
-        size="sm"
-        :aria-expanded="expanded"
-        @click="expanded = !expanded"
+  <div
+    ref="root"
+    role="table"
+    :aria-label="caption"
+    :data-layout="compact ? 'compact' : 'wide'"
+    :class="['w-full', wrapAnywhere]"
+  >
+    <div role="rowgroup">
+      <div
+        role="row"
+        :class="[
+          'items-center border-b border-line text-caption font-bold text-ink-muted',
+          !compact ? `grid px-2 py-1.5 ${WIDE_COLUMNS}` : $slots['field-help'] ? 'flex px-1 py-1.5' : 'sr-only',
+        ]"
       >
-        {{ expanded ? showFewerLabel : showAllLabel(open.length) }}
-      </Button>
+        <div role="columnheader">
+          {{ text.field }}
+          <slot name="field-help" />
+        </div>
+        <div
+          role="columnheader"
+          :class="compact ? 'sr-only' : ''"
+        >{{ text.type }}</div>
+        <div
+          role="columnheader"
+          :class="compact ? 'sr-only' : ''"
+        >{{ text.filled }}</div>
+        <div
+          role="columnheader"
+          :class="compact ? 'sr-only' : ''"
+        >{{ text.description }}</div>
+        <div
+          role="columnheader"
+          class="sr-only"
+        >{{ text.details }}</div>
+      </div>
+    </div>
+    <div role="rowgroup">
+      <template
+        v-for="{ field, indent, filled, empty } in rows"
+        :key="field.id"
+      >
+        <div
+          :ref="(element) => track(field.id, element)"
+          role="row"
+          :data-field="field.id"
+          :class="[
+            'group grid cursor-pointer items-center border-b py-[5px] text-body-sm leading-5 hover:bg-surface-sunken',
+            compact ? `${COMPACT_COLUMNS} pr-1` : `${WIDE_COLUMNS} px-2`,
+            open === field.id
+              ? 'border-b-transparent bg-surface-sunken shadow-[inset_3px_0_0_rgb(var(--color-accent))]'
+              : 'border-line',
+          ]"
+          :style="compact ? { paddingLeft: `${indent * INDENT_COMPACT + 4}px` } : undefined"
+          @click="onRowClick($event, field.id)"
+        >
+          <div
+            role="cell"
+            :class="[
+              'flex min-w-0 items-center self-stretch font-mono',
+              compact ? 'col-start-1 row-start-1' : '',
+              empty ? 'text-ink-muted' : '',
+            ]"
+          >
+            <span
+              v-if="!compact && indent > 0"
+              aria-hidden="true"
+              :class="['-my-[5px] flex-none self-stretch', guide]"
+              :style="{ width: `${indent * INDENT_WIDE}px` }"
+            />
+            <component
+              :is="field.deprecated ? 's' : 'span'"
+              :class="['px-0.5 decoration-ink-muted', field.group ? 'font-bold' : '', field.deprecated ? 'text-ink-muted' : '']"
+            >
+              <MarkedText
+                :text="field.name"
+                :needle="highlight"
+              />
+            </component>
+            <span
+              v-if="field.deprecated"
+              class="ml-1.5 flex-none font-sans text-tag uppercase text-danger"
+            >{{ text.deprecated }}</span>
+          </div>
+          <div
+            role="cell"
+            :class="['flex justify-self-start', compact ? 'col-start-3 row-start-1' : '']"
+          >
+            <TypeBadge :type="field.type" />
+          </div>
+          <div
+            role="cell"
+            :class="[
+              'flex items-center tabular-nums',
+              compact ? 'col-start-2 row-start-1 gap-1.5 text-caption' : 'gap-2',
+              empty ? 'text-ink-muted' : '',
+            ]"
+          >
+            <template v-if="empty">{{ text.noData }}</template>
+            <template v-else-if="filled !== undefined">
+              <span
+                aria-hidden="true"
+                :class="['h-1 flex-none overflow-hidden rounded-full bg-line', compact ? 'w-7' : 'w-10']"
+              >
+                <span
+                  class="block h-full min-w-0.5 bg-accent"
+                  :style="{ width: `${filled}%` }"
+                />
+              </span>
+              {{ formatFilled(filled) }}
+            </template>
+          </div>
+          <div
+            role="cell"
+            :class="['min-w-0 text-ink-muted', compact ? 'col-span-4 row-start-2' : '']"
+          >
+            <MarkedText
+              :text="field.description ?? ''"
+              :needle="highlight"
+            />
+          </div>
+          <div
+            role="cell"
+            :class="['flex justify-self-end', compact ? 'col-start-4 row-start-1' : '']"
+          >
+            <button
+              type="button"
+              :aria-label="fillTemplate(text.detailsFor, { path: field.id })"
+              :aria-expanded="open === field.id"
+              :aria-controls="open === field.id ? detailsId : undefined"
+              :data-tip="open === field.id ? text.hideDetails : text.details"
+              :class="[
+                infoButton,
+                infoTip,
+                open === field.id
+                  ? 'border-ink bg-ink text-surface'
+                  : 'border-ink-subtle bg-surface text-ink-muted hover:border-ink hover:text-ink group-hover:border-ink group-hover:text-ink',
+              ]"
+              @click="toggle(field.id)"
+            >
+              <span
+                aria-hidden="true"
+                class="font-serif text-body-sm font-bold italic leading-none"
+              >i</span>
+            </button>
+          </div>
+        </div>
+        <div
+          v-if="open === field.id"
+          :id="detailsId"
+          role="row"
+          class="block border-b border-line bg-surface-sunken"
+        >
+          <SchemaFieldDetails
+            :field="field"
+            :labels="text"
+            :link="linkFor?.(field.id)"
+            :indent="compact ? indent * INDENT_COMPACT + 8 : indent * INDENT_WIDE + 26"
+            :format="formatNumber"
+            :plural="plural"
+          />
+        </div>
+      </template>
     </div>
   </div>
 </template>

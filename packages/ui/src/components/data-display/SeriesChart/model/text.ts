@@ -2,6 +2,8 @@
 //
 // SPDX-License-Identifier: AGPL-3.0-or-later
 
+import { fillTemplate } from '../../../../utils/fillTemplate'
+
 /** Every string the chart writes itself. `{name}` marks a value the chart fills in. Pass translations. */
 export interface SeriesChartLabels {
   /** Told to a screen reader and shown under the legend while no moment is read. */
@@ -125,8 +127,7 @@ export type Named = Record<string, string>
 
 export type Translate = (key: LabelKey, named?: Named) => string
 
-export const fill = (template: string, named: Named = {}): string =>
-  template.replace(/\{(\w+)\}/g, (match, name: string) => named[name] ?? match)
+export const fill = (template: string, named: Named = {}): string => fillTemplate(template, named)
 
 export interface ChartText {
   t: Translate

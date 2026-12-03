@@ -7,12 +7,12 @@ SPDX-License-Identifier: AGPL-3.0-or-later
 <script setup lang="ts">
 import { computed, ref, useId, watch } from 'vue'
 import { focusRing } from '../../../utils/classes'
+import { useElementSize } from '../../../utils/useElementSize'
 import { useChartGestures } from './composables/useChartGestures'
 import { useChartLayout } from './composables/useChartLayout'
 import { useChartReadout } from './composables/useChartReadout'
 import { useChartSeries } from './composables/useChartSeries'
 import { useChartSummary } from './composables/useChartSummary'
-import { useElementSize } from './composables/useElementSize'
 import { clampTime } from './model/cursor'
 import { legendIsWide, nearestEntries } from './model/entries'
 import type { LegendEntry } from './model/entries'

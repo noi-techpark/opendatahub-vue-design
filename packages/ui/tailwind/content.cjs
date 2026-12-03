@@ -20,6 +20,8 @@ module.exports = {
     'components/data-display/SeriesSparkline/**/*.js',
     'components/data-display/SeriesSwatch/**/*.js',
     'utils/classes.js',
+    'utils/fillTemplate.js',
+    'utils/useElementSize.js',
     'utils/useMediaQuery.js',
   ),
 }

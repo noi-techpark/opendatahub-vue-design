@@ -19,7 +19,7 @@ vi.mock('../../../utils/useMediaQuery', async () => {
   const { shallowRef } = await import('vue')
   return { useMediaQuery: () => shallowRef(media.desktop) }
 })
-vi.mock('./composables/useElementSize', async () => {
+vi.mock('../../../utils/useElementSize', async () => {
   const { shallowRef } = await import('vue')
   return { useElementSize: () => ({ width: shallowRef(size.width), height: shallowRef(size.height) }) }
 })

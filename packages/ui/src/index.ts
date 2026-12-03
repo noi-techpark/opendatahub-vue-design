@@ -160,7 +160,7 @@ export type { DeliveryChoice } from './domain/dataset/NotificationChooser/Notifi
 export type { HistoryEntry } from './domain/dataset/UpdateHistory/UpdateHistory.vue'
 export type { HistoryKind } from './domain/dataset/UpdateHistory/UpdateHistory.vue'
 export type { ExploreColumn } from './domain/dataset/ExploreTable/ExploreTable.vue'
-export type { SchemaField } from './domain/dataset/SchemaTable/SchemaTable.vue'
+export type { SchemaField, SchemaTableLabels, SchemaValue } from './domain/dataset/SchemaTable/SchemaTable.vue'
 export type { FieldValue } from './domain/dataset/FieldInspector/FieldInspector.vue'
 export type { InspectedField } from './domain/dataset/FieldInspector/FieldInspector.vue'
 export type { PlaygroundMode } from './domain/dataset/ApiPlayground/ApiPlayground.vue'
