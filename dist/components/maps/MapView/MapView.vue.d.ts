@@ -178,6 +178,8 @@ type __VLS_Props = {
     kinds?: MapKinds;
     /** Pans to a place when it is selected, and zooms in far enough to leave its cluster when the selection comes from outside the pins. */
     centerOnSelect?: boolean;
+    /** Draws the key to the pins over the map; turn it off where the page's own list of layers, such as `MapLayerRail`, already is the key. */
+    showLegend?: boolean;
     /** Lets pins and shapes be focused and chosen; turn it off when the places are only context, as under a drawing tool. */
     selectable?: boolean;
     /** Shows the button that opens the list of features in view. Keep it on unless the page next to the map lists them already and says so. */
@@ -314,6 +316,7 @@ declare const __VLS_base: import('vue').DefineComponent<__VLS_PublicProps, {
     };
     detailFields: DetailField[];
     centerOnSelect: boolean;
+    showLegend: boolean;
     selectable: boolean;
     showList: boolean;
     listLimit: number;

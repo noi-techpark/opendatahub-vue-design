@@ -26,8 +26,10 @@ type __VLS_Props = {
     status?: string;
     /** Shows a copy button that copies the code of the visible block only. */
     copyable?: boolean;
-    /** Text of the copy button; apps pass a translation. */
+    /** Text of the copy button, or with `copyIconOnly` the name and tooltip of the icon button; apps pass a translation. */
     copyLabel?: string;
+    /** Draws the copy button as the icon alone (see `CopyButton`'s `iconOnly`), so it sits in the tab bar without weight. */
+    copyIconOnly?: boolean;
     /** Text the copy button shows briefly after a successful copy; pass a translation. */
     copiedLabel?: string;
     /** Text the copy button shows briefly when the clipboard refused the code; pass a translation. */
@@ -48,6 +50,7 @@ declare const __VLS_export: import('vue').DefineComponent<__VLS_PublicProps, {},
     copyFailedLabel: string;
     lineNumbers: boolean;
     copyable: boolean;
+    copyIconOnly: boolean;
 }, {}, {}, {}, string, import('vue').ComponentProvideOptions, false, {}, any>;
 declare const _default: typeof __VLS_export;
 export default _default;

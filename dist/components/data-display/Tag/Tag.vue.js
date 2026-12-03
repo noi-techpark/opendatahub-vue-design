@@ -1,4 +1,4 @@
-import { defineComponent as s, openBlock as r, createElementBlock as o, normalizeClass as a, renderSlot as l } from "vue";
+import { defineComponent as s, openBlock as r, createElementBlock as a, normalizeClass as o, renderSlot as i } from "vue";
 const u = /* @__PURE__ */ s({
   __name: "Tag",
   props: {
@@ -14,14 +14,16 @@ const u = /* @__PURE__ */ s({
       muted: "bg-surface-muted text-ink-muted",
       plain: "text-ink-muted"
     };
-    return (n, c) => (r(), o("span", {
-      class: a([
-        "inline-flex max-w-full items-center uppercase",
+    return (n, l) => (r(), a("span", {
+      class: o([
+        // `align-middle`: an inline-flex box takes its baseline from its first item, which for an icon is the icon's bottom edge, so
+        // a tag with an icon would sit higher in a line than its neighbours.
+        "inline-flex max-w-full items-center gap-1 align-middle uppercase [&>svg]:size-3 [&>svg]:shrink-0",
         e.tone === "plain" ? "text-eyebrow" : "min-h-[22px] rounded-control px-[7px] py-0.5 text-tag",
         t[e.tone]
       ])
     }, [
-      l(n.$slots, "default")
+      i(n.$slots, "default")
     ], 2));
   }
 });

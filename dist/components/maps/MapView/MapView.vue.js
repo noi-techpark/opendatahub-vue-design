@@ -1,9 +1,9 @@
-import { defineComponent as Qo, useModel as lo, computed as n, useSlots as Jo, ref as S, useId as Be, shallowRef as D, watch as w, toRaw as ut, onBeforeUnmount as Yo, openBlock as p, createElementBlock as m, withKeys as el, createElementVNode as I, unref as E, toDisplayString as h, createCommentVNode as x, Fragment as ue, renderList as Ae, createBlock as Pe, Teleport as ao, createVNode as te, withCtx as ie, createTextVNode as oe, renderSlot as H, createSlots as tl, normalizeStyle as ol, normalizeClass as it, mergeProps as no, mergeModels as so, nextTick as le } from "vue";
+import { defineComponent as Qo, useModel as lo, computed as s, useSlots as Jo, ref as S, useId as Be, shallowRef as D, watch as w, toRaw as it, onBeforeUnmount as Yo, openBlock as p, createElementBlock as m, withKeys as el, createElementVNode as x, unref as E, toDisplayString as h, createCommentVNode as I, Fragment as re, renderList as Ae, createBlock as Pe, Teleport as ao, createVNode as te, withCtx as ue, createTextVNode as ie, renderSlot as H, createSlots as tl, normalizeClass as Re, normalizeStyle as ol, mergeProps as no, mergeModels as so, nextTick as oe } from "vue";
 import { X as ll, ArrowLeft as al } from "@lucide/vue";
 import { focusRing as ro } from "../../../utils/classes.js";
 import { useMediaQuery as nl } from "../../../utils/useMediaQuery.js";
 import { resolveClustering as sl, radiusWarning as rl, tileRadius as ul } from "../../../utils/maps/clustering.js";
-import { distance2 as de, matchFeatures as il, inBbox as _e, layerKey as Re, recordOfScene as dl, unionBbox as uo } from "../../../utils/maps/features.js";
+import { distance2 as de, matchFeatures as il, inBbox as Me, layerKey as Ve, recordOfScene as dl, unionBbox as uo } from "../../../utils/maps/features.js";
 import { bboxOfPositions as io, bboxToPolygon as co, inPolygon as cl, convexHull as vl, round as fl, clusterCell as pl } from "../../../utils/maps/geo.js";
 import { markerScale as dt } from "../../../utils/maps/layers.js";
 import { pinHeight as ml, pinWidth as yl } from "../../../utils/maps/pinImage.js";
@@ -12,10 +12,10 @@ import { pinColorOf as vo, closeKinds as bl } from "../../../utils/maps/kinds.js
 import { compileLayers as kl, compileLegacy as wl } from "../../../utils/maps/layerModel.js";
 import { parseShape as xl } from "../../../utils/maps/shape.js";
 import { createScene as Il } from "../../../utils/maps/scene.js";
-import { useElementWidth as zl, configuredMapStyle as Sl, useMapInstance as _l } from "../../../utils/maps/useMapInstance.js";
-import { zoomNotice as Ml, layersPhrase as Cl } from "../../../utils/maps/zoomNotice.js";
-import Ve from "../../actions/Button/Button.vue.js";
-import Ll from "./MapClusterList.vue.js";
+import { useElementWidth as zl, configuredMapStyle as Sl, useMapInstance as Ml } from "../../../utils/maps/useMapInstance.js";
+import { zoomNotice as Ll, layersPhrase as _l } from "../../../utils/maps/zoomNotice.js";
+import Ke from "../../actions/Button/Button.vue.js";
+import Cl from "./MapClusterList.vue.js";
 import Ol from "./MapDefaultDetail.vue.js";
 import Tl from "./MapPlaces.vue.js";
 const $l = ["aria-label"], Zl = {
@@ -39,15 +39,12 @@ const $l = ["aria-label"], Zl = {
   key: 5,
   class: "pointer-events-none absolute bottom-8 left-3 top-3 z-20 flex w-[calc(100%-4.5rem)] flex-col items-start gap-2"
 }, Kl = { class: "pointer-events-auto flex max-w-full flex-wrap items-start gap-2" }, jl = {
-  role: "status",
-  class: "pointer-events-none absolute left-1/2 top-3 z-10 flex max-w-[calc(100%-8rem)] -translate-x-1/2 flex-col items-center gap-1 text-body-sm"
-}, Ul = {
   key: 0,
   class: "rounded-control border border-line bg-surface px-3 py-1.5 text-ink"
-}, Dl = {
+}, Ul = {
   key: 1,
-  class: "pointer-events-auto flex items-center gap-2 rounded-control border border-line bg-surface px-3 py-1.5 text-ink"
-}, Hl = {
+  class: "pointer-events-auto flex max-w-full items-center gap-2 rounded-control border border-line bg-surface px-3 py-1.5 text-ink"
+}, Dl = { class: "min-w-0" }, Hl = {
   key: 2,
   class: "pointer-events-auto rounded-control border border-line bg-surface px-3 py-1.5 text-ink"
 }, ql = {
@@ -63,7 +60,7 @@ const $l = ["aria-label"], Zl = {
 }, ea = {
   key: 1,
   class: "mt-3 flex flex-wrap gap-2"
-}, ta = { class: "mb-3 pr-8 text-ui font-bold" }, oa = { class: "-mx-1 max-h-64 divide-y divide-line overflow-auto" }, la = ["onClick"], aa = { class: "mb-3 pr-8 text-ui font-bold" }, na = { class: "text-caption text-ink-muted" }, sa = { class: "mb-3 text-body-sm" }, ra = 500, fo = 100, ct = 25, po = 150, Ca = /* @__PURE__ */ Qo({
+}, ta = { class: "mb-3 pr-8 text-ui font-bold" }, oa = { class: "-mx-1 max-h-64 divide-y divide-line overflow-auto" }, la = ["onClick"], aa = { class: "mb-3 pr-8 text-ui font-bold" }, na = { class: "text-caption text-ink-muted" }, sa = { class: "mb-3 text-body-sm" }, ra = 500, fo = 100, ct = 25, po = 150, _a = /* @__PURE__ */ Qo({
   __name: "MapView",
   props: /* @__PURE__ */ so({
     layers: { default: void 0 },
@@ -90,6 +87,7 @@ const $l = ["aria-label"], Zl = {
     detailFields: { default: void 0 },
     kinds: { default: void 0 },
     centerOnSelect: { type: Boolean, default: !0 },
+    showLegend: { type: Boolean, default: !0 },
     selectable: { type: Boolean, default: !0 },
     showList: { type: Boolean, default: !0 },
     listLimit: { default: 50 },
@@ -103,8 +101,8 @@ const $l = ["aria-label"], Zl = {
     visibleModifiers: {}
   }),
   emits: /* @__PURE__ */ so(["ready", "boundschange", "hover", "select", "clear", "selectcluster", "selectgroup", "state", "error"], ["update:selected", "update:visible"]),
-  setup(Q, { expose: mo, emit: yo }) {
-    const s = Q, C = yo, i = lo(Q, "selected"), Me = lo(Q, "visible"), c = n(() => ({
+  setup(q, { expose: mo, emit: yo }) {
+    const n = q, _ = yo, i = lo(q, "selected"), Le = lo(q, "visible"), c = s(() => ({
       map: "Map",
       list: "Features in view",
       cluster: "{count} places",
@@ -132,38 +130,38 @@ const $l = ["aria-label"], Zl = {
       moreLayers: "{count} more",
       perLayer: "Places per layer",
       showPlaces: "Show {count} places",
-      ...s.labels
-    })), L = (e, t) => e.replace(/\{(\w+)\}/g, (o, l) => {
+      ...n.labels
+    })), C = (e, t) => e.replace(/\{(\w+)\}/g, (o, l) => {
       const a = t[l];
-      return a === void 0 ? o : typeof a == "number" ? new Intl.NumberFormat(s.locale).format(a) : a;
-    }), vt = Jo(), ft = S(), ce = S(), q = S(), Ke = S(), Ce = S(), pt = Be(), mt = Be(), yt = Be(), ho = Be(), ht = zl(ft), gt = n(() => ht.value > 0 && ht.value < 560), go = nl("(prefers-reduced-motion: reduce)"), F = (e) => go.value ? 0 : e, z = n(() => s.layers !== void 0), bo = n(() => Array.isArray(s.tiles) ? s.tiles : s.tiles ? [s.tiles] : []), Le = D(/* @__PURE__ */ new Map()), Oe = S();
-    w(() => s.layers, () => Le.value = /* @__PURE__ */ new Map()), w(() => s.shape, () => Oe.value = void 0);
-    const b = n(
-      () => z.value ? kl(ut(s.layers), Me.value, s.kinds, Le.value) : wl(ut(s.points), ut(s.features), bo.value, s.kinds)
-    ), N = n(() => b.value.features), B = n(() => b.value.tiles), ve = n(() => b.value.kinds), y = n(() => new Map([...N.value, ...b.value.live.flatMap((e) => e.features)].map((e) => [e.id, e])));
-    n(() => new Set(b.value.live.map((e) => e.layerId)));
-    const Te = (e) => e === void 0 ? void 0 : b.value.specs.get(e), je = (e) => b.value.specs.get(e)?.title ?? b.value.layers.find((t) => t.id === e)?.title ?? e, fe = (e) => dl(e, b.value.layers.find((t) => t.id === e.layerId)?.kind), Ue = n(() => N.value.filter((e) => !e.isShape).length > s.clusterAbove), bt = n(() => ({ ...s.clustering, radius: s.clustering?.radius ?? s.clusterRadius })), A = n(() => sl(bt.value, s.marker, b.value.layers.filter((e) => e.source === "features").length)), kt = (e) => ul(bt.value, s.marker, e.keys?.length ?? 0), wt = n(() => s.featureStyle ? (e) => s.featureStyle(fe(e)) : void 0), xt = n(() => s.center ?? (!z.value && !s.bounds ? [11.35, 46.5] : void 0)), It = n(() => s.styleUrl ?? Sl()), { map: _, status: zt, onStyleLoad: ko, setStyle: wo } = _l(ce, () => ({
+      return a === void 0 ? o : typeof a == "number" ? new Intl.NumberFormat(n.locale).format(a) : a;
+    }), vt = Jo(), ft = S(), ce = S(), W = S(), je = S(), _e = S(), pt = Be(), mt = Be(), yt = Be(), ho = Be(), ht = zl(ft), gt = s(() => ht.value > 0 && ht.value < 560), go = nl("(prefers-reduced-motion: reduce)"), F = (e) => go.value ? 0 : e, z = s(() => n.layers !== void 0), bo = s(() => Array.isArray(n.tiles) ? n.tiles : n.tiles ? [n.tiles] : []), Ce = D(/* @__PURE__ */ new Map()), Oe = S();
+    w(() => n.layers, () => Ce.value = /* @__PURE__ */ new Map()), w(() => n.shape, () => Oe.value = void 0);
+    const b = s(
+      () => z.value ? kl(it(n.layers), Le.value, n.kinds, Ce.value) : wl(it(n.points), it(n.features), bo.value, n.kinds)
+    ), N = s(() => b.value.features), B = s(() => b.value.tiles), ve = s(() => b.value.kinds), y = s(() => new Map([...N.value, ...b.value.live.flatMap((e) => e.features)].map((e) => [e.id, e])));
+    s(() => new Set(b.value.live.map((e) => e.layerId)));
+    const Te = (e) => e === void 0 ? void 0 : b.value.specs.get(e), Ue = (e) => b.value.specs.get(e)?.title ?? b.value.layers.find((t) => t.id === e)?.title ?? e, fe = (e) => dl(e, b.value.layers.find((t) => t.id === e.layerId)?.kind), De = s(() => N.value.filter((e) => !e.isShape).length > n.clusterAbove), bt = s(() => ({ ...n.clustering, radius: n.clustering?.radius ?? n.clusterRadius })), A = s(() => sl(bt.value, n.marker, b.value.layers.filter((e) => e.source === "features").length)), kt = (e) => ul(bt.value, n.marker, e.keys?.length ?? 0), wt = s(() => n.featureStyle ? (e) => n.featureStyle(fe(e)) : void 0), xt = s(() => n.center ?? (!z.value && !n.bounds ? [11.35, 46.5] : void 0)), It = s(() => n.styleUrl ?? Sl()), { map: M, status: zt, onStyleLoad: ko, setStyle: wo } = Ml(ce, () => ({
       style: It.value,
       center: xt.value,
-      zoom: s.zoom ?? (xt.value ? 8 : void 0),
-      minZoom: s.minZoom ?? (z.value ? 2 : void 0),
-      maxZoom: s.maxZoom ?? (z.value ? 18 : void 0),
-      locale: s.controlLabels,
-      attribution: s.attribution
-    })), St = n(() => Oe.value ? Oe.value.wkt : s.shape), _t = n(() => St.value ? xl(St.value) : void 0), De = n(() => _t.value?.shape);
+      zoom: n.zoom ?? (xt.value ? 8 : void 0),
+      minZoom: n.minZoom ?? (z.value ? 2 : void 0),
+      maxZoom: n.maxZoom ?? (z.value ? 18 : void 0),
+      locale: n.controlLabels,
+      attribution: n.attribution
+    })), St = s(() => Oe.value ? Oe.value.wkt : n.shape), Mt = s(() => St.value ? xl(St.value) : void 0), He = s(() => Mt.value?.shape);
     w(
-      _t,
+      Mt,
       (e) => {
-        e?.error && C("error", { code: "shape-invalid", message: e.error });
+        e?.error && _("error", { code: "shape-invalid", message: e.error });
       },
       { immediate: !0 }
     );
-    const k = D(), K = D(), R = S(), ae = S(), J = D(), Y = n(() => {
+    const k = D(), K = D(), R = S(), le = S(), J = D(), Y = s(() => {
       const e = i.value;
       if (e === void 0) return;
       const t = y.value.get(e) ?? (J.value?.id === e ? J.value : void 0);
       return t ? t.source : R.value === e ? K.value : void 0;
-    }), Mt = n(() => i.value !== void 0 && !y.value.has(i.value) && J.value?.id === i.value), W = n(() => {
+    }), Lt = s(() => i.value !== void 0 && !y.value.has(i.value) && J.value?.id === i.value), G = s(() => {
       const e = i.value;
       if (e === void 0) return;
       const t = y.value.get(e) ?? (J.value?.id === e ? J.value : void 0);
@@ -172,7 +170,7 @@ const $l = ["aria-label"], Zl = {
       if (!o) return;
       const l = "geometry" in o;
       return {
-        layerId: ae.value ?? "",
+        layerId: le.value ?? "",
         id: k.value?.id ?? o.id,
         title: o.label,
         kind: o.kind,
@@ -194,15 +192,15 @@ const $l = ["aria-label"], Zl = {
           geometry: "geometry" in o ? o.geometry : { type: "Point", coordinates: [o.lng, o.lat] }
         };
     }
-    const Ct = n(() => Te(W.value?.layerId));
+    const _t = s(() => Te(G.value?.layerId));
     let g;
-    const M = D([]), j = S(), G = D(), $e = S(), pe = S(!1), v = S(), O = S(), V = S(!1), me = S(""), He = S(""), U = D();
-    let ye, Ze = !1, Lt = "", Ot = !1, he = 0, ee = "api", T, qe, ne;
+    const L = D([]), j = S(), X = D(), $e = S(), pe = S(!1), v = S(), O = S(), V = S(!1), me = S(""), qe = S(""), U = D();
+    let ye, Ze = !1, Ct = "", Ot = !1, he = 0, ee = "api", T, We, ae;
     const Io = () => ({
       features: N.value,
       parts: b.value.parts,
       live: b.value.live,
-      clustering: Ue.value,
+      clustering: De.value,
       clusterSettings: A.value,
       tileRadius: kt,
       layers: b.value.layers,
@@ -211,36 +209,36 @@ const $l = ["aria-label"], Zl = {
       activeKind: Y.value?.kind,
       activeId: i.value,
       activeTileId: k.value?.tiles ? k.value.id : i.value,
-      interactive: s.selectable,
-      area: De.value,
+      interactive: n.selectable,
+      area: He.value,
       featureStyle: wt.value,
       groups: Zt.value,
-      expandZoom: s.groupOptions?.expandZoom,
-      promoteOnSelect: s.groupOptions?.promoteOnSelect
-    }), $ = (e) => e.id === void 0 ? void 0 : e.tiles && z.value && e.layerId ? Re(e.layerId, e.id) : e.id, We = (e) => {
-      const t = L(c.value.cluster, { count: e.count }), o = e.layerCounts ? Object.entries(e.layerCounts).sort((l, a) => a[1] - l[1]).map(([l, a]) => `${je(l)} ${a}`) : [];
+      expandZoom: n.groupOptions?.expandZoom,
+      promoteOnSelect: n.groupOptions?.promoteOnSelect
+    }), $ = (e) => e.id === void 0 ? void 0 : e.tiles && z.value && e.layerId ? Ve(e.layerId, e.id) : e.id, Ge = (e) => {
+      const t = C(c.value.cluster, { count: e.count }), o = e.layerCounts ? Object.entries(e.layerCounts).sort((l, a) => a[1] - l[1]).map(([l, a]) => `${Ue(l)} ${a}`) : [];
       return o.length > 1 ? `${t} (${o.join(", ")})` : t;
-    }, ge = n(() => {
-      let e = M.value;
+    }, ge = s(() => {
+      let e = L.value;
       const t = j.value?.center;
       return e.length > po && t && (e = [...e].sort((o, l) => de([o.lng, o.lat], t) - de([l.lng, l.lat], t)).slice(0, po)), [...e].sort((o, l) => o.lng - l.lng || l.lat - o.lat);
-    }), Tt = (e) => e.type === "cluster" ? We(e) : e.type === "group" ? L(c.value.groupHere, { count: e.count }) : e.label, X = n(() => {
+    }), Tt = (e) => e.type === "cluster" ? Ge(e) : e.type === "group" ? C(c.value.groupHere, { count: e.count }) : e.label, Q = s(() => {
       const e = ge.value;
       return e.find((t) => t.key === $e.value) ?? e.find((t) => $(t) !== void 0 && $(t) === i.value) ?? e[0];
-    }), $t = (e) => `${yt}-${ge.value.indexOf(e)}`, be = n(() => !s.grouping && !N.value.some((e) => e.parentId) ? [] : hl(N.value.map(fe), s.grouping)), Ge = n(() => {
+    }), $t = (e) => `${yt}-${ge.value.indexOf(e)}`, be = s(() => !n.grouping && !N.value.some((e) => e.parentId) ? [] : hl(N.value.map(fe), n.grouping)), Xe = s(() => {
       const e = /* @__PURE__ */ new Map();
       for (const t of y.value.values()) e.set(t.recordId, [...e.get(t.recordId) ?? [], t]);
       return e;
     });
     function Ee(e) {
-      const t = gl(e), o = (Ge.value.get(e.parent ?? t[0] ?? "") ?? [])[0]?.layerId, l = [];
+      const t = gl(e), o = (Xe.value.get(e.parent ?? t[0] ?? "") ?? [])[0]?.layerId, l = [];
       for (const a of t) {
-        const r = Ge.value.get(a) ?? [], d = r.find((u) => u.layerId === o) ?? r[0];
+        const r = Xe.value.get(a) ?? [], d = r.find((u) => u.layerId === o) ?? r[0];
         d && !l.includes(d) && l.push(d);
       }
       return l;
     }
-    const Zt = n(
+    const Zt = s(
       () => be.value.map((e) => {
         const t = Ee(e), o = e.parent ? t.find((l) => l.recordId === e.parent) : void 0;
         return { id: e.id, keys: t.filter((l) => !l.isShape).map((l) => l.id), parent: o?.id };
@@ -248,10 +246,10 @@ const $l = ["aria-label"], Zl = {
     );
     function zo(e = !1) {
       if (g) {
-        if (M.value = g.inView(), ye) {
+        if (L.value = g.inView(), ye) {
           const [t, o] = ye;
           ye = void 0;
-          const l = [...M.value].sort((a, r) => de([a.lng, a.lat], [t, o]) - de([r.lng, r.lat], [t, o]))[0];
+          const l = [...L.value].sort((a, r) => de([a.lng, a.lat], [t, o]) - de([r.lng, r.lat], [t, o]))[0];
           l && ($e.value = l.key);
         }
         So(e);
@@ -271,10 +269,10 @@ const $l = ["aria-label"], Zl = {
         T = void 0;
         return;
       }
-      const t = T, o = M.value.find((l) => l.type !== "cluster" && $(l) === t);
-      o ? (T = void 0, k.value = o, K.value = o.feature, R.value = t, ae.value = o.layerId, g?.markSelected(o.tiles ? o.id : t, o), g?.look(), Rt()) : e && (T = void 0, C("error", { code: "selection-not-found", message: t }), i.value = void 0);
+      const t = T, o = L.value.find((l) => l.type !== "cluster" && $(l) === t);
+      o ? (T = void 0, k.value = o, K.value = o.feature, R.value = t, le.value = o.layerId, g?.markSelected(o.tiles ? o.id : t, o), g?.look(), Rt()) : e && (T = void 0, _("error", { code: "selection-not-found", message: t }), i.value = void 0);
     }
-    const _o = () => {
+    const Mo = () => {
       const e = [], t = uo(N.value);
       t && e.push(t);
       for (const o of B.value) o.bounds && e.push(o.bounds);
@@ -285,41 +283,41 @@ const $l = ["aria-label"], Zl = {
       B.value.length && Number.isFinite(t) && e.getZoom() < t && e.setZoom(t);
     }
     function Ft(e) {
-      const t = _.value;
+      const t = M.value;
       if (!t) return;
       if (z.value) {
-        if (!s.fit || Ot) return;
-        const a = _o();
+        if (!n.fit || Ot) return;
+        const a = Mo();
         if (!a) return;
         Ot = !0, t.fitBounds([[a[0], a[1]], [a[2], a[3]]], { padding: 40, maxZoom: 15, duration: e ? F(400) : 0 }), Et(t);
         return;
       }
       const o = uo(N.value), l = N.value.map((a) => a.id).join("|");
-      !s.fitToData || !o || l === Lt || (Lt = l, t.fitBounds([[o[0], o[1]], [o[2], o[3]]], { padding: { top: 90, right: 50, bottom: 30, left: 50 }, maxZoom: 14, duration: e ? F(400) : 0 }));
+      !n.fitToData || !o || l === Ct || (Ct = l, t.fitBounds([[o[0], o[1]], [o[2], o[3]]], { padding: { top: 90, right: 50, bottom: 30, left: 50 }, maxZoom: 14, duration: e ? F(400) : 0 }));
     }
     function Nt(e) {
-      if (!s.bounds) return;
-      const [t, o, l, a] = s.bounds;
+      if (!n.bounds) return;
+      const [t, o, l, a] = n.bounds;
       e.fitBounds([[t, o], [l, a]], { padding: 40, maxZoom: 15, duration: 0 }), Et(e);
     }
-    function Xe(e) {
+    function Qe(e) {
       const t = e.getBounds(), o = [t.getWest(), t.getSouth(), t.getEast(), t.getNorth()], l = e.getCenter();
       return j.value = { bounds: o, center: [l.lng, l.lat], zoom: e.getZoom() }, o;
     }
-    function Qe() {
-      ne && clearTimeout(ne), ne = setTimeout(() => {
-        ne = void 0;
+    function Je() {
+      ae && clearTimeout(ae), ae = setTimeout(() => {
+        ae = void 0;
         const e = j.value;
-        e && C("state", { center: e.center, zoom: e.zoom, bounds: e.bounds, selected: i.value, layers: z.value ? Me.value ?? b.value.layers.map((t) => t.id) : [] });
+        e && _("state", { center: e.center, zoom: e.zoom, bounds: e.bounds, selected: i.value, layers: z.value ? Le.value ?? b.value.layers.map((t) => t.id) : [] });
       }, 200);
     }
-    function Mo(e) {
+    function Lo(e) {
       const { marker: t } = A.value, o = dt(t);
       return e.live || t.shape === "dot" ? [(e.live ? 16 : 16 * t.size) / 2 + 4, -9] : [34.5 * o + 2, -68 * o * 0.65];
     }
     function Bt(e, t) {
-      const o = _.value;
-      !e || !o || (t ? e.setOffset(Mo(t)).setLngLat([t.lng, t.lat]).addTo(o) : e.remove());
+      const o = M.value;
+      !e || !o || (t ? e.setOffset(Lo(t)).setLngLat([t.lng, t.lat]).addTo(o) : e.remove());
     }
     ko((e, t) => {
       if (!g) {
@@ -331,21 +329,21 @@ const $l = ["aria-label"], Zl = {
               $e.value = d.key, qt(d, "pointer", u.shift);
             },
             hover: (d) => {
-              G.value = d, C("hover", { feature: d ? xo(d) : void 0, layer: Te(d?.layerId) });
+              X.value = d, _("hover", { feature: d ? xo(d) : void 0, layer: Te(d?.layerId) });
             },
-            warn: (d, u) => C("error", { code: "data-ignored", layerId: d, message: u })
+            warn: (d, u) => _("error", { code: "data-ignored", layerId: d, message: u })
           },
           ce.value
         );
         const o = () => Object.assign(document.createElement("div"), { style: "pointer-events:none" }), [l, a] = [o(), o()], r = (d) => new t.Marker({ element: d, anchor: "top-left", offset: [36.5, -44] });
         U.value = { hover: r(l), selected: r(a), hoverElement: l, selectedElement: a }, e.on("movestart", () => {
-          G.value && (G.value = void 0, C("hover", { feature: void 0, layer: void 0 }));
+          X.value && (X.value = void 0, _("hover", { feature: void 0, layer: void 0 }));
         }), e.on("idle", () => ke(!0)), e.on("moveend", () => {
-          ke(), C("boundschange", Xe(e)), Qe();
-        }), Xe(e), C("ready", e);
+          ke(), _("boundschange", Qe(e)), Je();
+        }), Qe(e), _("ready", e);
       }
-      g.install(), g.look(), g.markSelected(k.value?.tiles ? k.value.id : i.value, k.value), s.bounds && Nt(e), Ft(!1), ke();
-    }), w(() => s.bounds, () => _.value && Nt(_.value)), w([b, Ue, A, wt, De, Zt], () => {
+      g.install(), g.look(), g.markSelected(k.value?.tiles ? k.value.id : i.value, k.value), n.bounds && Nt(e), Ft(!1), ke();
+    }), w(() => n.bounds, () => M.value && Nt(M.value)), w([b, De, A, wt, He, Zt], () => {
       g?.sync(), Ft(!0), ke();
     }), w(It, (e) => wo(e)), w(
       [y, i],
@@ -361,29 +359,29 @@ const $l = ["aria-label"], Zl = {
       },
       { immediate: !0 }
     );
-    const Je = n(() => {
-      const e = G.value ?? (pe.value ? X.value : void 0);
+    const Ye = s(() => {
+      const e = X.value ?? (pe.value ? Q.value : void 0);
       return e?.type === "point" && $(e) !== i.value ? e : void 0;
-    }), Ye = n(() => M.value.find((e) => e.type === "point" && $(e) === i.value));
-    w(Je, (e) => Bt(U.value?.hover, e)), w(Ye, (e) => Bt(U.value?.selected, e));
+    }), et = s(() => L.value.find((e) => e.type === "point" && $(e) === i.value));
+    w(Ye, (e) => Bt(U.value?.hover, e)), w(et, (e) => Bt(U.value?.selected, e));
     const Ne = D([]);
-    function Co(e) {
+    function _o(e) {
       const { marker: t } = A.value;
       return e?.live || t.shape === "dot" ? { dot: e?.live ? 16 : 16 * t.size } : { extra: e?.extra ?? 0, scale: dt(t) };
     }
     function At() {
-      const e = pe.value ? X.value : void 0, t = [];
+      const e = pe.value ? Q.value : void 0, t = [];
       e && (e.type === "point" || e.type === "cluster" || e.type === "group") && t.push([e.lng, e.lat]);
       for (const o of Ne.value) {
-        const l = y.value.get(o), a = l ? void 0 : M.value.find((r) => r.type === "point" && $(r) === o);
+        const l = y.value.get(o), a = l ? void 0 : L.value.find((r) => r.type === "point" && $(r) === o);
         l && !l.isShape ? t.push(l.position) : a && t.push([a.lng, a.lat]);
       }
-      g?.ring(t, Co(e)), g?.markFocused(e);
+      g?.ring(t, _o(e)), g?.markFocused(e);
     }
-    w([X, pe, Ne], At), w(M, () => Ne.value.length && At()), w([G, i], () => g?.groupLink(G.value?.type === "point" && G.value.id ? G.value.id : i.value));
+    w([Q, pe, Ne], At), w(L, () => Ne.value.length && At()), w([X, i], () => g?.groupLink(X.value?.type === "point" && X.value.id ? X.value.id : i.value));
     const Pt = /* @__PURE__ */ new Set();
     w(
-      [b, () => s.kinds],
+      [b, () => n.kinds],
       () => {
         if (typeof process > "u" || process.env.NODE_ENV === "production") return;
         const e = /* @__PURE__ */ new Set();
@@ -397,25 +395,25 @@ const $l = ["aria-label"], Zl = {
       },
       { immediate: !0 }
     );
-    const et = n(() => (z.value ? [...new Set(b.value.layers.map((t) => t.kind))] : Object.keys(ve.value)).flatMap((t) => {
+    const tt = s(() => (z.value ? [...new Set(b.value.layers.map((t) => t.kind))] : Object.keys(ve.value)).flatMap((t) => {
       const o = ve.value[t];
       return o?.label ? [{ kind: t, label: o.label, color: vo(t, ve.value, ce.value) }] : [];
-    })), Lo = n(() => !!vt.legend || (z.value ? et.value.length > 1 : et.value.length > 0));
+    })), Co = s(() => n.showLegend && (!!vt.legend || (z.value ? tt.value.length > 1 : tt.value.length > 0)));
     function we(e) {
-      He.value = "", le(() => He.value = e);
+      qe.value = "", oe(() => qe.value = e);
     }
     function Rt() {
-      const e = W.value;
-      e && (qe = e, C("select", { feature: e, layer: Te(e.layerId), source: ee }), ee = "api");
+      const e = G.value;
+      e && (We = e, _("select", { feature: e, layer: Te(e.layerId), source: ee }), ee = "api");
     }
-    const Vt = n(() => new Set(B.value.flatMap((e) => [e.layerId, ...(e.keys ?? []).map((t) => t.id)]))), Kt = (e) => [...b.value.specs.keys()].filter((t) => e.startsWith(`${t}:`)).sort((t, o) => o.length - t.length)[0];
+    const Vt = s(() => new Set(B.value.flatMap((e) => [e.layerId, ...(e.keys ?? []).map((t) => t.id)]))), Kt = (e) => [...b.value.specs.keys()].filter((t) => e.startsWith(`${t}:`)).sort((t, o) => o.length - t.length)[0];
     let P;
-    const tt = (e) => Vt.value.has(Kt(e) ?? "") || !z.value && B.value.length > 0, jt = (e) => {
-      const t = z.value && !tt(e) ? Kt(e) : void 0;
+    const ot = (e) => Vt.value.has(Kt(e) ?? "") || !z.value && B.value.length > 0, jt = (e) => {
+      const t = z.value && !ot(e) ? Kt(e) : void 0;
       return t !== void 0 && [...y.value.values()].some((o) => o.layerId === t);
     };
     function Ut(e) {
-      P = void 0, C("error", { code: "selection-not-found", message: e }), i.value = void 0;
+      P = void 0, _("error", { code: "selection-not-found", message: e }), i.value = void 0;
     }
     function Dt(e) {
       T = e, P = void 0, Fe = !1, ke();
@@ -423,30 +421,30 @@ const $l = ["aria-label"], Zl = {
     function Ht(e, t) {
       const o = y.value.get(e);
       if (Rt(), t) return;
-      we(L(c.value.chosen, { label: o?.label ?? K.value?.label ?? e }));
-      const l = _.value;
-      if (!l || !s.centerOnSelect) return;
+      we(C(c.value.chosen, { label: o?.label ?? K.value?.label ?? e }));
+      const l = M.value;
+      if (!l || !n.centerOnSelect) return;
       if (!o) {
         k.value && R.value === e && l.easeTo({ center: [k.value.lng, k.value.lat], duration: F(500) });
         return;
       }
       if (o.isShape) {
-        const [r, d, u, f] = o.bbox, Z = Xe(l);
-        _e([r, d], Z) && _e([u, f], Z) ? l.easeTo({ center: o.position, duration: F(500) }) : l.fitBounds([[r, d], [u, f]], { padding: 60, maxZoom: 16, duration: F(500) });
+        const [r, d, u, f] = o.bbox, Z = Qe(l);
+        Me([r, d], Z) && Me([u, f], Z) ? l.easeTo({ center: o.position, duration: F(500) }) : l.fitBounds([[r, d], [u, f]], { padding: 60, maxZoom: 16, duration: F(500) });
         return;
       }
-      const a = !M.value.some((r) => $(r) === e && r.type === "point");
+      const a = !L.value.some((r) => $(r) === e && r.type === "point");
       l.easeTo({
         center: o.position,
-        zoom: a && Ue.value ? Math.max(l.getZoom(), A.value.clientMaxZoom + 1) : l.getZoom(),
+        zoom: a && De.value ? Math.max(l.getZoom(), A.value.clientMaxZoom + 1) : l.getZoom(),
         duration: F(500)
       });
     }
     w(i, (e, t) => {
-      if (T !== e && (T = void 0), e === void 0 ? (K.value = void 0, k.value = void 0, R.value = void 0, P = void 0, t !== void 0 && C("clear", { previous: qe }), qe = void 0) : Ze || (v.value = void 0, O.value = void 0), Ze = !1, g?.look(), g?.markSelected(k.value?.tiles ? k.value.id : e, k.value), Qe(), e === void 0 || e === t) return;
+      if (T !== e && (T = void 0), e === void 0 ? (K.value = void 0, k.value = void 0, R.value = void 0, P = void 0, t !== void 0 && _("clear", { previous: We }), We = void 0) : Ze || (v.value = void 0, O.value = void 0), Ze = !1, g?.look(), g?.markSelected(k.value?.tiles ? k.value.id : e, k.value), Je(), e === void 0 || e === t) return;
       const o = !g && t === void 0;
       if (!y.value.has(e) && R.value !== e) {
-        tt(e) ? Dt(e) : jt(e) ? Ut(e) : P = e;
+        ot(e) ? Dt(e) : jt(e) ? Ut(e) : P = e;
         return;
       }
       Ht(e, o);
@@ -456,16 +454,16 @@ const $l = ["aria-label"], Zl = {
       y.value.has(e) ? (P = void 0, Ht(e, !1)) : jt(e) && Ut(e);
     }), w(Vt, () => {
       const e = P ?? T;
-      e === void 0 || i.value !== e || (tt(e) ? P !== void 0 && Dt(e) : T !== void 0 && (P = T, T = void 0));
-    }), w(Me, () => Qe());
+      e === void 0 || i.value !== e || (ot(e) ? P !== void 0 && Dt(e) : T !== void 0 && (P = T, T = void 0));
+    }), w(Le, () => Je());
     function qt(e, t, o = !1) {
       if (e.type === "group") {
         const a = be.value.find((r) => r.id === e.groupId);
-        a && at(a, t === "keyboard");
+        a && nt(a, t === "keyboard");
         return;
       }
       if (e.type === "cluster") {
-        o ? lt(e, t === "keyboard") : Oo(e, t === "keyboard");
+        o ? at(e, t === "keyboard") : Oo(e, t === "keyboard");
         return;
       }
       const l = $(e);
@@ -474,24 +472,24 @@ const $l = ["aria-label"], Zl = {
           i.value = void 0;
           return;
         }
-        ee = t, k.value = e, K.value = y.value.has(l) ? void 0 : e.feature, R.value = l, ae.value = e.layerId, i.value = l, le(() => q.value?.focus());
+        ee = t, k.value = e, K.value = y.value.has(l) ? void 0 : e.feature, R.value = l, le.value = e.layerId, i.value = l, oe(() => W.value?.focus());
       }
     }
     const Wt = (e) => e.tiles ? A.value.tileMaxZoom : A.value.clientMaxZoom + 1;
     async function Oo(e, t) {
-      const o = _.value;
+      const o = M.value;
       if (!o || !g) return;
       const l = Math.min(await g.clusterZoom(e), Wt(e));
-      if (l <= o.getZoom() + 0.01) return lt(e, t);
-      ye = [e.lng, e.lat], v.value = void 0, o.easeTo({ center: [e.lng, e.lat], zoom: l, duration: F(600) }), we(L(c.value.zoomed, { count: e.count })), Gt(e);
+      if (l <= o.getZoom() + 0.01) return at(e, t);
+      ye = [e.lng, e.lat], v.value = void 0, o.easeTo({ center: [e.lng, e.lat], zoom: l, duration: F(600) }), we(C(c.value.zoomed, { count: e.count })), Gt(e);
     }
     const xe = D();
-    let ot;
+    let lt;
     function Gt(e) {
-      ot && clearTimeout(ot), xe.value = e, e && (ot = setTimeout(() => xe.value = void 0, 8e3));
+      lt && clearTimeout(lt), xe.value = e, e && (lt = setTimeout(() => xe.value = void 0, 8e3));
     }
     function To(e, t) {
-      const o = vl(t), l = e.zoom ?? _.value?.getZoom() ?? j.value?.zoom ?? 0, a = e.tiles ? B.value.find((u) => u.id === e.sourceId) : void 0, r = a ? kt(a) : A.value.radius;
+      const o = vl(t), l = e.zoom ?? M.value?.getZoom() ?? j.value?.zoom ?? 0, a = e.tiles ? B.value.find((u) => u.id === e.sourceId) : void 0, r = a ? kt(a) : A.value.radius;
       if (o) return { count: e.count, bbox: io(o).map((u) => fl(u)), shape: { type: "Polygon", coordinates: [o] }, center: [e.lng, e.lat] };
       const d = pl([e.lng, e.lat], l, r);
       return { count: e.count, bbox: d, shape: co(d), center: [e.lng, e.lat] };
@@ -506,13 +504,13 @@ const $l = ["aria-label"], Zl = {
           const l = y.value.get(o.id);
           return { id: l?.recordId ?? o.id, title: o.label, layerId: l?.layerId ?? t.layerId };
         }),
-        zoom: t.zoom ?? _.value?.getZoom() ?? 0
+        zoom: t.zoom ?? M.value?.getZoom() ?? 0
       };
     }
-    async function lt(e, t) {
+    async function at(e, t) {
       i.value = void 0, O.value = void 0, V.value = !1, Gt(void 0);
       const o = { item: e, members: e.members ?? [], shown: ct, positions: [], more: e.clusterId !== void 0, loading: !1 };
-      v.value = o, we(We(e)), e.clusterId !== void 0 && await Qt(ra), v.value?.item.key === e.key && C("selectcluster", Xt(v.value)), t && await le(() => q.value?.focus());
+      v.value = o, we(Ge(e)), e.clusterId !== void 0 && await Qt(ra), v.value?.item.key === e.key && _("selectcluster", Xt(v.value)), t && await oe(() => W.value?.focus());
     }
     async function Qt(e = fo) {
       const t = v.value, o = g;
@@ -535,27 +533,27 @@ const $l = ["aria-label"], Zl = {
     }
     function Zo(e) {
       const t = be.value.find((o) => o.id === e);
-      return L(c.value.groupHere, { count: t ? Ee(t).length : 0 });
+      return C(c.value.groupHere, { count: t ? Ee(t).length : 0 });
     }
     function Eo(e) {
       const t = v.value;
       if (!t) return;
       if (e.id.startsWith("group:")) {
         const a = be.value.find((r) => r.id === e.id.slice(6));
-        a && at(a, !0);
+        a && nt(a, !0);
         return;
       }
       Ze = !0;
-      const o = y.value.get(e.id), l = o ? e.id : t.item.tiles && z.value && t.item.layerId ? Re(t.item.layerId, e.id) : e.id;
+      const o = y.value.get(e.id), l = o ? e.id : t.item.tiles && z.value && t.item.layerId ? Ve(t.item.layerId, e.id) : e.id;
       if (i.value === l) {
         i.value = void 0;
         return;
       }
-      ee = "list", k.value = void 0, R.value = l, ae.value = t.item.layerId, K.value = o ? void 0 : { id: e.id, label: e.label, lng: t.item.lng, lat: t.item.lat, kind: Fo(t.item), initial: void 0 }, i.value = l;
+      ee = "list", k.value = void 0, R.value = l, le.value = t.item.layerId, K.value = o ? void 0 : { id: e.id, label: e.label, lng: t.item.lng, lat: t.item.lat, kind: Fo(t.item), initial: void 0 }, i.value = l;
     }
     const Fo = (e) => B.value.find((t) => t.id === e.sourceId)?.kind;
     async function No() {
-      const e = v.value, t = _.value;
+      const e = v.value, t = M.value;
       if (!e || !t || !g) return;
       const { item: o } = e;
       ye = [o.lng, o.lat];
@@ -563,21 +561,21 @@ const $l = ["aria-label"], Zl = {
       t.easeTo({ center: [o.lng, o.lat], zoom: Math.min(l, Wt(o)), duration: F(500) }), v.value = void 0;
     }
     function Jt() {
-      i.value = void 0, le(() => q.value?.focus());
+      i.value = void 0, oe(() => W.value?.focus());
     }
-    function at(e, t = !0) {
+    function nt(e, t = !0) {
       i.value = void 0, v.value = void 0, V.value = !1;
       const l = Ee(e).map(fe), a = e.parent ? l.find((Z) => Z.id === e.parent) : void 0, r = l.flatMap((Z) => Z.geometry.type === "Point" ? [Z.geometry.coordinates] : []), d = r[0] ?? [0, 0], u = io(r) ?? [d[0], d[1], d[0], d[1]], f = { count: l.length, bbox: u, shape: co(u), center: [(u[0] + u[2]) / 2, (u[1] + u[3]) / 2] };
-      O.value = { group: e, members: l, parent: a, context: f }, we(L(c.value.groupHere, { count: l.length })), C("selectgroup", { group: e, members: l, parent: a, ...f }), t && le(() => q.value?.focus());
+      O.value = { group: e, members: l, parent: a, context: f }, we(C(c.value.groupHere, { count: l.length })), _("selectgroup", { group: e, members: l, parent: a, ...f }), t && oe(() => W.value?.focus());
     }
     function Yt(e) {
-      const t = y.value.get(e) ?? Ge.value.get(e)?.[0];
+      const t = y.value.get(e) ?? Xe.value.get(e)?.[0];
       t && (Ze = !0, ee = "list", k.value = void 0, i.value = t.id);
     }
     function Bo(e) {
       const t = ge.value;
       if (!t.length) return;
-      const o = Math.max(0, t.findIndex((r) => r.key === X.value?.key)), l = {
+      const o = Math.max(0, t.findIndex((r) => r.key === Q.value?.key)), l = {
         ArrowRight: t[o + 1],
         ArrowDown: t[o + 1],
         ArrowLeft: t[o - 1],
@@ -586,7 +584,7 @@ const $l = ["aria-label"], Zl = {
         End: t[t.length - 1]
       };
       if (e.key === "Enter" || e.key === " ") {
-        e.preventDefault(), X.value && s.selectable && qt(X.value, "keyboard", e.shiftKey);
+        e.preventDefault(), Q.value && n.selectable && qt(Q.value, "keyboard", e.shiftKey);
         return;
       }
       if (!(e.key in l)) return;
@@ -594,77 +592,77 @@ const $l = ["aria-label"], Zl = {
       const a = l[e.key];
       a && ($e.value = a.key);
     }
-    const nt = n(() => [...N.value, ...b.value.live.flatMap((e) => e.features)]), Ie = n(() => Math.max(1, s.listLimit)), ze = n(() => !z.value), Se = n(() => {
+    const st = s(() => [...N.value, ...b.value.live.flatMap((e) => e.features)]), Ie = s(() => Math.max(1, n.listLimit)), ze = s(() => !z.value), Se = s(() => {
       if (!V.value) return { rows: [], total: 0, inClusters: 0 };
       const e = me.value.trim(), t = [];
       let o = 0;
-      const l = nt.value;
+      const l = st.value;
       if (l.length) {
         let d;
         if (e && ze.value) {
           const u = il(l, e, Ie.value);
           d = u.items, o += u.total;
         } else {
-          const u = j.value, f = u ? l.filter((Z) => _e(Z.position, u.bounds)) : l;
+          const u = j.value, f = u ? l.filter((Z) => Me(Z.position, u.bounds)) : l;
           o += f.length, d = u ? f.sort((Z, oo) => de(Z.position, u.center) - de(oo.position, u.center)).slice(0, Ie.value) : f.slice(0, Ie.value);
         }
         for (const u of d) t.push({ key: `f:${u.id}`, label: u.label, id: u.id, feature: u.source });
       }
       let a = 0;
       if (B.value.length) {
-        const d = e.toLowerCase(), u = M.value.filter((f) => f.tiles && f.type !== "cluster" && (!e || !ze.value || f.label.toLowerCase().includes(d)));
-        a = M.value.filter((f) => f.tiles && f.type === "cluster").reduce((f, Z) => f + Z.count, 0), o += u.length;
+        const d = e.toLowerCase(), u = L.value.filter((f) => f.tiles && f.type !== "cluster" && (!e || !ze.value || f.label.toLowerCase().includes(d)));
+        a = L.value.filter((f) => f.tiles && f.type === "cluster").reduce((f, Z) => f + Z.count, 0), o += u.length;
         for (const f of u.slice(0, Ie.value)) t.push({ key: f.key, label: f.label, id: $(f), item: f, feature: f.feature });
       }
       const r = j.value;
       for (const d of be.value) {
         const u = Ee(d);
-        u.some((f) => !r || _e(f.position, r.bounds)) && t.push({ key: `g:${d.id}`, label: L(c.value.groupHere, { count: u.length }), group: d });
+        u.some((f) => !r || Me(f.position, r.bounds)) && t.push({ key: `g:${d.id}`, label: C(c.value.groupHere, { count: u.length }), group: d });
       }
       return { rows: t.slice(0, Ie.value), total: o, inClusters: a };
-    }), Ao = n(() => L(me.value.trim() && ze.value ? c.value.matches : c.value.inView, { shown: Se.value.rows.length, total: Se.value.total })), Po = n(() => Se.value.inClusters ? L(c.value.inClusters, { count: Se.value.inClusters }) : void 0), Ro = n(() => {
+    }), Ao = s(() => C(me.value.trim() && ze.value ? c.value.matches : c.value.inView, { shown: Se.value.rows.length, total: Se.value.total })), Po = s(() => Se.value.inClusters ? C(c.value.inClusters, { count: Se.value.inClusters }) : void 0), Ro = s(() => {
       const e = j.value;
-      return (e ? nt.value.filter((o) => _e(o.position, e.bounds)).length : nt.value.length) + M.value.filter((o) => o.tiles && o.type !== "cluster").length;
+      return (e ? st.value.filter((o) => Me(o.position, e.bounds)).length : st.value.length) + L.value.filter((o) => o.tiles && o.type !== "cluster").length;
     });
     function Vo(e) {
       if (e.group) {
-        at(e.group, !0);
+        nt(e.group, !0);
         return;
       }
-      e.id !== void 0 && (ee = "list", k.value = e.item, K.value = y.value.has(e.id) ? void 0 : e.feature, R.value = e.id, ae.value = e.item?.layerId, i.value = e.id, V.value = !1, le(() => (q.value ?? Ce.value?.querySelector("button"))?.focus()));
+      e.id !== void 0 && (ee = "list", k.value = e.item, K.value = y.value.has(e.id) ? void 0 : e.feature, R.value = e.id, le.value = e.item?.layerId, i.value = e.id, V.value = !1, oe(() => (W.value ?? _e.value?.querySelector("button"))?.focus()));
     }
-    const Ko = n(() => !!Y.value && (!!vt.detail || z.value)), se = n(() => Ko.value ? "detail" : O.value ? "group" : v.value ? "cluster" : void 0), st = n(() => se.value === "detail" ? Y.value?.label : se.value === "group" ? L(c.value.groupHere, { count: O.value.members.length }) : v.value ? We(v.value.item) : void 0), jo = n(() => {
+    const Ko = s(() => !!Y.value && (!!vt.detail || z.value)), ne = s(() => Ko.value ? "detail" : O.value ? "group" : v.value ? "cluster" : void 0), rt = s(() => ne.value === "detail" ? Y.value?.label : ne.value === "group" ? C(c.value.groupHere, { count: O.value.members.length }) : v.value ? Ge(v.value.item) : void 0), jo = s(() => {
       const e = v.value;
       return e && !e.more && e.members.length < (e.item.leaves ?? e.item.count) ? c.value.clusterPartial : void 0;
-    }), eo = n(() => Object.entries(v.value?.item.layerCounts ?? {}).sort((e, t) => t[1] - e[1]).map(([e, t]) => ({ id: e, title: je(e), count: t })));
-    function re() {
-      const e = !!q.value && q.value.contains(document.activeElement);
-      i.value = void 0, v.value = void 0, O.value = void 0, e && le(() => (Ke.value?.tabIndex === 0 ? Ke.value : Ce.value?.querySelector("button"))?.focus());
+    }), eo = s(() => Object.entries(v.value?.item.layerCounts ?? {}).sort((e, t) => t[1] - e[1]).map(([e, t]) => ({ id: e, title: Ue(e), count: t })));
+    function se() {
+      const e = !!W.value && W.value.contains(document.activeElement);
+      i.value = void 0, v.value = void 0, O.value = void 0, e && oe(() => (je.value?.tabIndex === 0 ? je.value : _e.value?.querySelector("button"))?.focus());
     }
     function Uo() {
-      V.value ? (V.value = !1, Ce.value?.querySelector("button")?.focus()) : (i.value !== void 0 || v.value || O.value) && re();
+      V.value ? (V.value = !1, _e.value?.querySelector("button")?.focus()) : (i.value !== void 0 || v.value || O.value) && se();
     }
-    const rt = n(() => {
-      const e = j.value?.zoom, t = e === void 0 ? void 0 : Ml(B.value, e, je);
+    const ut = s(() => {
+      const e = j.value?.zoom, t = e === void 0 ? void 0 : Ll(B.value, e, Ue);
       if (!t) return;
-      const o = Cl(t.titles, s.locale, (l) => L(c.value.moreLayers, { count: l }));
-      return { text: L(c.value.zoomToLayers, { layers: o }), minzoom: t.minzoom };
+      const o = _l(t.titles, n.locale, (l) => C(c.value.moreLayers, { count: l }));
+      return { text: C(c.value.zoomToLayers, { layers: o }), minzoom: t.minzoom };
     });
     function Do(e) {
-      _.value?.easeTo({ zoom: e, duration: F(600) });
+      M.value?.easeTo({ zoom: e, duration: F(600) });
     }
-    const Ho = n(() => z.value && b.value.layers.length === 0), to = n(() => {
-      const e = De.value;
+    const Ho = s(() => z.value && b.value.layers.length === 0), to = s(() => {
+      const e = He.value;
       if (!e || !j.value) return !1;
       const t = e.type === "Polygon" ? [e.coordinates] : e.coordinates, o = (l) => t.some((a) => cl(l, { coordinates: a }));
-      return !N.value.some((l) => o(l.position)) && !M.value.some((l) => o([l.lng, l.lat]));
+      return !N.value.some((l) => o(l.position)) && !L.value.some((l) => o([l.lng, l.lat]));
     });
     w(to, (e) => e && we(c.value.noneInArea));
     function qo() {
-      const e = _.value;
+      const e = M.value;
       if (!e) return [];
       const t = dt(A.value.marker);
-      return M.value.map((o) => {
+      return L.value.map((o) => {
         const { x: l, y: a } = e.project([o.lng, o.lat]), r = A.value.marker.shape === "dot", d = (r ? 16 : yl) * t, u = (r ? 16 : ml + (o.extra ?? 0)) * t, f = o.id === void 0 ? void 0 : y.value.get(o.id);
         return {
           key: $(o),
@@ -680,18 +678,18 @@ const $l = ["aria-label"], Zl = {
       });
     }
     function Wo(e, t) {
-      const o = z.value ? Re(e, t) : t, l = M.value.find((a) => a.type !== "cluster" && $(a) === o);
-      return !y.value.has(o) && !l ? !1 : (l && !y.value.has(o) && (k.value = l, K.value = l.feature, R.value = o, ae.value = l.layerId), ee = "api", i.value = o, !0);
+      const o = z.value ? Ve(e, t) : t, l = L.value.find((a) => a.type !== "cluster" && $(a) === o);
+      return !y.value.has(o) && !l ? !1 : (l && !y.value.has(o) && (k.value = l, K.value = l.feature, R.value = o, le.value = l.layerId), ee = "api", i.value = o, !0);
     }
     function Go(e) {
-      _.value?.fitBounds([[e[0], e[1]], [e[2], e[3]]], { padding: 40, maxZoom: 15, duration: F(1e3) });
+      M.value?.fitBounds([[e[0], e[1]], [e[2], e[3]]], { padding: 40, maxZoom: 15, duration: F(1e3) });
     }
     function Xo(e) {
-      _.value?.easeTo({ center: e.center, ...e.zoom !== void 0 ? { zoom: e.zoom } : {}, duration: F(1e3) });
+      M.value?.easeTo({ center: e.center, ...e.zoom !== void 0 ? { zoom: e.zoom } : {}, duration: F(1e3) });
     }
     return mo({
       /** The MapLibre `Map`, once created, for tools that draw on it. */
-      map: _,
+      map: M,
       featuresInView: qo,
       select: Wo,
       clearSelection: () => {
@@ -704,18 +702,18 @@ const $l = ["aria-label"], Zl = {
         Ne.value = e;
       },
       setLayerVisibility: (e) => {
-        Me.value = e;
+        Le.value = e;
       },
       /** Replaces the features of a `features` or `live` layer, as a page that does not rebuild its `layers` array would; the layer's own array applies again when the page passes `layers` again. */
       setFeatures: (e, t) => {
-        Le.value = new Map(Le.value).set(e, t);
+        Ce.value = new Map(Ce.value).set(e, t);
       },
       /** Shows an area given as WKT, or removes it with undefined; the `shape` prop applies again when it changes. */
       setArea: (e) => {
         Oe.value = { wkt: e };
       }
     }), Yo(() => {
-      he && cancelAnimationFrame(he), ne && clearTimeout(ne), g?.destroy(), U.value?.hover.remove(), U.value?.selected.remove();
+      he && cancelAnimationFrame(he), ae && clearTimeout(ae), g?.destroy(), U.value?.hover.remove(), U.value?.selected.remove();
     }), (e, t) => (p(), m("div", {
       ref_key: "root",
       ref: ft,
@@ -724,71 +722,71 @@ const $l = ["aria-label"], Zl = {
       class: "map-core relative isolate h-full min-h-80 w-full overflow-hidden rounded-control border border-line bg-surface-muted",
       onKeydown: el(Uo, ["esc"])
     }, [
-      I("div", {
+      x("div", {
         ref_key: "canvas",
         ref: ce,
         style: { position: "absolute", inset: "0" }
       }, null, 512),
-      E(zt) === "loading" ? (p(), m("p", Zl, h(c.value.loading), 1)) : E(zt) === "error" ? (p(), m("p", El, h(c.value.loadError), 1)) : x("", !0),
-      I("p", {
+      E(zt) === "loading" ? (p(), m("p", Zl, h(c.value.loading), 1)) : E(zt) === "error" ? (p(), m("p", El, h(c.value.loadError), 1)) : I("", !0),
+      x("p", {
         id: E(mt),
         class: "sr-only"
       }, h(c.value.keyboard), 9, Fl),
-      I("p", Nl, h(He.value), 1),
-      Q.selectable ? (p(), m("div", {
+      x("p", Nl, h(qe.value), 1),
+      q.selectable ? (p(), m("div", {
         key: 2,
         id: E(yt),
         ref_key: "proxy",
-        ref: Ke,
+        ref: je,
         role: "listbox",
         "aria-label": c.value.list,
         "aria-describedby": E(mt),
-        "aria-activedescendant": X.value ? $t(X.value) : void 0,
+        "aria-activedescendant": Q.value ? $t(Q.value) : void 0,
         tabindex: ge.value.length ? 0 : -1,
         class: "sr-only",
         onKeydown: Bo,
         onFocus: t[0] || (t[0] = (o) => pe.value = !0),
         onBlur: t[1] || (t[1] = (o) => pe.value = !1)
       }, [
-        (p(!0), m(ue, null, Ae(ge.value, (o) => (p(), m("div", {
+        (p(!0), m(re, null, Ae(ge.value, (o) => (p(), m("div", {
           id: $t(o),
           key: o.key,
           role: "option",
           "aria-selected": $(o) !== void 0 && $(o) === i.value
         }, h(Tt(o)), 9, Al))), 128))
-      ], 40, Bl)) : x("", !0),
-      U.value && Je.value ? (p(), Pe(ao, {
+      ], 40, Bl)) : I("", !0),
+      U.value && Ye.value ? (p(), Pe(ao, {
         key: 3,
         to: U.value.hoverElement
       }, [
-        I("span", Pl, h(Je.value.label), 1)
-      ], 8, ["to"])) : x("", !0),
-      U.value && Ye.value ? (p(), Pe(ao, {
+        x("span", Pl, h(Ye.value.label), 1)
+      ], 8, ["to"])) : I("", !0),
+      U.value && et.value ? (p(), Pe(ao, {
         key: 4,
         to: U.value.selectedElement
       }, [
-        I("span", Rl, h(Ye.value.label), 1)
-      ], 8, ["to"])) : x("", !0),
-      Q.showList || e.$slots.toolbar ? (p(), m("div", Vl, [
-        I("div", Kl, [
-          Q.showList ? (p(), m("span", {
+        x("span", Rl, h(et.value.label), 1)
+      ], 8, ["to"])) : I("", !0),
+      q.showList || e.$slots.toolbar ? (p(), m("div", Vl, [
+        x("div", Kl, [
+          q.showList ? (p(), m("span", {
             key: 0,
             ref_key: "listToggle",
-            ref: Ce,
+            ref: _e,
             class: "inline-flex"
           }, [
-            te(Ve, {
+            te(Ke, {
               size: "sm",
               "aria-expanded": V.value,
               "aria-controls": E(pt),
               onClick: t[2] || (t[2] = (o) => V.value = !V.value)
             }, {
-              default: ie(() => [
-                oe(h(c.value.list) + " (" + h(Ro.value) + ") ", 1)
+              default: ue(() => [
+                ie(h(c.value.list) + " (" + h(Ro.value) + ") ", 1)
               ]),
               _: 1
             }, 8, ["aria-expanded", "aria-controls"])
-          ], 512)) : x("", !0),
+          ], 512)) : I("", !0),
           H(e.$slots, "toolbar")
         ]),
         V.value ? (p(), Pe(Tl, {
@@ -807,162 +805,170 @@ const $l = ["aria-label"], Zl = {
         }, tl({ _: 2 }, [
           e.$slots.header ? {
             name: "header",
-            fn: ie(() => [
+            fn: ue(() => [
               H(e.$slots, "header")
             ]),
             key: "0"
           } : void 0
-        ]), 1032, ["id", "query", "rows", "summary", "search-label", "searchable", "note", "empty", "selected"])) : x("", !0)
-      ])) : x("", !0),
-      I("div", jl, [
+        ]), 1032, ["id", "query", "rows", "summary", "search-label", "searchable", "note", "empty", "selected"])) : I("", !0)
+      ])) : I("", !0),
+      x("div", {
+        role: "status",
+        class: Re([
+          "pointer-events-none absolute left-3 z-10 flex max-w-[calc(100%-4.5rem)] flex-col items-start gap-1 text-body-sm sm:left-1/2 sm:top-3 sm:max-w-[calc(100%-8rem)] sm:-translate-x-1/2 sm:items-center",
+          // Below the toolbar row on a phone, where the two would meet; at the top when there is no toolbar.
+          q.showList || e.$slots.toolbar ? "top-14" : "top-3"
+        ])
+      }, [
         H(e.$slots, "status"),
-        Ho.value ? (p(), m("div", Ul, [
+        Ho.value ? (p(), m("div", jl, [
           H(e.$slots, "empty", {}, () => [
-            oe(h(c.value.nothingOn), 1)
+            ie(h(c.value.nothingOn), 1)
           ])
-        ])) : x("", !0),
-        rt.value ? (p(), m("div", Dl, [
-          oe(h(rt.value.text) + " ", 1),
-          te(Ve, {
+        ])) : I("", !0),
+        ut.value ? (p(), m("div", Ul, [
+          x("span", Dl, h(ut.value.text), 1),
+          te(Ke, {
+            class: "shrink-0",
             size: "xs",
-            onClick: t[5] || (t[5] = (o) => Do(rt.value.minzoom))
+            onClick: t[5] || (t[5] = (o) => Do(ut.value.minzoom))
           }, {
-            default: ie(() => [
-              oe(h(c.value.zoomIn), 1)
+            default: ue(() => [
+              ie(h(c.value.zoomIn), 1)
             ]),
             _: 1
           })
-        ])) : x("", !0),
+        ])) : I("", !0),
         xe.value ? (p(), m("div", Hl, [
-          te(Ve, {
+          te(Ke, {
             size: "xs",
-            onClick: t[6] || (t[6] = (o) => lt(xe.value, !0))
+            onClick: t[6] || (t[6] = (o) => at(xe.value, !0))
           }, {
-            default: ie(() => [
-              oe(h(L(c.value.showPlaces, { count: xe.value.count })), 1)
+            default: ue(() => [
+              ie(h(C(c.value.showPlaces, { count: xe.value.count })), 1)
             ]),
             _: 1
           })
-        ])) : x("", !0),
-        to.value ? (p(), m("div", ql, h(c.value.noneInArea), 1)) : x("", !0)
-      ]),
-      Lo.value && !(gt.value && se.value) ? (p(), m("div", Wl, [
+        ])) : I("", !0),
+        to.value ? (p(), m("div", ql, h(c.value.noneInArea), 1)) : I("", !0)
+      ], 2),
+      Co.value && !(gt.value && ne.value) ? (p(), m("div", Wl, [
         H(e.$slots, "legend", {}, () => [
-          I("ul", Gl, [
-            (p(!0), m(ue, null, Ae(et.value, (o) => (p(), m("li", {
+          x("ul", Gl, [
+            (p(!0), m(re, null, Ae(tt.value, (o) => (p(), m("li", {
               key: o.kind,
               class: "flex items-center gap-2"
             }, [
-              I("span", {
+              x("span", {
                 class: "size-3 shrink-0 rounded-full border border-ink",
                 style: ol({ background: o.color }),
                 "aria-hidden": "true"
               }, null, 4),
-              oe(h(o.label), 1)
+              ie(h(o.label), 1)
             ]))), 128))
           ])
         ])
-      ])) : x("", !0),
-      se.value ? (p(), m("aside", {
+      ])) : I("", !0),
+      ne.value ? (p(), m("aside", {
         key: 7,
         ref_key: "panel",
-        ref: q,
+        ref: W,
         role: "dialog",
         "aria-modal": "false",
         tabindex: "-1",
-        "aria-label": st.value,
-        class: it([
+        "aria-label": rt.value,
+        class: Re([
           "absolute z-20 overflow-auto border border-line bg-surface p-4 outline-none",
           gt.value ? "inset-x-0 bottom-7 max-h-[70%] rounded-t-control border-x-0" : "bottom-3 left-3 max-h-[calc(100%-1.5rem)] w-80 max-w-[calc(100%-1.5rem)] rounded-control"
         ])
       }, [
-        I("button", {
+        x("button", {
           type: "button",
           "aria-label": c.value.close,
           title: c.value.close,
-          class: it(["absolute right-2 top-2 inline-flex size-9 items-center justify-center rounded-control text-ink hover:bg-surface-muted", E(ro)]),
-          onClick: re
+          class: Re(["absolute right-2 top-2 inline-flex size-9 items-center justify-center rounded-control text-ink hover:bg-surface-muted", E(ro)]),
+          onClick: se
         }, [
           te(E(ll), {
             class: "size-4",
             "aria-hidden": "true"
           })
         ], 10, Ql),
-        se.value === "detail" && Y.value && W.value ? (p(), m(ue, { key: 0 }, [
-          v.value ? (p(), Pe(Ve, {
+        ne.value === "detail" && Y.value && G.value ? (p(), m(re, { key: 0 }, [
+          v.value ? (p(), Pe(Ke, {
             key: 0,
             size: "xs",
             variant: "ghost",
             class: "mb-2 -ml-1.5",
             onClick: Jt
           }, {
-            leading: ie(() => [
+            leading: ue(() => [
               te(E(al), { "aria-hidden": "true" })
             ]),
-            default: ie(() => [
-              oe(" " + h(c.value.back), 1)
+            default: ue(() => [
+              ie(" " + h(c.value.back), 1)
             ]),
             _: 1
-          })) : x("", !0),
-          I("div", Jl, [
+          })) : I("", !0),
+          x("div", Jl, [
             H(e.$slots, "detail", {
               point: Y.value,
               feature: Y.value,
-              record: W.value,
-              layer: Ct.value,
-              close: re,
+              record: G.value,
+              layer: _t.value,
+              close: se,
               back: v.value ? Jt : void 0,
-              gone: Mt.value
+              gone: Lt.value
             }, () => [
               te(Ol, {
                 "heading-id": E(ho),
-                title: W.value.title,
-                kind: W.value.kind,
-                properties: W.value.properties,
-                fields: Q.detailFields
+                title: G.value.title,
+                kind: G.value.kind,
+                properties: G.value.properties,
+                fields: q.detailFields
               }, null, 8, ["heading-id", "title", "kind", "properties", "fields"])
             ]),
-            Mt.value ? (p(), m("p", Yl, h(c.value.noLongerReported), 1)) : x("", !0),
+            Lt.value ? (p(), m("p", Yl, h(c.value.noLongerReported), 1)) : I("", !0),
             e.$slots.actions ? (p(), m("div", ea, [
               H(e.$slots, "actions", {
                 feature: Y.value,
-                record: W.value,
-                layer: Ct.value,
-                close: re
+                record: G.value,
+                layer: _t.value,
+                close: se
               })
-            ])) : x("", !0)
+            ])) : I("", !0)
           ])
-        ], 64)) : se.value === "group" && O.value ? H(e.$slots, "group", no({
+        ], 64)) : ne.value === "group" && O.value ? H(e.$slots, "group", no({
           group: O.value.group,
           members: O.value.members,
           parent: O.value.parent
         }, O.value.context, {
-          close: re,
+          close: se,
           select: Yt
         }), () => [
-          I("h3", ta, h(st.value), 1),
-          I("ul", oa, [
-            (p(!0), m(ue, null, Ae(O.value.members, (o) => (p(), m("li", {
+          x("h3", ta, h(rt.value), 1),
+          x("ul", oa, [
+            (p(!0), m(re, null, Ae(O.value.members, (o) => (p(), m("li", {
               key: o.layerId + o.id
             }, [
-              I("button", {
+              x("button", {
                 type: "button",
-                class: it(["block w-full rounded-inner px-2 py-2 text-left text-body text-ink hover:bg-surface-muted pointer-coarse:min-h-touch", E(ro)]),
-                onClick: (l) => Yt(o.layerId ? E(Re)(o.layerId, o.id) : o.id)
+                class: Re(["block w-full rounded-inner px-2 py-2 text-left text-body text-ink hover:bg-surface-muted pointer-coarse:min-h-touch", E(ro)]),
+                onClick: (l) => Yt(o.layerId ? E(Ve)(o.layerId, o.id) : o.id)
               }, h(o.title), 11, la)
             ]))), 128))
           ])
-        ], void 0, 1) : v.value ? H(e.$slots, "cluster", no(Xt(v.value), { close: re }), () => [
-          I("h3", aa, h(st.value), 1),
-          eo.value.length > 1 ? (p(), m(ue, { key: 0 }, [
-            I("p", na, h(c.value.perLayer), 1),
-            I("ul", sa, [
-              (p(!0), m(ue, null, Ae(eo.value, (o) => (p(), m("li", {
+        ], void 0, 1) : v.value ? H(e.$slots, "cluster", no(Xt(v.value), { close: se }), () => [
+          x("h3", aa, h(rt.value), 1),
+          eo.value.length > 1 ? (p(), m(re, { key: 0 }, [
+            x("p", na, h(c.value.perLayer), 1),
+            x("ul", sa, [
+              (p(!0), m(re, null, Ae(eo.value, (o) => (p(), m("li", {
                 key: o.id
               }, h(o.title) + ": " + h(o.count), 1))), 128))
             ])
-          ], 64)) : x("", !0),
-          te(Ll, {
+          ], 64)) : I("", !0),
+          te(Cl, {
             members: v.value.members.slice(0, v.value.shown),
             "zoom-label": c.value.zoomIn,
             "more-label": c.value.showMore,
@@ -974,11 +980,11 @@ const $l = ["aria-label"], Zl = {
             onZoom: No,
             onMore: $o
           }, null, 8, ["members", "zoom-label", "more-label", "partial", "more", "loading", "selected"])
-        ], void 0, 2) : x("", !0)
-      ], 10, Xl)) : x("", !0)
+        ], void 0, 2) : I("", !0)
+      ], 10, Xl)) : I("", !0)
     ], 40, $l));
   }
 });
 export {
-  Ca as default
+  _a as default
 };

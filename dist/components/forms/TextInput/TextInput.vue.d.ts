@@ -11,6 +11,8 @@ type __VLS_Props = {
 type __VLS_Slots = {
     /** Decorative icon inside the left edge, sized to the input; hidden from assistive tech and it adds left padding. */
     leading?: () => unknown;
+    /** Interactive control inside the right edge, such as a clear button; it adds right padding and, unlike `leading`, is reachable by keyboard and pointer; it follows the input in the tab order. */
+    trailing?: () => unknown;
 };
 type __VLS_ModelProps = {
     /** Text content of the input; updates on every keystroke. */

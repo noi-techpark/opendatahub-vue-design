@@ -23,7 +23,8 @@ export type { AreaFilterValue, MapAreaFilterLabels } from './components/maps/Map
 export { default as GeometryEditor } from './components/maps/GeometryEditor/GeometryEditor.vue';
 export type { GeometryEditorError, GeometryEditorLabels } from './components/maps/GeometryEditor/GeometryEditor.vue';
 export { default as MapLayerRail } from './components/maps/MapLayerRail/MapLayerRail.vue';
-export type { MapLayer, MapLayerEntry, MapLayerListing } from './components/maps/MapLayerRail/MapLayerRail.vue';
+export { default as MapLayerList } from './components/maps/MapLayerList/MapLayerList.vue';
+export type { MapLayer, MapLayerEntry, MapLayerListing } from './components/maps/MapLayerList/MapLayerList.vue';
 export { default as MapLayerFilters } from './components/maps/MapLayerFilters/MapLayerFilters.vue';
 export type { MapLayerFiltersLabels } from './components/maps/MapLayerFilters/MapLayerFilters.vue';
 export { layerFilterProblem, restrictLayerFilter } from './utils/maps/layerFilters';

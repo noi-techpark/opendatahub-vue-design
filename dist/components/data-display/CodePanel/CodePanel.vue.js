@@ -1,19 +1,19 @@
-import { defineComponent as C, useModel as T, computed as h, openBlock as t, createBlock as r, unref as n, withCtx as m, createElementVNode as x, createElementBlock as l, Fragment as v, renderList as f, normalizeClass as b, createTextVNode as B, toDisplayString as u, createCommentVNode as p, mergeModels as M } from "vue";
+import { defineComponent as C, useModel as T, computed as h, openBlock as t, createBlock as r, unref as s, withCtx as m, createElementVNode as x, createElementBlock as l, Fragment as v, renderList as f, normalizeClass as y, createTextVNode as B, toDisplayString as u, createCommentVNode as p, mergeModels as M } from "vue";
 import { TabsRoot as N, TabsList as V, TabsTrigger as F, TabsContent as E } from "reka-ui";
 import { focusRing as k } from "../../../utils/classes.js";
 import H from "../../actions/CopyButton/CopyButton.vue.js";
-import { highlightLines as R } from "./highlight.js";
-const S = { class: "flex flex-wrap items-center justify-between gap-x-4 gap-y-1 border-b border-line bg-surface px-4" }, q = { class: "ml-auto flex items-center gap-3 py-1.5" }, z = {
+import { highlightLines as I } from "./highlight.js";
+const O = { class: "flex flex-wrap items-center justify-between gap-x-4 gap-y-1 border-b border-line bg-surface px-4" }, R = { class: "ml-auto flex items-center gap-3 py-1.5" }, S = {
   key: 0,
   class: "text-body font-semibold text-accent"
-}, D = ["aria-label"], P = {
+}, q = ["aria-label"], z = {
   key: 0,
   class: "mr-4 w-6 shrink-0 select-none text-right text-ink-subtle",
   "aria-hidden": "true"
-}, U = ["innerHTML"], $ = {
+}, D = ["innerHTML"], P = {
   key: 2,
   class: "whitespace-pre"
-}, O = /* @__PURE__ */ C({
+}, K = /* @__PURE__ */ C({
   __name: "CodePanel",
   props: /* @__PURE__ */ M({
     code: {},
@@ -25,6 +25,7 @@ const S = { class: "flex flex-wrap items-center justify-between gap-x-4 gap-y-1 
     status: {},
     copyable: { type: Boolean, default: !0 },
     copyLabel: { default: "Copy" },
+    copyIconOnly: { type: Boolean, default: !1 },
     copiedLabel: { default: "Copied" },
     copyFailedLabel: { default: "Copy failed" }
   }, {
@@ -33,9 +34,9 @@ const S = { class: "flex flex-wrap items-center justify-between gap-x-4 gap-y-1 
   }),
   emits: ["update:tab"],
   setup(e) {
-    const d = e, g = T(e, "tab"), y = h(() => d.tabs ?? [{ value: "code", label: d.label, code: d.code ?? "", language: d.language }]), s = h(() => y.value.find((o) => o.value === g.value) ?? y.value[0]), _ = h(() => s.value ? R(s.value.code, s.value.language) : void 0);
-    function w(o) {
-      const c = o === s.value ? _.value : void 0;
+    const d = e, g = T(e, "tab"), b = h(() => d.tabs ?? [{ value: "code", label: d.label, code: d.code ?? "", language: d.language }]), n = h(() => b.value.find((o) => o.value === g.value) ?? b.value[0]), w = h(() => n.value ? I(n.value.code, n.value.language) : void 0);
+    function _(o) {
+      const c = o === n.value ? w.value : void 0;
       return o.code.split(`
 `).map((a, i) => ({ text: a, html: c?.[i] }));
     }
@@ -48,25 +49,25 @@ const S = { class: "flex flex-wrap items-center justify-between gap-x-4 gap-y-1 
       "[&_[class*=hljs-built]]:text-syntax-type [&_.hljs-type]:text-syntax-type [&_.hljs-attr]:text-syntax-type [&_.hljs-attribute]:text-syntax-type [&_.hljs-name]:text-syntax-type",
       "[&_.hljs-meta]:text-syntax-meta [&_.hljs-variable]:text-syntax-meta [&_.hljs-template-variable]:text-syntax-meta"
     ].join(" ");
-    return (o, c) => (t(), r(n(N), {
-      "model-value": s.value?.value,
+    return (o, c) => (t(), r(s(N), {
+      "model-value": n.value?.value,
       class: "min-w-0 overflow-hidden rounded-control border border-line bg-surface-sunken",
       "onUpdate:modelValue": c[0] || (c[0] = (a) => g.value = String(a))
     }, {
       default: m(() => [
-        x("div", S, [
-          e.tabs ? (t(), r(n(V), {
+        x("div", O, [
+          e.tabs ? (t(), r(s(V), {
             key: 0,
             "aria-label": e.label,
             class: "-mb-px flex flex-wrap gap-x-5"
           }, {
             default: m(() => [
-              (t(!0), l(v, null, f(e.tabs, (a) => (t(), r(n(F), {
+              (t(!0), l(v, null, f(e.tabs, (a) => (t(), r(s(F), {
                 key: a.value,
                 value: a.value,
-                class: b([
+                class: y([
                   "inline-flex min-h-touch items-center whitespace-nowrap border-b-2 border-transparent py-2 text-ui text-ink-muted hover:text-ink data-[state=active]:border-accent data-[state=active]:font-bold data-[state=active]:text-ink",
-                  n(k)
+                  s(k)
                 ])
               }, {
                 default: m(() => [
@@ -78,21 +79,22 @@ const S = { class: "flex flex-wrap items-center justify-between gap-x-4 gap-y-1 
             _: 1
           }, 8, ["aria-label"])) : (t(), l("p", {
             key: 1,
-            class: b(e.hideLabel ? "sr-only" : "py-2.5 text-body-sm font-bold text-ink-muted")
+            class: y(e.hideLabel ? "sr-only" : "py-2.5 text-body-sm font-bold text-ink-muted")
           }, u(e.label), 3)),
-          x("div", q, [
-            e.status ? (t(), l("span", z, u(e.status), 1)) : p("", !0),
-            e.copyable && s.value ? (t(), r(H, {
+          x("div", R, [
+            e.status ? (t(), l("span", S, u(e.status), 1)) : p("", !0),
+            e.copyable && n.value ? (t(), r(H, {
               key: 1,
-              value: s.value.code,
+              value: n.value.code,
               label: e.copyLabel,
               "copied-label": e.copiedLabel,
               "failed-label": e.copyFailedLabel,
+              "icon-only": e.copyIconOnly,
               variant: "secondary"
-            }, null, 8, ["value", "label", "copied-label", "failed-label"])) : p("", !0)
+            }, null, 8, ["value", "label", "copied-label", "failed-label", "icon-only"])) : p("", !0)
           ])
         ]),
-        (t(!0), l(v, null, f(y.value, (a) => (t(), r(n(E), {
+        (t(!0), l(v, null, f(b.value, (a) => (t(), r(s(E), {
           key: a.value,
           value: a.value,
           class: "focus-visible:outline-none"
@@ -102,24 +104,24 @@ const S = { class: "flex flex-wrap items-center justify-between gap-x-4 gap-y-1 
               role: "region",
               "aria-label": a.label,
               tabindex: "0",
-              class: b(["overflow-x-auto overflow-y-hidden py-4", n(k)])
+              class: y(["overflow-x-auto overflow-y-hidden py-4", s(k)])
             }, [
               x("ol", {
-                class: b(["m-0 min-w-max list-none p-0 font-mono text-body-sm leading-relaxed", n(L)])
+                class: y(["m-0 min-w-max list-none p-0 font-mono text-body-sm leading-relaxed", s(L)])
               }, [
-                (t(!0), l(v, null, f(w(a), (i, j) => (t(), l("li", {
+                (t(!0), l(v, null, f(_(a), (i, j) => (t(), l("li", {
                   key: j,
                   class: "flex min-h-[1lh] px-4"
                 }, [
-                  e.lineNumbers ? (t(), l("span", P, u(j + 1), 1)) : p("", !0),
+                  e.lineNumbers ? (t(), l("span", z, u(j + 1), 1)) : p("", !0),
                   i.html !== void 0 ? (t(), l("span", {
                     key: 1,
                     class: "whitespace-pre",
                     innerHTML: i.html
-                  }, null, 8, U)) : (t(), l("span", $, u(i.text), 1))
+                  }, null, 8, D)) : (t(), l("span", P, u(i.text), 1))
                 ]))), 128))
               ], 2)
-            ], 10, D)
+            ], 10, q)
           ]),
           _: 2
         }, 1032, ["value"]))), 128))
@@ -129,5 +131,5 @@ const S = { class: "flex flex-wrap items-center justify-between gap-x-4 gap-y-1 
   }
 });
 export {
-  O as default
+  K as default
 };

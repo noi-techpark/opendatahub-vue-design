@@ -12,6 +12,8 @@ type __VLS_Props = {
     sortLabel?: string;
     /** Visible text in front of the selected sort option; hidden from assistive tech, so keep it short. */
     sortPrefix?: string;
+    /** Accessible name and tooltip of the button that empties the field while it holds text; pass a translation. Without it the field has no clear button and Escape does not clear it. */
+    clearLabel?: string;
 };
 type __VLS_ModelProps = {
     /** Current text of the search field; updates on every keystroke, not only on submit. */
@@ -22,13 +24,16 @@ type __VLS_ModelProps = {
 type __VLS_PublicProps = __VLS_Props & __VLS_ModelProps;
 declare const __VLS_export: import('vue').DefineComponent<__VLS_PublicProps, {}, {}, {}, {}, import('vue').ComponentOptionsMixin, import('vue').ComponentOptionsMixin, {
     submit: (query: string) => any;
+    clear: () => any;
     "update:query": (value: string) => any;
     "update:sort": (value: string | undefined) => any;
 }, string, import('vue').PublicProps, Readonly<__VLS_PublicProps> & Readonly<{
     onSubmit?: ((query: string) => any) | undefined;
+    onClear?: (() => any) | undefined;
     "onUpdate:query"?: ((value: string) => any) | undefined;
     "onUpdate:sort"?: ((value: string | undefined) => any) | undefined;
 }>, {
+    clearLabel: string;
     inputLabel: string;
     submitLabel: string;
     sortLabel: string;

@@ -1,25 +1,28 @@
-import { defineComponent as x, useModel as C, computed as B, openBlock as t, createElementBlock as l, normalizeClass as w, createElementVNode as s, createVNode as m, withCtx as d, createTextVNode as o, toDisplayString as i, createBlock as c, createCommentVNode as a, unref as b, resolveDynamicComponent as $, Fragment as k, renderList as y, renderSlot as I, mergeModels as h } from "vue";
-import { Bell as z, Bookmark as F } from "@lucide/vue";
-import { stretchedLink as M } from "../../../utils/classes.js";
-import N from "../../../components/actions/Button/Button.vue.js";
-import V from "../../../components/actions/IconButton/IconButton.vue.js";
-import D from "../../../components/actions/SmartLink/SmartLink.vue.js";
-import L from "../../../components/data-display/Tag/Tag.vue.js";
-const S = { class: "flex items-center justify-between gap-2" }, T = {
+import { defineComponent as C, useModel as B, computed as $, openBlock as t, createElementBlock as l, normalizeClass as h, createElementVNode as u, createVNode as d, withCtx as r, createTextVNode as o, toDisplayString as n, createBlock as m, createCommentVNode as a, unref as g, resolveDynamicComponent as x, Fragment as c, renderList as w, renderSlot as I, mergeModels as L } from "vue";
+import { Bell as z, Bookmark as T } from "@lucide/vue";
+import { stretchedLink as p } from "../../../utils/classes.js";
+import F from "../../../components/actions/Button/Button.vue.js";
+import M from "../../../components/actions/IconButton/IconButton.vue.js";
+import N from "../../../components/actions/SmartLink/SmartLink.vue.js";
+import v from "../../../components/data-display/Tag/Tag.vue.js";
+const V = { class: "flex items-center justify-between gap-2" }, D = {
   key: 0,
   class: "relative z-10 flex items-center gap-1.5"
-}, p = {
+}, S = {
   key: 0,
   class: "mt-2.5 flex flex-wrap gap-1.5"
-}, E = ["lang"], P = { class: "mt-auto pt-4" }, j = { class: "flex flex-col gap-1 border-t border-line pt-2.5 text-body-sm" }, q = { key: 0 }, A = { key: 1 }, G = {
-  key: 2,
-  class: "flex items-center gap-1.5"
-}, H = {
+}, E = ["lang"], P = { class: "mt-auto pt-4" }, j = { class: "flex flex-col gap-1 border-t border-line pt-2.5 text-body-sm" }, q = { key: 0 }, A = {
+  key: 1,
+  class: "flex flex-wrap gap-1.5"
+}, G = { key: 2 }, H = {
   key: 3,
+  class: "flex items-center gap-1.5"
+}, J = {
+  key: 4,
   class: "text-ink-muted"
-}, X = /* @__PURE__ */ x({
+}, Y = /* @__PURE__ */ C({
   __name: "DatasetCard",
-  props: /* @__PURE__ */ h({
+  props: /* @__PURE__ */ L({
     title: {},
     href: {},
     category: {},
@@ -29,6 +32,7 @@ const S = { class: "flex items-center justify-between gap-2" }, T = {
     tags: { default: () => [] },
     distributionCount: {},
     distributionTypes: { default: () => [] },
+    typeChips: { type: Boolean, default: !1 },
     knownIssues: {},
     meta: {},
     following: { type: Boolean },
@@ -48,53 +52,53 @@ const S = { class: "flex items-center justify-between gap-2" }, T = {
     bookmarked: { type: Boolean, default: !1 },
     bookmarkedModifiers: {}
   }),
-  emits: /* @__PURE__ */ h(["preview"], ["update:bookmarked"]),
+  emits: /* @__PURE__ */ L(["preview"], ["update:bookmarked"]),
   setup(e) {
-    const f = e, u = C(e, "bookmarked"), g = B(
-      () => f.distributionCount === void 0 ? "" : f.distributionsLabel(f.distributionCount)
+    const b = e, f = B(e, "bookmarked"), k = $(
+      () => b.distributionCount === void 0 ? "" : b.distributionsLabel(b.distributionCount)
     );
-    return (v, r) => (t(), l("article", {
-      class: w([
+    return (y, s) => (t(), l("article", {
+      class: h([
         "relative flex h-full flex-col rounded-control border bg-surface transition-colors",
         e.previewing ? "border-2 border-ink p-[19px]" : "border-line p-5 hover:border-line-strong"
       ])
     }, [
-      s("div", S, [
-        m(L, { tone: "plain" }, {
-          default: d(() => [
-            o(i(e.category), 1)
+      u("div", V, [
+        d(v, { tone: "plain" }, {
+          default: r(() => [
+            o(n(e.category), 1)
           ]),
           _: 1
         }),
-        e.previewable || e.following || e.bookmarkable ? (t(), l("div", T, [
-          e.previewable ? (t(), c(N, {
+        e.previewable || e.following || e.bookmarkable ? (t(), l("div", D, [
+          e.previewable ? (t(), m(F, {
             key: 0,
             size: "xs",
             variant: e.previewing ? "primary" : "secondary",
             "aria-pressed": e.previewing ? !0 : void 0,
-            onClick: r[0] || (r[0] = (n) => v.$emit("preview"))
+            onClick: s[0] || (s[0] = (i) => y.$emit("preview"))
           }, {
-            default: d(() => [
-              o(i(e.previewing ? e.previewingLabel : e.previewLabel), 1)
+            default: r(() => [
+              o(n(e.previewing ? e.previewingLabel : e.previewLabel), 1)
             ]),
             _: 1
           }, 8, ["variant", "aria-pressed"])) : a("", !0),
-          e.following ? (t(), c(b(z), {
+          e.following ? (t(), m(g(z), {
             key: 1,
             class: "size-[18px] text-ink",
             role: "img",
             "aria-label": e.followingLabel
           }, null, 8, ["aria-label"])) : a("", !0),
-          e.bookmarkable ? (t(), c(V, {
+          e.bookmarkable ? (t(), m(M, {
             key: 2,
             label: e.bookmarkLabel,
-            pressed: u.value,
-            onClick: r[1] || (r[1] = (n) => u.value = !u.value)
+            pressed: f.value,
+            onClick: s[1] || (s[1] = (i) => f.value = !f.value)
           }, {
-            default: d(() => [
-              m(b(F), {
+            default: r(() => [
+              d(g(T), {
                 class: "size-5",
-                fill: u.value ? "currentColor" : "none",
+                fill: f.value ? "currentColor" : "none",
                 "aria-hidden": "true"
               }, null, 8, ["fill"])
             ]),
@@ -102,33 +106,37 @@ const S = { class: "flex items-center justify-between gap-2" }, T = {
           }, 8, ["label", "pressed"])) : a("", !0)
         ])) : a("", !0)
       ]),
-      (t(), c($(`h${e.headingLevel}`), {
+      (t(), m(x(`h${e.headingLevel}`), {
         class: "mt-2.5 text-title-sm",
         lang: e.titleLang
       }, {
-        default: d(() => [
-          m(D, {
+        default: r(() => [
+          d(N, {
             href: e.href,
-            class: w(b(M))
+            class: h(g(p))
           }, {
-            default: d(() => [
-              o(i(e.title), 1)
+            default: r(() => [
+              o(n(e.title), 1)
             ]),
             _: 1
           }, 8, ["href", "class"])
         ]),
         _: 1
       }, 8, ["lang"])),
-      e.tags.length ? (t(), l("ul", p, [
-        (t(!0), l(k, null, y(e.tags, (n) => (t(), l("li", {
-          key: n.label,
+      e.tags.length ? (t(), l("ul", S, [
+        (t(!0), l(c, null, w(e.tags, (i) => (t(), l("li", {
+          key: i.label,
           class: "min-w-0 max-w-full"
         }, [
-          m(L, {
-            tone: n.tone
+          d(v, {
+            tone: i.tone
           }, {
-            default: d(() => [
-              o(i(n.label), 1)
+            default: r(() => [
+              i.icon ? (t(), m(x(i.icon), {
+                key: 0,
+                "aria-hidden": "true"
+              })) : a("", !0),
+              o(n(i.label), 1)
             ]),
             _: 2
           }, 1032, ["tone"])
@@ -138,33 +146,46 @@ const S = { class: "flex items-center justify-between gap-2" }, T = {
         key: 1,
         class: "mt-2.5 text-body text-ink-muted",
         lang: e.descriptionLang
-      }, i(e.description), 9, E)) : a("", !0),
-      s("div", P, [
-        s("div", j, [
-          g.value ? (t(), l("p", q, [
-            s("strong", null, i(g.value), 1),
-            (t(!0), l(k, null, y(e.distributionTypes, (n) => (t(), l(k, { key: n }, [
-              o(" · " + i(n), 1)
+      }, n(e.description), 9, E)) : a("", !0),
+      u("div", P, [
+        u("div", j, [
+          k.value ? (t(), l("p", q, [
+            u("strong", null, n(k.value), 1),
+            e.typeChips ? a("", !0) : (t(!0), l(c, { key: 0 }, w(e.distributionTypes, (i) => (t(), l(c, { key: i }, [
+              o(" · " + n(i), 1)
             ], 64))), 128))
           ])) : a("", !0),
-          e.matchIn ? (t(), l("p", A, [
-            o(i(e.matchInLabel) + ": ", 1),
-            s("strong", null, i(e.matchIn), 1)
+          k.value && e.typeChips && e.distributionTypes.length ? (t(), l("ul", A, [
+            (t(!0), l(c, null, w(e.distributionTypes, (i) => (t(), l("li", {
+              key: i,
+              class: "min-w-0 max-w-full"
+            }, [
+              d(v, { tone: "muted" }, {
+                default: r(() => [
+                  o(n(i), 1)
+                ]),
+                _: 2
+              }, 1024)
+            ]))), 128))
           ])) : a("", !0),
-          e.knownIssues ? (t(), l("p", G, [
-            r[2] || (r[2] = s("span", {
+          e.matchIn ? (t(), l("p", G, [
+            o(n(e.matchInLabel) + ": ", 1),
+            u("strong", null, n(e.matchIn), 1)
+          ])) : a("", !0),
+          e.knownIssues ? (t(), l("p", H, [
+            s[2] || (s[2] = u("span", {
               class: "size-2 shrink-0 rounded-full bg-warning-dot",
               "aria-hidden": "true"
             }, null, -1)),
-            o(" " + i(e.knownIssuesLabel(e.knownIssues)), 1)
+            o(" " + n(e.knownIssuesLabel(e.knownIssues)), 1)
           ])) : a("", !0),
-          e.meta ? (t(), l("p", H, i(e.meta), 1)) : a("", !0),
-          I(v.$slots, "default")
+          e.meta ? (t(), l("p", J, n(e.meta), 1)) : a("", !0),
+          I(y.$slots, "default")
         ])
       ])
     ], 2));
   }
 });
 export {
-  X as default
+  Y as default
 };

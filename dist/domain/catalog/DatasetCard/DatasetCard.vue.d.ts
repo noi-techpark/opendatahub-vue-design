@@ -1,9 +1,12 @@
+import { Component } from 'vue';
 import { TagTone } from '../../../components/data-display/Tag/Tag.vue';
 export interface DatasetTag {
     /** Tag text, such as "Open" or "Archived"; it is also the key in a list of tags, so keep it unique. */
     label: string;
     /** Colour treatment of the tag; see Tag. */
     tone: TagTone;
+    /** Icon drawn before the label, such as a lock for access on request; decorative, the label carries the meaning. */
+    icon?: Component;
 }
 type __VLS_Props = {
     /** Dataset name; it is the heading and the link that the whole card activates. */
@@ -24,6 +27,8 @@ type __VLS_Props = {
     distributionCount?: number;
     /** Formats appended to the distribution line, e.g. "CSV", "JSON"; only shown when `distributionCount` is set. */
     distributionTypes?: string[];
+    /** Draws `distributionTypes` as a row of chips under the distribution line instead of appending them to it, so each type reads as one unit. */
+    typeChips?: boolean;
     /** Number of distributions with a known issue; the line is omitted when 0 or undefined. */
     knownIssues?: number;
     /** Free-form muted footer line, e.g. the update date or time coverage. */
@@ -73,6 +78,7 @@ declare const __VLS_base: import('vue').DefineComponent<__VLS_PublicProps, {}, {
 }>, {
     tags: DatasetTag[];
     distributionTypes: string[];
+    typeChips: boolean;
     headingLevel: 2 | 3 | 4;
     previewable: boolean;
     bookmarkable: boolean;

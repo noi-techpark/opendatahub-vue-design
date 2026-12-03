@@ -32,11 +32,11 @@ type __VLS_Props = {
 type __VLS_Slots = {
     /** Trail above the header, e.g. a Breadcrumb; omitted when empty. */
     breadcrumb?: () => unknown;
-    /** Tags above the title: access, lifecycle, real-time. */
+    /** Tags on the row above the title, after the link back to the dataset: access, lifecycle, real-time. */
     badges?: () => unknown;
     /** Buttons at the end of the header, such as download or bookmark; the actions note is drawn below them. */
     actions?: () => unknown;
-    /** Text after the switcher: update time, version, providers. */
+    /** Text under the description, after the switcher: version, providers. */
     meta?: () => unknown;
 };
 declare const __VLS_base: import('vue').DefineComponent<__VLS_Props, {}, {}, {}, {}, import('vue').ComponentOptionsMixin, import('vue').ComponentOptionsMixin, {}, string, import('vue').PublicProps, Readonly<__VLS_Props> & Readonly<{}>, {

@@ -43,6 +43,13 @@ declare const __VLS_export: <Row extends Record<string, unknown>>(__VLS_props: N
         dense?: boolean;
         /** Tailwind `min-w-*` class of the wide table; below it the table scrolls sideways. */
         minWidth?: string;
+        /**
+         * The whole row opens its page. A cell holds the real link, marked `data-row-link`, which stays the
+         * one link keyboard and screen-reader users reach; a click elsewhere in the row (or card) is passed
+         * to it, unless it lands on a control of the row or ends a text selection, so text can still be
+         * selected and nested buttons and links keep working. Rows shade on hover.
+         */
+        linkedRows?: boolean;
         /** `aria-level` of each card's title below `md`; match it to the heading above the table so the outline has no gaps. */
         cardHeadingLevel?: 2 | 3 | 4 | 5 | 6;
     }> & (typeof globalThis extends {
