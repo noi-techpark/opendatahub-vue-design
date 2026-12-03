@@ -225,7 +225,7 @@ describe('AppHeader accessible names', () => {
     const wrapper = mount(AppHeader, { props: { productName: 'Open Data Hub / Console' } })
     const wordmark = wrapper.get('a[href="/"]')
     expect(wordmark.attributes('aria-label')).toBeUndefined()
-    expect(wordmark.findAll('span').map((line) => [line.text(), line.attributes('aria-hidden')])).toEqual([
+    expect(wordmark.findAll('span.block').map((line) => [line.text(), line.attributes('aria-hidden')])).toEqual([
       ['Open Data Hub', undefined],
       ['Console', undefined],
     ])

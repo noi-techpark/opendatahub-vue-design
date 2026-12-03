@@ -25,6 +25,7 @@ import logoSrc from '../../../assets/odh-logo.svg'
 import { containerPadding, focusRing } from '../../../utils/classes'
 import { useLinkComponent } from '../../../utils/link'
 import Avatar from '../../data-display/Avatar/Avatar.vue'
+import Wordmark from '../../data-display/Wordmark/Wordmark.vue'
 import Drawer from '../../overlays/Drawer/Drawer.vue'
 import IconButton from '../../actions/IconButton/IconButton.vue'
 import SmartLink from '../../actions/SmartLink/SmartLink.vue'
@@ -155,15 +156,11 @@ function linkAttrs(item: NavItem) {
         :is="homeTo ? routedLink : SmartLink"
         v-bind="homeTo ? { to: homeTo } : { href: homeHref }"
         :class="[
-          'inline-block shrink-0 rounded-[2px] border-2 border-primary px-2 py-1 no-underline text-ui font-bold uppercase leading-[15px] tracking-[0.15px] text-primary',
+          'inline-flex shrink-0 rounded-control no-underline',
           focusRing,
         ]"
       >
-        <span
-          v-for="line in wordmarkLines"
-          :key="line"
-          class="block"
-        >{{ line }}</span>
+        <Wordmark :lines="wordmarkLines" :min-lines="2" />
       </component>
       <slot name="environment" />
 
