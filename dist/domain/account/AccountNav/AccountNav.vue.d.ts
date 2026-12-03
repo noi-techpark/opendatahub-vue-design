@@ -16,6 +16,8 @@ export interface AccountNavItem {
     external?: boolean;
     /** Two-letter mark of a tool, drawn in a square. */
     badge?: string;
+    /** Icon drawn before the label; ignored when `badge` is set. */
+    icon?: Component;
     /** Indents the item as a child of the one above it. */
     nested?: boolean;
 }
@@ -38,7 +40,7 @@ export interface AccountNavUser {
 type __VLS_Props = {
     /** Sections of the sidebar in order; a group's `label` is drawn as its heading and names the section. */
     groups: AccountNavGroup[];
-    /** Identity block above the groups; hidden when omitted. */
+    /** Identity block at the bottom, under the footer; hidden when omitted. */
     user?: AccountNavUser;
     /** Accessible name of the navigation landmark; pass a translation. */
     label?: string;
@@ -48,7 +50,7 @@ type __VLS_Props = {
     linkAs?: string | Component;
 };
 type __VLS_Slots = {
-    /** Pinned to the bottom of the sidebar under a divider, e.g. a sign-out button; drawn only when provided. */
+    /** Pinned to the bottom of the sidebar under a divider, above the identity block; drawn only when provided. */
     footer?: () => unknown;
 };
 declare const __VLS_base: import('vue').DefineComponent<__VLS_Props, {}, {}, {}, {}, import('vue').ComponentOptionsMixin, import('vue').ComponentOptionsMixin, {}, string, import('vue').PublicProps, Readonly<__VLS_Props> & Readonly<{}>, {
