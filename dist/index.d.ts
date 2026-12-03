@@ -72,6 +72,7 @@ export { default as AppShell } from './components/layout/AppShell/AppShell.vue';
 export { default as SiteShell } from './components/layout/SiteShell/SiteShell.vue';
 export { default as NotFoundPage } from './components/layout/NotFoundPage/NotFoundPage.vue';
 export { default as ErrorPage } from './components/layout/ErrorPage/ErrorPage.vue';
+export { default as Wordmark } from './components/data-display/Wordmark/Wordmark.vue';
 export { default as EnvironmentTag } from './components/data-display/EnvironmentTag/EnvironmentTag.vue';
 export { default as UserMenu } from './components/navigation/UserMenu/UserMenu.vue';
 export type { UserMenuTool, UserMenuUser } from './components/navigation/UserMenu/UserMenu.vue';
