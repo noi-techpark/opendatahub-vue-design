@@ -68,8 +68,17 @@ describe('tailwind4.css', () => {
     expect(declared('--font-title')).toBe((theme.fontFamily!.title as string[]).map((font) => (font.includes(' ') ? `'${font.replaceAll('"', '')}'` : font)).join(', '))
   })
 
+  it('declares every animation of the preset with its keyframes', () => {
+    const keyframes = theme.keyframes as Record<string, Record<string, { height: string }>>
+    for (const [name, value] of Object.entries(theme.animation!)) {
+      expect(css, name).toContain(`--animate-${name}: ${String(value)};`)
+      const frames = new RegExp(`@keyframes ${name} \\{\\s*from \\{\\s*height: ([^;]+);\\s*\\}\\s*to \\{\\s*height: ([^;]+);`).exec(css)
+      expect(frames?.slice(1), name).toEqual([keyframes[name]!.from!.height, keyframes[name]!.to!.height])
+    }
+  })
+
   it('covers every part of the preset: its theme keys, its one variant and its one base rule', () => {
-    expect(Object.keys(theme).sort()).toEqual(['borderRadius', 'borderWidth', 'colors', 'fontFamily', 'fontSize', 'maxWidth', 'minHeight', 'minWidth'])
+    expect(Object.keys(theme).sort()).toEqual(['animation', 'borderRadius', 'borderWidth', 'colors', 'fontFamily', 'fontSize', 'keyframes', 'maxWidth', 'minHeight', 'minWidth'])
     expect(Object.keys(theme.fontFamily!).sort()).toEqual(['mono', 'sans', 'title'])
     const variants: string[] = []
     const bases: Array<Record<string, Record<string, string>>> = []

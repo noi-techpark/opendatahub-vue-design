@@ -136,6 +136,15 @@ module.exports = {
       minWidth: {
         touch: '44px',
       },
+      // The height Reka UI measures on an opening or closing Accordion item.
+      keyframes: {
+        'accordion-open': { from: { height: '0' }, to: { height: 'var(--reka-accordion-content-height)' } },
+        'accordion-close': { from: { height: 'var(--reka-accordion-content-height)' }, to: { height: '0' } },
+      },
+      animation: {
+        'accordion-open': 'accordion-open 200ms ease-out',
+        'accordion-close': 'accordion-close 200ms ease-out',
+      },
     },
   },
   plugins: [
