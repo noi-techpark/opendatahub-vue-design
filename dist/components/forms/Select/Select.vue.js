@@ -1,22 +1,30 @@
-import { defineComponent as Q, useModel as Y, useAttrs as _, useId as G, computed as u, ref as B, onBeforeUnmount as H, openBlock as n, createElementBlock as d, normalizeClass as T, unref as t, createElementVNode as M, toDisplayString as v, createBlock as S, resolveDynamicComponent as J, createCommentVNode as f, withDirectives as K, mergeProps as U, Fragment as E, renderList as N, vModelSelect as W, withCtx as s, createVNode as o, createTextVNode as X, mergeModels as Z } from "vue";
-import { ChevronUp as ee, Check as te, ChevronDown as L } from "@lucide/vue";
-import { SelectRoot as ae, SelectTrigger as le, SelectPortal as ie, SelectContent as ne, SelectScrollUpButton as oe, SelectViewport as re, SelectItem as se, SelectItemText as de, SelectItemIndicator as ue, SelectScrollDownButton as ce } from "reka-ui";
-import { useMediaQuery as ve } from "../../../utils/useMediaQuery.js";
-const fe = ["for"], me = {
+import { defineComponent as G, useModel as H, useAttrs as J, useId as K, computed as r, ref as z, openBlock as t, createElementBlock as n, normalizeClass as b, unref as l, createElementVNode as M, toDisplayString as c, createBlock as w, resolveDynamicComponent as W, createCommentVNode as m, withDirectives as Y, mergeProps as V, Fragment as F, renderList as P, vModelSelect as Z, withCtx as u, createVNode as s, createTextVNode as _, mergeModels as ee } from "vue";
+import { ChevronUp as le, Check as ae, ChevronDown as $, X as te } from "@lucide/vue";
+import { SelectRoot as se, SelectTrigger as ie, SelectPortal as oe, SelectContent as re, SelectScrollUpButton as ne, SelectViewport as ue, SelectItem as de, SelectItemText as ce, SelectItemIndicator as ve, SelectScrollDownButton as me } from "reka-ui";
+import { useMediaQuery as fe } from "../../../utils/useMediaQuery.js";
+import be from "../../actions/IconButton/IconButton.vue.js";
+import { valueStart as he, valueEnd as pe, controlClasses as ye, listClasses as xe, itemClasses as ke, descriptionClasses as ge, indicatorClasses as Ce } from "./classes.js";
+import { fromItem as we, toItem as A } from "./option.js";
+import Se from "./SelectSearchable.vue.js";
+import { useListPortal as ze } from "./useListPortal.js";
+const Ve = ["for"], qe = {
   key: 1,
   class: "mr-1 shrink-0",
   "aria-hidden": "true"
-}, be = ["id", "aria-invalid"], he = ["value", "disabled"], pe = ["name", "value", "required", "disabled"], ge = {
+}, Be = ["id", "aria-invalid"], Ie = ["value", "disabled"], Le = {
   key: 0,
   class: "mr-1 shrink-0",
   "aria-hidden": "true"
-}, xe = ["aria-hidden"], ke = {
+}, Ue = ["aria-hidden"], De = {
   key: 1,
   class: "sr-only"
-}, P = "\0empty", ye = "relative flex min-h-9 [@media(any-pointer:coarse)]:min-h-touch cursor-pointer select-none items-center gap-2 rounded-inner px-3 text-body text-ink outline-none data-[highlighted]:bg-surface-muted data-[state=checked]:font-bold data-[disabled]:cursor-not-allowed data-[disabled]:text-ink-disabled", Ie = /* @__PURE__ */ Q({
+}, Ne = ["name", "value", "required", "disabled"], Te = {
+  key: 6,
+  class: "absolute right-8 top-1/2 flex -translate-y-1/2"
+}, Xe = /* @__PURE__ */ G({
   inheritAttrs: !1,
   __name: "Select",
-  props: /* @__PURE__ */ Z({
+  props: /* @__PURE__ */ ee({
     label: {},
     options: {},
     prefix: {},
@@ -24,169 +32,182 @@ const fe = ["for"], me = {
     size: { default: "md" },
     block: { type: Boolean },
     invalid: { type: Boolean },
-    to: {}
+    to: {},
+    searchable: { type: Boolean },
+    allowCustom: { type: Boolean },
+    emptyText: { default: "No matches" },
+    customLabel: { default: "Use “{text}”" },
+    moreLabel: { default: "{count} more, keep typing to narrow the list" },
+    clearable: { type: Boolean },
+    clearLabel: { default: "Clear" }
   }, {
     modelValue: {},
     modelModifiers: {}
   }),
   emits: ["update:modelValue"],
   setup(e) {
-    const h = e, c = Y(e, "modelValue"), i = _(), A = G(), p = u(() => typeof i.id == "string" ? i.id : A), g = u(() => h.invalid || i["aria-invalid"] === !0 || i["aria-invalid"] === "true"), x = ve("(pointer: coarse)"), z = u(() => i.disabled !== void 0 && i.disabled !== !1), m = u(() => h.options.find((a) => a.value === c.value)), C = u(() => m.value?.label ?? ""), D = (a) => a === "" ? P : a, O = (a) => a === P ? "" : a, $ = u(() => {
-      const { id: a, disabled: r, name: l, required: we, ...R } = i;
-      return R;
-    }), I = u(() => typeof i.name == "string" && i.name ? i.name : void 0), k = u(() => i.required !== void 0 && i.required !== !1), y = B(null), V = B("body");
-    let b = null;
-    function q(a) {
-      a.preventDefault(), a.stopImmediatePropagation();
+    const d = e, i = H(e, "modelValue"), o = J(), E = K(), h = r(() => typeof o.id == "string" ? o.id : E), p = r(() => d.invalid || o["aria-invalid"] === !0 || o["aria-invalid"] === "true"), j = fe("(pointer: coarse)"), f = r(() => j.value && !d.searchable), y = r(() => o.disabled !== void 0 && o.disabled !== !1), x = r(() => d.options.find((C) => C.value === i.value)), q = r(() => x.value?.label ?? ""), B = r(() => {
+      const { id: C, disabled: v, name: a, required: Me, ...X } = o;
+      return X;
+    }), S = r(() => d.clearable && !y.value && i.value !== void 0 && i.value !== ""), I = r(() => he(d.size, !!d.icon)), L = r(() => pe(d.size, S.value)), U = r(() => typeof o.name == "string" && o.name ? o.name : void 0), k = r(() => o.required !== void 0 && o.required !== !1), g = z(null), D = z(null), N = z(null), { portalTarget: O, onOpenChange: R } = ze(
+      () => g.value,
+      () => d.to
+    );
+    function T() {
+      d.searchable ? N.value?.focus() : f.value ? g.value?.querySelector("select")?.focus() : D.value?.$el.focus();
     }
-    function w() {
-      b?.removeEventListener("cancel", q, { capture: !0 }), b = null;
+    function Q() {
+      i.value = void 0, T();
     }
-    function j(a) {
-      if (a) {
-        const r = y.value?.$el.closest("dialog") ?? null;
-        V.value = h.to ?? r ?? "body", w(), r && (b = r, r.addEventListener("cancel", q, { capture: !0 }));
-      } else b && setTimeout(w, 0);
-    }
-    H(w);
-    function F() {
-      y.value?.$el.focus();
-    }
-    return (a, r) => (n(), d("div", {
-      class: T([
-        "relative items-center rounded-control border bg-surface text-ink pointer-coarse:min-h-touch",
-        "has-[:disabled]:cursor-not-allowed has-[:disabled]:bg-surface-muted has-[:disabled]:text-ink-subtle",
-        g.value ? "border-danger" : "border-line",
-        "has-[:focus-visible]:outline has-[:focus-visible]:outline-2 has-[:focus-visible]:outline-offset-2 has-[:focus-visible]:outline-focus",
-        e.size === "lg" ? "h-[46px] text-ui" : "h-10 text-body",
-        t(x) ? e.size === "lg" ? "px-4" : "px-3" : "",
-        e.block ? "flex w-full" : "inline-flex"
-      ])
+    return (C, v) => (t(), n("div", {
+      ref_key: "control",
+      ref: g,
+      class: b([...l(ye)({ size: e.size, block: e.block, invalid: p.value }), f.value ? e.size === "lg" ? "px-4" : "px-3" : ""])
     }, [
       M("label", {
-        for: p.value,
+        for: h.value,
         class: "sr-only"
-      }, v(e.label), 9, fe),
-      e.icon ? (n(), S(J(e.icon), {
+      }, c(e.label), 9, Ve),
+      e.icon ? (t(), w(W(e.icon), {
         key: 0,
         class: "pointer-events-none absolute left-3 top-1/2 size-4 -translate-y-1/2 text-ink-muted",
         "aria-hidden": "true"
-      })) : f("", !0),
-      e.prefix && t(x) ? (n(), d("span", me, v(e.prefix), 1)) : f("", !0),
-      t(x) ? K((n(), d("select", U({
+      })) : m("", !0),
+      e.prefix && f.value ? (t(), n("span", qe, c(e.prefix), 1)) : m("", !0),
+      f.value ? Y((t(), n("select", V({
         key: 2,
-        id: p.value,
-        "onUpdate:modelValue": r[0] || (r[0] = (l) => c.value = l)
-      }, a.$attrs, {
-        "aria-invalid": g.value ? !0 : void 0,
+        id: h.value,
+        "onUpdate:modelValue": v[0] || (v[0] = (a) => i.value = a)
+      }, C.$attrs, {
+        "aria-invalid": p.value ? !0 : void 0,
         class: [
-          "h-full min-w-0 flex-1 cursor-pointer appearance-none truncate bg-transparent pr-6 outline-none disabled:cursor-not-allowed",
-          e.icon ? "pl-6" : ""
+          "h-full min-w-0 flex-1 cursor-pointer appearance-none truncate bg-transparent outline-none disabled:cursor-not-allowed",
+          e.icon ? "pl-6" : "",
+          S.value ? "pr-12" : "pr-6"
         ]
       }), [
-        (n(!0), d(E, null, N(e.options, (l) => (n(), d("option", {
-          key: l.value,
-          value: l.value,
-          disabled: l.disabled
-        }, v(l.label), 9, he))), 128))
-      ], 16, be)), [
-        [W, c.value]
-      ]) : (n(), S(t(ae), {
+        (t(!0), n(F, null, P(e.options, (a) => (t(), n("option", {
+          key: a.value,
+          value: a.value,
+          disabled: a.disabled
+        }, c(a.label), 9, Ie))), 128))
+      ], 16, Be)), [
+        [Z, i.value]
+      ]) : e.searchable ? (t(), w(Se, V({
         key: 3,
-        "model-value": D(c.value),
-        disabled: z.value,
+        id: h.value,
+        ref_key: "searchField",
+        ref: N,
+        modelValue: i.value,
+        "onUpdate:modelValue": v[1] || (v[1] = (a) => i.value = a)
+      }, B.value, {
+        "aria-invalid": p.value ? !0 : void 0,
+        label: e.label,
+        options: e.options,
+        control: g.value,
+        to: e.to,
+        prefix: e.prefix,
+        disabled: y.value,
         required: k.value,
-        "onUpdate:modelValue": r[1] || (r[1] = (l) => c.value = O(l)),
-        "onUpdate:open": j
+        "start-class": I.value,
+        "end-class": L.value,
+        "allow-custom": e.allowCustom,
+        "empty-text": e.emptyText,
+        "custom-label": e.customLabel,
+        "more-label": e.moreLabel
+      }), null, 16, ["id", "modelValue", "aria-invalid", "label", "options", "control", "to", "prefix", "disabled", "required", "start-class", "end-class", "allow-custom", "empty-text", "custom-label", "more-label"])) : (t(), w(l(se), {
+        key: 4,
+        "model-value": i.value === void 0 ? void 0 : l(A)(i.value),
+        disabled: y.value,
+        required: k.value,
+        "onUpdate:modelValue": v[2] || (v[2] = (a) => i.value = l(we)(a)),
+        "onUpdate:open": l(R)
       }, {
-        default: s(() => [
-          I.value || k.value ? (n(), d("input", {
-            key: 0,
-            type: "text",
-            name: I.value,
-            value: c.value ?? "",
-            required: k.value,
-            disabled: z.value,
-            tabindex: "-1",
-            autocomplete: "off",
-            "aria-hidden": "true",
-            class: "sr-only",
-            onFocus: F
-          }, null, 40, pe)) : f("", !0),
-          o(t(le), U({
-            id: p.value,
+        default: u(() => [
+          s(l(ie), V({
+            id: h.value,
             ref_key: "trigger",
-            ref: y
-          }, $.value, {
-            "data-value": c.value,
-            "aria-invalid": g.value ? !0 : void 0,
+            ref: D
+          }, B.value, {
+            "data-value": i.value,
+            "aria-invalid": p.value ? !0 : void 0,
             class: [
               "flex h-full min-w-0 flex-1 cursor-pointer items-center bg-transparent text-left outline-none disabled:cursor-not-allowed",
-              e.size === "lg" ? e.icon ? "pl-10 pr-10" : "pl-4 pr-10" : e.icon ? "pl-9 pr-9" : "pl-3 pr-9"
+              I.value,
+              L.value
             ]
           }), {
-            default: s(() => [
-              e.prefix ? (n(), d("span", ge, v(e.prefix), 1)) : f("", !0),
+            default: u(() => [
+              e.prefix ? (t(), n("span", Le, c(e.prefix), 1)) : m("", !0),
               M("span", {
                 class: "truncate",
-                "aria-hidden": m.value?.short ? !0 : void 0
-              }, v(m.value?.short ?? C.value), 9, xe),
-              m.value?.short ? (n(), d("span", ke, v(C.value), 1)) : f("", !0)
+                "aria-hidden": x.value?.short ? !0 : void 0
+              }, c(x.value?.short ?? q.value), 9, Ue),
+              x.value?.short ? (t(), n("span", De, c(q.value), 1)) : m("", !0)
             ]),
             _: 1
           }, 16, ["id", "data-value", "aria-invalid", "class"]),
-          o(t(ie), { to: V.value }, {
-            default: s(() => [
-              o(t(ne), {
+          s(l(oe), { to: l(O) }, {
+            default: u(() => [
+              s(l(re), {
                 position: "popper",
                 "side-offset": 4,
                 "collision-padding": 16,
-                class: "z-50 max-h-[min(320px,var(--reka-select-content-available-height))] min-w-[var(--reka-select-trigger-width)] overflow-hidden rounded-control border border-line-strong bg-surface text-ink shadow-[0_6px_16px_rgb(var(--color-ink)/0.12)]"
+                class: b([
+                  l(xe),
+                  "max-h-[min(320px,var(--reka-select-content-available-height))] min-w-[var(--reka-select-trigger-width)]"
+                ])
               }, {
-                default: s(() => [
-                  o(t(oe), { class: "flex h-6 items-center justify-center text-ink-muted" }, {
-                    default: s(() => [
-                      o(t(ee), {
+                default: u(() => [
+                  s(l(ne), { class: "flex h-6 items-center justify-center text-ink-muted" }, {
+                    default: u(() => [
+                      s(l(le), {
                         class: "size-4",
                         "aria-hidden": "true"
                       })
                     ]),
                     _: 1
                   }),
-                  o(t(re), { class: "p-1" }, {
-                    default: s(() => [
-                      (n(!0), d(E, null, N(e.options, (l) => (n(), S(t(se), {
-                        key: l.value,
-                        value: D(l.value),
-                        "data-value": l.value,
-                        disabled: l.disabled,
-                        class: T(ye)
+                  s(l(ue), { class: "p-1" }, {
+                    default: u(() => [
+                      (t(!0), n(F, null, P(e.options, (a) => (t(), w(l(de), {
+                        key: a.value,
+                        value: l(A)(a.value),
+                        "data-value": a.value,
+                        disabled: a.disabled,
+                        class: b(l(ke))
                       }, {
-                        default: s(() => [
-                          o(t(de), null, {
-                            default: s(() => [
-                              X(v(l.label), 1)
+                        default: u(() => [
+                          s(l(ce), null, {
+                            default: u(() => [
+                              _(c(a.label), 1)
                             ]),
                             _: 2
                           }, 1024),
-                          o(t(ue), { class: "ml-auto flex text-accent" }, {
-                            default: s(() => [
-                              o(t(te), {
+                          a.description ? (t(), n("span", {
+                            key: 0,
+                            class: b(l(ge))
+                          }, c(a.description), 3)) : m("", !0),
+                          s(l(ve), {
+                            class: b(l(Ce))
+                          }, {
+                            default: u(() => [
+                              s(l(ae), {
                                 class: "size-4",
                                 "aria-hidden": "true"
                               })
                             ]),
                             _: 1
-                          })
+                          }, 8, ["class"])
                         ]),
                         _: 2
-                      }, 1032, ["value", "data-value", "disabled"]))), 128))
+                      }, 1032, ["value", "data-value", "disabled", "class"]))), 128))
                     ]),
                     _: 1
                   }),
-                  o(t(ce), { class: "flex h-6 items-center justify-center text-ink-muted" }, {
-                    default: s(() => [
-                      o(t(L), {
+                  s(l(me), { class: "flex h-6 items-center justify-center text-ink-muted" }, {
+                    default: u(() => [
+                      s(l($), {
                         class: "size-4",
                         "aria-hidden": "true"
                       })
@@ -195,14 +216,41 @@ const fe = ["for"], me = {
                   })
                 ]),
                 _: 1
-              })
+              }, 8, ["class"])
             ]),
             _: 1
           }, 8, ["to"])
         ]),
         _: 1
-      }, 8, ["model-value", "disabled", "required"])),
-      o(t(L), {
+      }, 8, ["model-value", "disabled", "required", "onUpdate:open"])),
+      !f.value && (U.value || k.value) ? (t(), n("input", {
+        key: 5,
+        type: "text",
+        name: U.value,
+        value: i.value ?? "",
+        required: k.value,
+        disabled: y.value,
+        tabindex: "-1",
+        autocomplete: "off",
+        "aria-hidden": "true",
+        class: "sr-only",
+        onFocus: T
+      }, null, 40, Ne)) : m("", !0),
+      S.value ? (t(), n("span", Te, [
+        s(be, {
+          label: e.clearLabel,
+          onClick: Q
+        }, {
+          default: u(() => [
+            s(l(te), {
+              class: "size-4",
+              "aria-hidden": "true"
+            })
+          ]),
+          _: 1
+        }, 8, ["label"])
+      ])) : m("", !0),
+      s(l($), {
         class: "pointer-events-none absolute right-3 size-4 text-ink-muted",
         "aria-hidden": "true"
       })
@@ -210,5 +258,5 @@ const fe = ["for"], me = {
   }
 });
 export {
-  Ie as default
+  Xe as default
 };

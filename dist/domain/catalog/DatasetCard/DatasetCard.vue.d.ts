@@ -76,10 +76,10 @@ declare const __VLS_base: import('vue').DefineComponent<__VLS_PublicProps, {}, {
     onPreview?: (() => any) | undefined;
     "onUpdate:bookmarked"?: ((value: boolean) => any) | undefined;
 }>, {
+    headingLevel: 2 | 3 | 4;
     tags: DatasetTag[];
     distributionTypes: string[];
     typeChips: boolean;
-    headingLevel: 2 | 3 | 4;
     previewable: boolean;
     bookmarkable: boolean;
     distributionsLabel: (count: number) => string;

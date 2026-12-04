@@ -1,5 +1,5 @@
 import { CodeTab } from '../../../components/data-display/CodePanel/CodePanel.vue';
-import { SelectOption } from '../../../components/forms/Select/Select.vue';
+import { SelectOption } from '../../../components/forms/Select/option';
 export type PlaygroundMode = 'api' | 'embed';
 type __VLS_Props = {
     /** Heading of the playground card, rendered as an `h2`; defaults to "Try the API". */

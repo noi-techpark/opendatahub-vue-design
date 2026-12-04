@@ -1,4 +1,4 @@
-import { SelectOption } from '../Select/Select.vue';
+import { SelectOption } from '../Select/option';
 type __VLS_Props = {
     /** Choices of the sort dropdown; the dropdown is not rendered when the list is empty or omitted. */
     sortOptions?: SelectOption[];

@@ -102,9 +102,9 @@ declare const __VLS_base: import('vue').DefineComponent<__VLS_PublicProps, {}, {
     "onUpdate:open"?: ((value: string | undefined) => any) | undefined;
 }>, {
     caption: string;
+    highlight: string;
     labels: Partial<SchemaTableLabels>;
     locale: string;
-    highlight: string;
     linkFor: (id: string) => string;
     scrollTo: string;
 }, {}, {}, {}, string, import('vue').ComponentProvideOptions, false, {}, any>;

@@ -57,9 +57,9 @@ declare const __VLS_base: import('vue').DefineComponent<__VLS_PublicProps, {}, {
     fill: boolean;
     loading: boolean;
     error: string;
+    now: number;
     labels: Partial<SeriesChartLabels>;
     locale: string;
-    now: number;
     gaps: ChartGaps;
     dots: boolean;
     distinctLegend: boolean;

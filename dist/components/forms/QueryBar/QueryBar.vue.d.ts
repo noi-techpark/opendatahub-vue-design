@@ -1,4 +1,4 @@
-import { SelectOption } from '../Select/Select.vue';
+import { SelectOption } from '../Select/option';
 type __VLS_Props = {
     /** Columns offered in the condition's field dropdown; `value` is what `v-model:field` receives. */
     fields: SelectOption[];

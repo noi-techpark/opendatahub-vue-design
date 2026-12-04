@@ -22,8 +22,8 @@ declare const __VLS_export: import('vue').DefineComponent<__VLS_Props, {}, {}, {
     onRemove?: ((id: string) => any) | undefined;
 }>, {
     removeLabel: string;
-    heading: string;
     clearLabel: string;
+    heading: string;
 }, {}, {}, {}, string, import('vue').ComponentProvideOptions, false, {}, any>;
 declare const _default: typeof __VLS_export;
 export default _default;

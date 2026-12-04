@@ -171,6 +171,30 @@
   --min-width-touch: 44px;
 }
 
+/* Kept out of the `reference` block above: Tailwind 4 emits a keyframe only from a theme it outputs. */
+@theme {
+  --animate-accordion-open: accordion-open 200ms ease-out;
+  --animate-accordion-close: accordion-close 200ms ease-out;
+
+  @keyframes accordion-open {
+    from {
+      height: 0;
+    }
+    to {
+      height: var(--reka-accordion-content-height);
+    }
+  }
+
+  @keyframes accordion-close {
+    from {
+      height: var(--reka-accordion-content-height);
+    }
+    to {
+      height: 0;
+    }
+  }
+}
+
 /* The preset's one base rule: the pinned header of AppHeader must not cover an anchor jump. */
 @layer base {
   html:has([data-odh-header]) {
