@@ -11,7 +11,7 @@ import CodePanel from '../../../components/data-display/CodePanel/CodePanel.vue'
 import type { CodeTab } from '../../../components/data-display/CodePanel/CodePanel.vue'
 import SegmentedControl from '../../../components/forms/SegmentedControl/SegmentedControl.vue'
 import Select from '../../../components/forms/Select/Select.vue'
-import type { SelectOption } from '../../../components/forms/Select/Select.vue'
+import type { SelectOption } from '../../../components/forms/Select/option'
 import TextInput from '../../../components/forms/TextInput/TextInput.vue'
 
 export type PlaygroundMode = 'api' | 'embed'

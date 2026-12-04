@@ -8,7 +8,7 @@ SPDX-License-Identifier: AGPL-3.0-or-later
 import { Download, Save, Search } from '@lucide/vue'
 import Button from '../../actions/Button/Button.vue'
 import Select from '../Select/Select.vue'
-import type { SelectOption } from '../Select/Select.vue'
+import type { SelectOption } from '../Select/option'
 import TextInput from '../TextInput/TextInput.vue'
 
 withDefaults(

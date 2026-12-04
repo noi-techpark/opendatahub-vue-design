@@ -10,7 +10,7 @@ import { ref } from 'vue'
 import Button from '../../actions/Button/Button.vue'
 import IconButton from '../../actions/IconButton/IconButton.vue'
 import Select from '../Select/Select.vue'
-import type { SelectOption } from '../Select/Select.vue'
+import type { SelectOption } from '../Select/option'
 import TextInput from '../TextInput/TextInput.vue'
 
 withDefaults(

@@ -137,7 +137,7 @@ export type { ModalSize, ModalTitleSize } from './components/overlays/Modal/Moda
 export type { NotificationItem } from './components/feedback/NotificationList/NotificationList.vue'
 export type { SegmentedOption } from './components/forms/SegmentedControl/SegmentedControl.vue'
 export type { ChoiceChipOption } from './components/forms/ChoiceChipGroup/ChoiceChipGroup.vue'
-export type { SelectOption } from './components/forms/Select/Select.vue'
+export type { SelectOption } from './components/forms/Select/option'
 export type { LanguageOption } from './components/navigation/LanguagePicker/LanguagePicker.vue'
 export type { StepperStep } from './components/navigation/Stepper/Stepper.vue'
 export type { SummaryItem } from './components/data-display/SummaryList/SummaryList.vue'

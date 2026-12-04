@@ -344,3 +344,458 @@ describe('Select with a mouse or keyboard', () => {
     expect(field.get('label[for]').attributes('for')).toBe(trigger.attributes('id'))
   })
 })
+
+describe('Select with search', () => {
+  const places = [
+    { value: 'bz', label: 'Bolzano', description: 'Municipality' },
+    { value: 'me', label: 'Merano' },
+    { value: 'br', label: 'Bressanone' },
+    { value: 'ct', label: 'Città di Castello' },
+    { value: 'no', label: 'Nowhere', disabled: true },
+  ]
+
+  afterEach(() => {
+    vi.unstubAllGlobals()
+    document.body.innerHTML = ''
+  })
+
+  async function settle() {
+    await new Promise((resolve) => setTimeout(resolve, 5))
+    await flushPromises()
+  }
+
+  async function press(key: string) {
+    document.activeElement!.dispatchEvent(new KeyboardEvent('keydown', { key, bubbles: true, cancelable: true }))
+    await settle()
+  }
+
+  function rows() {
+    return [...document.body.querySelectorAll('[role="option"]')].map((el) => el.querySelector('span')?.textContent?.trim())
+  }
+
+  function highlighted() {
+    return document.body.querySelector('[role="option"][data-highlighted]')?.textContent?.trim()
+  }
+
+  function mountSearch(props: Record<string, unknown> = {}, attrs: Record<string, unknown> = {}) {
+    const updates: (string | undefined)[] = []
+    const wrapper = mount(Select, {
+      props: {
+        label: 'Place',
+        options: places,
+        searchable: true,
+        modelValue: 'me',
+        'onUpdate:modelValue': (value: string | undefined) => {
+          updates.push(value)
+          void wrapper.setProps({ modelValue: value })
+        },
+        ...props,
+      },
+      attrs,
+      attachTo: document.body,
+    })
+    return { wrapper, updates, input: wrapper.get('input[role="combobox"]') }
+  }
+
+  async function type(input: ReturnType<typeof mountSearch>['input'], text: string) {
+    await settle()
+    ;(input.element as HTMLInputElement).focus()
+    await input.setValue(text)
+    await settle()
+  }
+
+  for (const coarse of [false, true]) {
+    it(`is a text field with the chosen label that opens the designed list on ${coarse ? 'a touch screen' : 'a desktop'}`, async () => {
+      mockPointer(coarse)
+      const { wrapper, input } = mountSearch()
+      expect(wrapper.find('select').exists()).toBe(false)
+      expect((input.element as HTMLInputElement).value).toBe('Merano')
+      expect(input.attributes('aria-autocomplete')).toBe('list')
+      expect(input.attributes('aria-expanded')).toBe('false')
+      expect(input.attributes('id')).toBe(wrapper.get('label').attributes('for'))
+      await input.trigger('click')
+      await settle()
+      expect(input.attributes('aria-expanded')).toBe('true')
+      expect(rows()).toEqual(['Bolzano', 'Merano', 'Bressanone', 'Città di Castello', 'Nowhere'])
+      expect(document.body.querySelector('[role="option"][data-value="bz"] .text-ink-muted')?.textContent).toBe('Municipality')
+      expect(document.body.querySelector('[role="option"][data-value="no"]')?.hasAttribute('data-disabled')).toBe(true)
+      wrapper.unmount()
+    })
+  }
+
+  describe('on a desktop', () => {
+    beforeEach(() => mockPointer(false))
+
+    it('keeps the look of the closed select: size, block, icon padding and the chevron', () => {
+      const icon = { render: () => h('svg', { class: 'icon' }) }
+      const { wrapper, input } = mountSearch({ size: 'lg', block: true, icon })
+      expect(wrapper.classes()).toEqual(expect.arrayContaining(['h-[46px]', 'flex', 'w-full', 'border-line']))
+      expect(input.classes()).toContain('pl-10')
+      expect(wrapper.findAll('svg').length).toBe(2)
+      wrapper.unmount()
+    })
+
+    it('narrows the list to the labels that contain the typed text, ignoring case and accents, and marks the match', async () => {
+      const { wrapper, input } = mountSearch()
+      await type(input, 'CITTA')
+      expect(rows()).toEqual(['Città di Castello'])
+      expect(document.body.querySelector('[role="option"] mark')?.textContent).toBe('Città')
+      await type(input, 'an')
+      expect(rows()).toEqual(['Bolzano', 'Merano', 'Bressanone'])
+      expect([...document.body.querySelectorAll('[role="option"] mark')].map((m) => m.textContent)).toEqual(['an', 'an', 'an'])
+      wrapper.unmount()
+    })
+
+    it('highlights the first match, moves with the arrow keys and picks with Enter', async () => {
+      const { wrapper, input, updates } = mountSearch()
+      await type(input, 'an')
+      expect(highlighted()).toContain('Bolzano')
+      await press('ArrowDown')
+      expect(highlighted()).toBe('Merano')
+      await press('ArrowDown')
+      await press('Enter')
+      expect(updates).toEqual(['br'])
+      expect(document.body.querySelector('[role="listbox"]')).toBeNull()
+      await settle()
+      expect((input.element as HTMLInputElement).value).toBe('Bressanone')
+      wrapper.unmount()
+    })
+
+    it('picks a row with a click', async () => {
+      const { wrapper, input, updates } = mountSearch()
+      await type(input, 'bol')
+      const row = document.body.querySelector<HTMLElement>('[role="option"][data-value="bz"]')!
+      row.dispatchEvent(new PointerEvent('pointerup', { bubbles: true }))
+      row.click()
+      await settle()
+      expect(updates).toEqual(['bz'])
+      wrapper.unmount()
+    })
+
+    it('opens with ArrowDown on the chosen option', async () => {
+      const { wrapper, input } = mountSearch()
+      ;(input.element as HTMLInputElement).focus()
+      await input.trigger('keydown', { key: 'ArrowDown' })
+      await settle()
+      expect(input.attributes('aria-expanded')).toBe('true')
+      expect(document.body.querySelector('[role="option"][aria-selected="true"]')?.getAttribute('data-value')).toBe('me')
+      wrapper.unmount()
+    })
+
+    it('closes with Escape, keeps the model and puts the chosen label back', async () => {
+      const { wrapper, input, updates } = mountSearch()
+      await type(input, 'bre')
+      await press('Escape')
+      await settle()
+      expect(document.body.querySelector('[role="listbox"]')).toBeNull()
+      expect(updates).toEqual([])
+      expect((input.element as HTMLInputElement).value).toBe('Merano')
+      wrapper.unmount()
+    })
+
+    it('says so when nothing matches, and Enter then changes nothing', async () => {
+      const { wrapper, input, updates } = mountSearch({ emptyText: 'Nothing found' })
+      await type(input, 'xyz')
+      expect(rows()).toEqual([])
+      expect(document.body.querySelector('[role="listbox"]')?.textContent).toContain('Nothing found')
+      await press('Enter')
+      expect(updates).toEqual([])
+      wrapper.unmount()
+    })
+
+    it('renders at most 100 rows of a long list and says how many more match', async () => {
+      const many = Array.from({ length: 1000 }, (_, index) => ({ value: `s${index}`, label: `Station ${index}` }))
+      const { wrapper, input } = mountSearch({ options: many, modelValue: undefined, moreLabel: '{count} more' })
+      await type(input, 'station')
+      expect(rows()).toHaveLength(100)
+      expect(document.body.querySelector('[role="listbox"]')?.textContent).toContain('900 more')
+      await type(input, 'station 99')
+      expect(rows()).toEqual(['Station 99', 'Station 990', 'Station 991', 'Station 992', 'Station 993', 'Station 994', 'Station 995', 'Station 996', 'Station 997', 'Station 998', 'Station 999'])
+      wrapper.unmount()
+    })
+
+    it('carries an option whose value is the empty string', async () => {
+      const { wrapper, input, updates } = mountSearch({ options: [{ value: '', label: 'Any place' }, ...places], modelValue: 'me' })
+      await type(input, 'any')
+      await press('Enter')
+      expect(updates).toEqual([''])
+      expect((input.element as HTMLInputElement).value).toBe('Any place')
+      wrapper.unmount()
+    })
+
+    describe('with allowCustom', () => {
+      it('offers the typed text as the first row and keeps it with Enter', async () => {
+        const { wrapper, input, updates } = mountSearch({ allowCustom: true, customLabel: 'Add “{text}”' })
+        await type(input, 'Bol')
+        expect(rows()).toEqual(['Add “Bol”', 'Bolzano'])
+        expect(highlighted()).toBe('Add “Bol”')
+        await press('Enter')
+        expect(updates).toEqual(['Bol'])
+        await settle()
+        expect((input.element as HTMLInputElement).value).toBe('Bol')
+        wrapper.unmount()
+      })
+
+      it('offers no custom row for text that is an option label', async () => {
+        const { wrapper, input } = mountSearch({ allowCustom: true })
+        await type(input, 'bolzano')
+        expect(rows()).toEqual(['Bolzano'])
+        wrapper.unmount()
+      })
+
+      it('keeps typed text when the field loses focus, takes an option for its exact label, and clears when emptied', async () => {
+        const outside = document.createElement('button')
+        document.body.appendChild(outside)
+        const { wrapper, input, updates } = mountSearch({ allowCustom: true })
+        const leave = async (text: string) => {
+          ;(input.element as HTMLInputElement).value = text
+          input.element.dispatchEvent(new FocusEvent('blur', { relatedTarget: outside }))
+          await settle()
+        }
+        await leave('Laives')
+        await leave('MERANO')
+        await leave('')
+        expect(updates).toEqual(['Laives', 'me', undefined])
+        wrapper.unmount()
+      })
+
+      it('shows a value that is no option as the text of the field', () => {
+        const { wrapper, input } = mountSearch({ allowCustom: true, modelValue: 'Laives' })
+        expect((input.element as HTMLInputElement).value).toBe('Laives')
+        wrapper.unmount()
+      })
+    })
+
+    it('without allowCustom drops typed text on blur', async () => {
+      const outside = document.createElement('button')
+      document.body.appendChild(outside)
+      const { wrapper, input, updates } = mountSearch()
+      ;(input.element as HTMLInputElement).value = 'Laives'
+      input.element.dispatchEvent(new FocusEvent('blur', { relatedTarget: outside }))
+      await settle()
+      expect(updates).toEqual([])
+      wrapper.unmount()
+    })
+
+    it('empties the model with the clear button, which appears only while there is a value', async () => {
+      const { wrapper, updates } = mountSearch({ clearable: true, clearLabel: 'Remove place' })
+      const button = wrapper.get('button[aria-label="Remove place"]')
+      await button.trigger('click')
+      expect(updates).toEqual([undefined])
+      await flushPromises()
+      expect(wrapper.find('button[aria-label="Remove place"]').exists()).toBe(false)
+      expect(document.activeElement).toBe(wrapper.get('input[role="combobox"]').element)
+      wrapper.unmount()
+    })
+
+    it('shows no clear button while disabled', () => {
+      const { wrapper, input } = mountSearch({ clearable: true }, { disabled: true })
+      expect(wrapper.find('button[aria-label="Clear"]').exists()).toBe(false)
+      expect(input.attributes('disabled')).toBeDefined()
+      expect(wrapper.classes()).toContain('has-[:disabled]:bg-surface-muted')
+      wrapper.unmount()
+    })
+
+    it('takes the id, the described-by and the error of a FormField', () => {
+      const field = mount({
+        components: { FormField, Select },
+        setup: () => ({ options: places }),
+        template: '<FormField label="Place" hint="Where" error="Pick one"><template #default="f"><Select v-bind="f" label="Place" :options="options" searchable /></template></FormField>',
+      })
+      const input = field.get('input[role="combobox"]')
+      expect(input.attributes('aria-invalid')).toBe('true')
+      expect(input.attributes('aria-describedby')).toBeDefined()
+      expect(field.get('label[for]').attributes('for')).toBe(input.attributes('id'))
+      expect(field.get('div.relative').classes()).toContain('border-danger')
+    })
+
+    it('opens its list inside the modal dialog that holds it and keeps the dialog open on Escape', async () => {
+      const dialog = document.createElement('dialog')
+      document.body.appendChild(dialog)
+      dialog.showModal()
+      const wrapper = mount(Select, { props: { label: 'Place', options: places, searchable: true }, attachTo: dialog })
+      const input = wrapper.get('input[role="combobox"]')
+      await type(input, 'b')
+      expect(document.body.querySelector('[role="listbox"]')?.closest('dialog')).toBe(dialog)
+      const cancel = new Event('cancel', { cancelable: true })
+      dialog.dispatchEvent(cancel)
+      expect(cancel.defaultPrevented).toBe(true)
+      wrapper.unmount()
+      dialog.remove()
+    })
+
+    it('submits the typed custom value under its name', async () => {
+      const form = document.createElement('form')
+      document.body.appendChild(form)
+      const wrapper = mount(Select, {
+        props: { label: 'Place', options: places, searchable: true, allowCustom: true, modelValue: 'Laives' },
+        attrs: { name: 'place', required: true },
+        attachTo: form,
+      })
+      expect(Object.fromEntries(new FormData(form).entries())).toEqual({ place: 'Laives' })
+      expect(wrapper.get('input[role="combobox"]').attributes('aria-required')).toBe('true')
+      wrapper.unmount()
+    })
+
+    it('keeps typed text when a tap outside closes the list while the field still has focus', async () => {
+      const { wrapper, input, updates } = mountSearch({ allowCustom: true })
+      await type(input, 'Laives')
+      expect(document.body.querySelector('[role="listbox"]')).not.toBeNull()
+      document.body.dispatchEvent(new PointerEvent('pointerdown', { bubbles: true, pointerType: 'mouse' }))
+      await settle()
+      expect(document.body.querySelector('[role="listbox"]')).toBeNull()
+      expect(updates).toEqual(['Laives'])
+      wrapper.unmount()
+    })
+
+    it('never takes a disabled option for typed text: with allowCustom it stays custom, without it Enter picks nothing', async () => {
+      const custom = mountSearch({ allowCustom: true })
+      await type(custom.input, 'nowhere')
+      expect(rows()).toEqual(['Use “nowhere”', 'Nowhere'])
+      expect(highlighted()).toBe('Use “nowhere”')
+      custom.input.element.dispatchEvent(new FocusEvent('blur'))
+      document.body.dispatchEvent(new PointerEvent('pointerdown', { bubbles: true, pointerType: 'mouse' }))
+      await settle()
+      expect(custom.updates).toEqual(['nowhere'])
+      custom.wrapper.unmount()
+
+      const strict = mountSearch()
+      await type(strict.input, 'nowhere')
+      await press('Enter')
+      expect(strict.updates).toEqual([])
+      strict.wrapper.unmount()
+    })
+
+    it('keeps the focus in the field when a row is pressed and picked', async () => {
+      const { wrapper, input, updates } = mountSearch()
+      await type(input, 'bre')
+      const row = document.body.querySelector<HTMLElement>('[role="option"][data-value="br"]')!
+      const press = new MouseEvent('mousedown', { bubbles: true, cancelable: true })
+      row.dispatchEvent(press)
+      expect(press.defaultPrevented).toBe(true)
+      row.click()
+      await settle()
+      expect(updates).toEqual(['br'])
+      expect(document.activeElement).toBe(input.element)
+      wrapper.unmount()
+    })
+
+    it('leaves Home and End to the text field, so they move the caret', async () => {
+      const { wrapper, input } = mountSearch()
+      await type(input, 'an')
+      await press('ArrowDown')
+      const before = highlighted()
+      for (const key of ['Home', 'End']) {
+        const event = new KeyboardEvent('keydown', { key, bubbles: true, cancelable: true })
+        input.element.dispatchEvent(event)
+        await settle()
+        expect(event.defaultPrevented).toBe(false)
+        expect(highlighted()).toBe(before)
+      }
+      wrapper.unmount()
+    })
+
+    it('does not submit the form around it on an Enter that has no row to pick', async () => {
+      const form = document.createElement('form')
+      document.body.appendChild(form)
+      const wrapper = mount(Select, { props: { label: 'Place', options: places, searchable: true }, attachTo: form })
+      const input = wrapper.get('input[role="combobox"]')
+      await type(input, 'xyz')
+      const enter = new KeyboardEvent('keydown', { key: 'Enter', bubbles: true, cancelable: true })
+      input.element.dispatchEvent(enter)
+      expect(enter.defaultPrevented).toBe(true)
+      wrapper.unmount()
+    })
+
+    it('moves the highlight to the first row when the options are replaced under it, and shows changed labels', async () => {
+      const { wrapper, input } = mountSearch()
+      await type(input, 'b')
+      expect(highlighted()).toContain('Bolzano')
+      await wrapper.setProps({ options: [{ value: 'me', label: 'Meran' }, { value: 'bx', label: 'Brixen' }] })
+      await settle()
+      expect(rows()).toEqual(['Brixen'])
+      expect(highlighted()).toBe('Brixen')
+      await wrapper.setProps({ options: [{ value: 'bx', label: 'Bressanone/Brixen' }] })
+      await settle()
+      expect(rows()).toEqual(['Bressanone/Brixen'])
+      wrapper.unmount()
+    })
+
+    it('opens a long list on the chosen option even when it lies past the rows it renders', async () => {
+      const many = Array.from({ length: 1000 }, (_, index) => ({ value: `s${index}`, label: `Station ${index}` }))
+      const { wrapper, input } = mountSearch({ options: many, modelValue: 's500' })
+      await input.trigger('click')
+      await settle()
+      const first = document.body.querySelector('[role="option"]')!
+      expect(first.getAttribute('data-value')).toBe('s500')
+      expect(first.getAttribute('aria-selected')).toBe('true')
+      expect(rows()).toHaveLength(100)
+      wrapper.unmount()
+    })
+
+    it('marks an accent written as a separate character together with its letter', async () => {
+      const { wrapper, input } = mountSearch({ options: [{ value: 'ct', label: 'Citta\u0300 di Castello' }], modelValue: undefined })
+      await type(input, 'citta')
+      expect(document.body.querySelector('[role="option"] mark')?.textContent).toBe('Citta\u0300')
+      wrapper.unmount()
+    })
+
+    it('names its list with the label and announces the empty state and the cap outside the list', async () => {
+      const many = Array.from({ length: 150 }, (_, index) => ({ value: `s${index}`, label: `Station ${index}` }))
+      const { wrapper, input } = mountSearch({ options: many, modelValue: undefined, moreLabel: '{count} more', emptyText: 'Nothing found' })
+      const status = wrapper.get('[role="status"]')
+      await type(input, 'station')
+      expect(document.body.querySelector('[role="listbox"]')?.getAttribute('aria-label')).toBe('Place')
+      expect(status.text()).toBe('50 more')
+      await type(input, 'xyz')
+      expect(status.text()).toBe('Nothing found')
+      expect(document.body.querySelector('[role="listbox"] [role="status"]')).toBeNull()
+      wrapper.unmount()
+    })
+
+    it('waits for the end of a composition before filtering', async () => {
+      const { wrapper, input } = mountSearch()
+      ;(input.element as HTMLInputElement).focus()
+      await input.trigger('click')
+      await settle()
+      input.element.dispatchEvent(new CompositionEvent('compositionstart', { bubbles: true }))
+      ;(input.element as HTMLInputElement).value = 'mer'
+      input.element.dispatchEvent(new InputEvent('input', { bubbles: true, isComposing: true }))
+      await settle()
+      expect(rows()).toHaveLength(5)
+      input.element.dispatchEvent(new CompositionEvent('compositionend', { bubbles: true }))
+      await settle()
+      expect(rows()).toEqual(['Merano'])
+      wrapper.unmount()
+    })
+  })
+})
+
+describe('Select options with a description', () => {
+  beforeEach(() => mockPointer(false))
+  afterEach(() => {
+    vi.unstubAllGlobals()
+    document.body.innerHTML = ''
+  })
+
+  it('shows it muted after the label in the designed list and keeps it out of the closed control', async () => {
+    const wrapper = mount(Select, {
+      props: { label: 'Subject', options: [{ value: 'a', label: 'Parking', description: 'Dataset' }], modelValue: 'a' },
+      attachTo: document.body,
+    })
+    expect(wrapper.get('[role="combobox"]').text()).toBe('Parking')
+    await wrapper.get('[role="combobox"]').trigger('keydown', { key: 'Enter' })
+    await flushPromises()
+    expect(document.body.querySelector('[role="option"] .text-ink-muted')?.textContent).toBe('Dataset')
+    wrapper.unmount()
+  })
+
+  it('clears a plain select too', async () => {
+    const updates: (string | undefined)[] = []
+    const wrapper = mount(Select, {
+      props: { label: 'Sort', options: [{ value: 'a', label: 'A' }], modelValue: 'a', clearable: true, 'onUpdate:modelValue': (v: string | undefined) => updates.push(v) },
+    })
+    await wrapper.get('button[aria-label="Clear"]').trigger('click')
+    expect(updates).toEqual([undefined])
+  })
+})
