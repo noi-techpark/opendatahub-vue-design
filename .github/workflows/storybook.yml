@@ -1,0 +1,33 @@
+name: Storybook
+
+on:
+  push:
+    branches: [main]
+
+jobs:
+  # Storybook of packages/ui at https://design.opendatahub.testingmachine.eu: bucket opendatahub-test-design
+  # in the opendatahub-test project (noi-techpark/infrastructure: terraform/scaleway/opendatahub-test/shared/websites.tf),
+  # uploaded with its CI key opendatahub-test-ci.
+  deploy-test:
+    runs-on: ubuntu-24.04
+    environment: test
+    concurrency: deploy-test
+    steps:
+      - name: Checkout source code
+        uses: actions/checkout@v4
+      - name: Set up Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: 26
+          cache: npm
+      - name: Install
+        run: npm ci --no-audit --no-fund
+      - name: Build Storybook
+        run: npm run build-storybook -w packages/ui
+      - name: Sync to Scaleway bucket
+        uses: noi-techpark/github-actions/scw-s3-bucket-sync@v3
+        with:
+          scw-access-key: ${{ secrets.SCW_DEV_ACCESS_KEY_ID }}
+          scw-secret-key: ${{ secrets.SCW_DEV_ACCESS_KEY_SECRET }}
+          s3-bucket-name: opendatahub-test-design
+          folder: ./packages/ui/storybook-static
