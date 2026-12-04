@@ -17,9 +17,9 @@ type __VLS_Props = {
     invalid?: boolean;
     /** Where the open list is attached: a selector or an element. By default the modal `<dialog>` that holds the control, which is the only place a list can be seen and used above it, else the page body. */
     to?: string | HTMLElement;
-    /** Makes the control a text field: typing narrows the list to the options whose `label` contains the text, ignoring case and accents. Touch screens get the designed list too, since the native picker cannot search. */
+    /** Makes the control a text field: typing narrows the list to the options whose `label` or `description` contains the text, ignoring case and accents. Touch screens get the designed list too, since the native picker cannot search. */
     searchable?: boolean;
-    /** With `searchable`, text that matches no option can be kept: Enter on the first row or leaving the field makes it the model value, and emptying the field clears it. */
+    /** With `searchable`, text that is no option's label written exactly alike (case and accents count) can be kept: Enter on the first row or leaving the field makes it the model value, and emptying the field clears it. */
     allowCustom?: boolean;
     /** Shown in the list of a `searchable` select when no option matches what was typed. */
     emptyText?: string;
@@ -38,8 +38,10 @@ type __VLS_ModelProps = {
 };
 type __VLS_PublicProps = __VLS_Props & __VLS_ModelProps;
 declare const __VLS_export: import('vue').DefineComponent<__VLS_PublicProps, {}, {}, {}, {}, import('vue').ComponentOptionsMixin, import('vue').ComponentOptionsMixin, {
+    search: (text: string) => any;
     "update:modelValue": (value: string | undefined) => any;
 }, string, import('vue').PublicProps, Readonly<__VLS_PublicProps> & Readonly<{
+    onSearch?: ((text: string) => any) | undefined;
     "onUpdate:modelValue"?: ((value: string | undefined) => any) | undefined;
 }>, {
     size: "md" | "lg";

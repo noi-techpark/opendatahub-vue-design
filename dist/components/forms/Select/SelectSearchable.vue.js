@@ -1,26 +1,26 @@
-import { defineComponent as re, useModel as de, ref as g, computed as s, watch as K, nextTick as j, openBlock as u, createBlock as $, unref as o, isRef as I, withCtx as v, createElementBlock as p, normalizeClass as f, toDisplayString as r, createCommentVNode as T, createVNode as x, mergeProps as ce, createElementVNode as V, Fragment as q, renderList as me, createTextVNode as O, mergeModels as ve } from "vue";
-import { Check as pe } from "@lucide/vue";
-import { ComboboxRoot as fe, ComboboxInput as be, ComboboxPortal as xe, ComboboxContent as ye, ComboboxViewport as Ce, ComboboxItem as H, ComboboxItemIndicator as ke } from "reka-ui";
-import { fillTemplate as Q } from "../../../utils/fillTemplate.js";
-import { listClasses as he, itemClasses as W, descriptionClasses as ge, indicatorClasses as Te } from "./classes.js";
-import { toItem as X, fromItem as we } from "./option.js";
-import { fold as Ie, foldQuery as G, splitMatch as Ve } from "./search.js";
-import { useListPortal as Ee } from "./useListPortal.js";
-const Se = {
+import { defineComponent as ke, useModel as ye, ref as I, computed as n, watch as H, nextTick as Q, openBlock as u, createBlock as D, unref as a, isRef as B, withCtx as x, createElementBlock as d, normalizeClass as c, toDisplayString as i, createCommentVNode as P, createVNode as C, mergeProps as Ce, createElementVNode as V, Fragment as w, renderList as he, createTextVNode as h, mergeModels as W } from "vue";
+import { Check as ge } from "@lucide/vue";
+import { ComboboxRoot as Te, ComboboxInput as Ie, ComboboxPortal as Pe, ComboboxContent as Ve, ComboboxViewport as we, ComboboxItem as X, ComboboxItemIndicator as Ee } from "reka-ui";
+import { fillTemplate as G } from "../../../utils/fillTemplate.js";
+import { listClasses as Se, itemClasses as J, descriptionClasses as Be, indicatorClasses as Le } from "./classes.js";
+import { toItem as Y, fromItem as Me } from "./option.js";
+import { fold as Z, foldQuery as _, splitMatch as ee } from "./search.js";
+import { useListPortal as $e } from "./useListPortal.js";
+const qe = {
   role: "status",
   class: "sr-only"
-}, Be = { class: "min-w-0 truncate" }, Le = { class: "min-w-0 truncate" }, Me = { class: "rounded-inner bg-environment/40 text-inherit" }, $e = {
+}, De = { class: "min-w-0 truncate" }, Oe = { class: "min-w-0 truncate" }, Fe = {
   key: 1,
   class: "px-3 py-2 text-body text-ink-muted",
   "aria-hidden": "true"
-}, qe = {
+}, Ne = {
   key: 2,
   class: "px-3 py-2 text-body-sm text-ink-muted",
   "aria-hidden": "true"
-}, P = 100, J = "\0custom", Oe = "overscroll-contain p-1 ![scrollbar-width:thin]", Ke = /* @__PURE__ */ re({
+}, O = 100, te = "\0custom", le = "rounded-inner bg-environment/40 text-inherit", Ue = "overscroll-contain p-1 ![scrollbar-width:thin]", Xe = /* @__PURE__ */ ke({
   inheritAttrs: !1,
   __name: "SelectSearchable",
-  props: /* @__PURE__ */ ve({
+  props: /* @__PURE__ */ W({
     id: {},
     label: {},
     options: {},
@@ -39,173 +39,199 @@ const Se = {
     modelValue: {},
     modelModifiers: {}
   }),
-  emits: ["update:modelValue"],
-  setup(a, { expose: Y }) {
-    const n = a, d = de(a, "modelValue"), b = g(!1), y = g("");
-    let c = !1, i = null;
-    const D = g(null), E = g(null), { portalTarget: Z, onOpenChange: _ } = Ee(
-      () => n.control,
-      () => n.to
-    ), S = s(() => n.options.map((e) => Ie(e.label))), C = s(() => G(y.value)), B = s(() => n.options.findIndex((e) => e.value === d.value)), F = s(() => {
-      const e = n.options.map((t, l) => l);
-      return C.value ? e.filter((t) => S.value[t].text.includes(C.value)) : e;
-    }), ee = s(() => {
-      const e = F.value.slice(0, P);
-      return C.value || B.value < P ? e : [B.value, ...e.slice(0, P - 1)];
-    }), w = s(
-      () => ee.value.map((e) => {
-        const t = n.options[e];
-        return { key: [t.value, t.label, t.description ?? ""].join("\0"), option: t, parts: Ve(S.value[e], t.label, C.value) };
+  emits: /* @__PURE__ */ W(["search"], ["update:modelValue"]),
+  setup(s, { expose: ae, emit: oe }) {
+    const o = s, m = ye(s, "modelValue"), se = oe, k = I(!1), y = I("");
+    let v = !1, r = null;
+    const F = I(null), L = I(null), { portalTarget: ne, onOpenChange: ie } = $e(
+      () => o.control,
+      () => o.to
+    ), E = n(() => o.options.map((e) => Z(e.label))), N = n(() => o.options.map((e) => Z(e.description ?? ""))), p = n(() => _(y.value)), M = n(() => o.options.findIndex((e) => e.value === m.value));
+    function U(e) {
+      const t = o.options[e];
+      return t.disabled ? 2 : t.label === y.value.trim() ? 0 : E.value[e].text === p.value ? 1 : 2;
+    }
+    const R = n(() => {
+      const e = o.options.map((l, b) => b);
+      return p.value ? e.filter(
+        (l) => E.value[l].text.includes(p.value) || N.value[l].text.includes(p.value)
+      ).sort((l, b) => U(l) - U(b)) : e;
+    }), ue = n(() => {
+      const e = R.value.slice(0, O);
+      return p.value || M.value < O ? e : [M.value, ...e.slice(0, O - 1)];
+    }), S = n(
+      () => ue.value.map((e) => {
+        const t = o.options[e];
+        return {
+          key: [t.value, t.label, t.description ?? ""].join("\0"),
+          option: t,
+          parts: ee(E.value[e], t.label, p.value),
+          descriptionParts: t.description ? ee(N.value[e], t.description, p.value) : null
+        };
       })
-    ), N = s(() => F.value.length - w.value.length), U = (e) => {
-      const t = G(e);
-      return n.options.find((l, A) => !l.disabled && S.value[A].text === t);
-    }, k = s(() => {
+    ), z = n(() => R.value.length - S.value.length), A = (e) => {
+      const t = e.trim(), l = _(t);
+      return o.options.find(
+        (b, xe) => !b.disabled && (o.allowCustom ? b.label === t : E.value[xe].text === l)
+      );
+    }, g = n(() => {
       const e = y.value.trim();
-      return n.allowCustom && e && !U(e) ? e : "";
-    }), R = s(() => !w.value.length && !k.value), L = s(
-      () => N.value > 0 ? Q(n.moreLabel, { count: String(N.value) }) : ""
-    ), te = s(() => b.value ? R.value ? n.emptyText : L.value : ""), le = s(() => n.options[B.value]), h = s(() => le.value?.label ?? (n.allowCustom ? d.value ?? "" : "")), M = g(h.value), m = () => D.value?.$el;
-    K(h, (e) => {
-      b.value || (M.value = e);
-    }), K(
-      [C, w],
+      return o.allowCustom && e && !A(e) ? e : "";
+    }), K = n(() => !S.value.length && !g.value), $ = n(
+      () => z.value > 0 ? G(o.moreLabel, { count: String(z.value) }) : ""
+    ), re = n(() => k.value ? K.value ? o.emptyText : $.value : ""), de = n(() => o.options[M.value]), T = n(() => de.value?.label ?? (o.allowCustom ? m.value ?? "" : "")), q = I(T.value), f = () => F.value?.$el;
+    H(T, (e) => {
+      k.value || (q.value = e);
+    }), H(
+      [p, S],
       async ([e], [t]) => {
-        b.value && (await j(), (e !== t || !E.value?.highlightedElement?.isConnected) && E.value?.highlightFirstItem?.());
+        k.value && (await Q(), (e !== t || !L.value?.highlightedElement?.isConnected) && L.value?.highlightFirstItem?.());
       },
       { flush: "post" }
     );
-    function oe(e) {
-      if (b.value = e, _(e), e) {
-        i = null;
-        const t = m();
-        y.value = t && t.value !== h.value ? t.value : "", y.value || j(() => t?.select());
+    function ce(e) {
+      if (k.value = e, ie(e), e) {
+        r = null;
+        const t = f();
+        y.value = t && t.value !== T.value ? t.value : "", y.value || Q(() => t?.select());
         return;
       }
-      n.allowCustom && !i && z(m()?.value ?? ""), i = null;
+      o.allowCustom && !r && j(f()?.value ?? ""), r = null;
     }
-    function ae(e) {
-      M.value = e, c && (c = !1, y.value = e);
+    function me(e) {
+      q.value = e, v && (v = !1, y.value = e, se("search", e));
     }
-    function ne(e) {
-      e.target === m() && (e.key === "Home" || e.key === "End" ? e.stopPropagation() : e.key === "Escape" ? i = "escape" : e.key === "Enter" && b.value && !e.isComposing && e.preventDefault());
+    function ve(e) {
+      e.target === f() && (e.key === "Home" || e.key === "End" ? e.stopPropagation() : e.key === "Escape" ? r = "escape" : e.key === "Enter" && k.value && !e.isComposing && e.preventDefault());
     }
-    function se(e) {
+    function pe(e) {
       e.preventDefault();
     }
-    function ie(e) {
-      d.value = e === J ? k.value : we(e);
-      const t = m();
+    function fe(e) {
+      m.value = e === te ? g.value : Me(e);
+      const t = f();
       t && document.activeElement !== t && t.focus();
     }
-    function z(e) {
-      if (e === h.value) return;
-      const t = e.trim(), l = t ? U(t)?.value ?? t : void 0;
-      l !== d.value && (d.value = l);
+    function j(e) {
+      if (e === T.value) return;
+      const t = e.trim(), l = t ? A(t)?.value ?? t : void 0;
+      l !== m.value && (m.value = l);
     }
-    function ue() {
-      n.allowCustom && !b.value && z(m()?.value ?? "");
+    function be() {
+      o.allowCustom && !k.value && j(f()?.value ?? "");
     }
-    return Y({ focus: () => m()?.focus() }), (e, t) => (u(), $(o(fe), {
+    return ae({ focus: () => f()?.focus() }), (e, t) => (u(), D(a(Te), {
       ref_key: "root",
-      ref: E,
-      "model-value": d.value === void 0 ? void 0 : o(X)(d.value),
-      disabled: a.disabled,
+      ref: L,
+      "model-value": m.value === void 0 ? void 0 : a(Y)(m.value),
+      disabled: s.disabled,
       "open-on-click": "",
       "ignore-filter": "",
       class: "flex h-full min-w-0 flex-1 items-center",
-      onKeydownCapture: ne,
-      onInputCapture: t[3] || (t[3] = (l) => I(c) ? c.value = !0 : c = !0),
-      onCompositionendCapture: t[4] || (t[4] = (l) => I(c) ? c.value = !0 : c = !0),
-      "onUpdate:modelValue": ie,
-      "onUpdate:open": oe
+      onKeydownCapture: ve,
+      onInputCapture: t[3] || (t[3] = (l) => B(v) ? v.value = !0 : v = !0),
+      onCompositionendCapture: t[4] || (t[4] = (l) => B(v) ? v.value = !0 : v = !0),
+      "onUpdate:modelValue": fe,
+      "onUpdate:open": ce
     }, {
-      default: v(() => [
-        a.prefix ? (u(), p("span", {
+      default: x(() => [
+        s.prefix ? (u(), d("span", {
           key: 0,
-          class: f(["shrink-0 pr-1", a.startClass]),
+          class: c(["shrink-0 pr-1", s.startClass]),
           "aria-hidden": "true",
-          onClick: t[0] || (t[0] = (l) => m()?.focus())
-        }, r(a.prefix), 3)) : T("", !0),
-        x(o(be), ce({
-          id: a.id,
+          onClick: t[0] || (t[0] = (l) => f()?.focus())
+        }, i(s.prefix), 3)) : P("", !0),
+        C(a(Ie), Ce({
+          id: s.id,
           ref_key: "input",
-          ref: D,
-          "model-value": M.value
+          ref: F,
+          "model-value": q.value
         }, e.$attrs, {
-          "display-value": () => h.value,
-          disabled: a.disabled,
-          "aria-required": a.required ? !0 : void 0,
-          "data-value": d.value,
+          "display-value": () => T.value,
+          disabled: s.disabled,
+          "aria-required": s.required ? !0 : void 0,
+          "data-value": m.value,
           class: [
             "h-full min-w-0 flex-1 bg-transparent text-ink outline-none placeholder:text-ink-subtle disabled:cursor-not-allowed pointer-coarse:text-body-lg",
-            a.prefix ? "" : a.startClass,
-            a.endClass
+            s.prefix ? "" : s.startClass,
+            s.endClass
           ],
-          "onUpdate:modelValue": ae,
-          onBlur: ue
+          "onUpdate:modelValue": me,
+          onBlur: be
         }), null, 16, ["id", "model-value", "display-value", "disabled", "aria-required", "data-value", "class"]),
-        V("span", Se, r(te.value), 1),
-        x(o(xe), { to: o(Z) }, {
-          default: v(() => [
-            x(o(ye), {
+        V("span", qe, i(re.value), 1),
+        C(a(Pe), { to: a(ne) }, {
+          default: x(() => [
+            C(a(Ve), {
               position: "popper",
-              reference: a.control ?? void 0,
+              reference: s.control ?? void 0,
               "side-offset": 4,
               "collision-padding": 16,
-              "aria-label": a.label,
-              class: f([
-                o(he),
+              "aria-label": s.label,
+              class: c([
+                a(Se),
                 "max-h-[min(320px,var(--reka-combobox-content-available-height))] min-w-[var(--reka-combobox-trigger-width)]"
               ]),
-              onMousedown: se
+              onMousedown: pe
             }, {
-              default: v(() => [
-                x(o(Ce), {
-                  class: f(Oe)
+              default: x(() => [
+                C(a(we), {
+                  class: c(Ue)
                 }, {
-                  default: v(() => [
-                    k.value ? (u(), $(o(H), {
+                  default: x(() => [
+                    g.value ? (u(), D(a(X), {
                       key: 0,
-                      value: J,
-                      "text-value": k.value,
+                      value: te,
+                      "text-value": g.value,
                       "data-custom": "",
-                      class: f(o(W)),
-                      onSelect: t[1] || (t[1] = (l) => I(i) ? i.value = "pick" : i = "pick")
+                      class: c(a(J)),
+                      onSelect: t[1] || (t[1] = (l) => B(r) ? r.value = "pick" : r = "pick")
                     }, {
-                      default: v(() => [
-                        V("span", Be, r(o(Q)(a.customLabel, { text: k.value })), 1)
+                      default: x(() => [
+                        V("span", De, i(a(G)(s.customLabel, { text: g.value })), 1)
                       ]),
                       _: 1
-                    }, 8, ["text-value", "class"])) : T("", !0),
-                    (u(!0), p(q, null, me(w.value, (l) => (u(), $(o(H), {
+                    }, 8, ["text-value", "class"])) : P("", !0),
+                    (u(!0), d(w, null, he(S.value, (l) => (u(), D(a(X), {
                       key: l.key,
-                      value: o(X)(l.option.value),
+                      value: a(Y)(l.option.value),
                       "text-value": l.option.label,
                       "data-value": l.option.value,
                       disabled: l.option.disabled,
-                      class: f(o(W)),
-                      onSelect: t[2] || (t[2] = (A) => I(i) ? i.value = "pick" : i = "pick")
+                      class: c(a(J)),
+                      onSelect: t[2] || (t[2] = (b) => B(r) ? r.value = "pick" : r = "pick")
                     }, {
-                      default: v(() => [
-                        V("span", Le, [
-                          l.parts ? (u(), p(q, { key: 0 }, [
-                            O(r(l.parts[0]), 1),
-                            V("mark", Me, r(l.parts[1]), 1),
-                            O(r(l.parts[2]), 1)
-                          ], 64)) : (u(), p(q, { key: 1 }, [
-                            O(r(l.option.label), 1)
+                      default: x(() => [
+                        V("span", Oe, [
+                          l.parts ? (u(), d(w, { key: 0 }, [
+                            h(i(l.parts[0]), 1),
+                            V("mark", {
+                              class: c(le)
+                            }, i(l.parts[1]), 1),
+                            h(i(l.parts[2]), 1)
+                          ], 64)) : (u(), d(w, { key: 1 }, [
+                            h(i(l.option.label), 1)
                           ], 64))
                         ]),
-                        l.option.description ? (u(), p("span", {
+                        l.option.description ? (u(), d("span", {
                           key: 0,
-                          class: f(o(ge))
-                        }, r(l.option.description), 3)) : T("", !0),
-                        x(o(ke), {
-                          class: f(o(Te))
+                          class: c(a(Be))
+                        }, [
+                          l.descriptionParts ? (u(), d(w, { key: 0 }, [
+                            h(i(l.descriptionParts[0]), 1),
+                            V("mark", {
+                              class: c(le)
+                            }, i(l.descriptionParts[1]), 1),
+                            h(i(l.descriptionParts[2]), 1)
+                          ], 64)) : (u(), d(w, { key: 1 }, [
+                            h(i(l.option.description), 1)
+                          ], 64))
+                        ], 2)) : P("", !0),
+                        C(a(Ee), {
+                          class: c(a(Le))
                         }, {
-                          default: v(() => [
-                            x(o(pe), {
+                          default: x(() => [
+                            C(a(ge), {
                               class: "size-4",
                               "aria-hidden": "true"
                             })
@@ -215,8 +241,8 @@ const Se = {
                       ]),
                       _: 2
                     }, 1032, ["value", "text-value", "data-value", "disabled", "class"]))), 128)),
-                    R.value ? (u(), p("p", $e, r(a.emptyText), 1)) : T("", !0),
-                    L.value ? (u(), p("p", qe, r(L.value), 1)) : T("", !0)
+                    K.value ? (u(), d("p", Fe, i(s.emptyText), 1)) : P("", !0),
+                    $.value ? (u(), d("p", Ne, i($.value), 1)) : P("", !0)
                   ]),
                   _: 1
                 })
@@ -232,5 +258,5 @@ const Se = {
   }
 });
 export {
-  Ke as default
+  Xe as default
 };
