@@ -46,6 +46,7 @@ const props = defineProps<{
 defineOptions({ inheritAttrs: false })
 
 const model = defineModel<string>()
+const emit = defineEmits<{ search: [text: string] }>()
 
 // Past this many matches the list stops growing and asks for more letters: a thousand mounted rows
 // make every keystroke slow, and nobody scrolls through them.
@@ -53,6 +54,7 @@ const MAX_ROWS = 100
 // A value no option can have, for the row that keeps the typed text.
 const CUSTOM = '\u0000custom'
 // The primitive hides the viewport's scrollbar, the only sign that a long list goes on.
+const markClasses = 'rounded-inner bg-environment/40 text-inherit'
 const viewportClasses = 'overscroll-contain p-1 ![scrollbar-width:thin]'
 
 const open = ref(false)
@@ -70,12 +72,26 @@ const { portalTarget, onOpenChange: guardDialog } = useListPortal(
 )
 
 const foldedLabels = computed(() => props.options.map((option) => fold(option.label)))
+const foldedDescriptions = computed(() => props.options.map((option) => fold(option.description ?? '')))
 const query = computed(() => foldQuery(typed.value))
 const selectedIndex = computed(() => props.options.findIndex((option) => option.value === model.value))
+
+// An option whose label is exactly what was typed comes first, so Enter takes it rather than the
+// first label that merely contains the text: written alike before equal once folded, then the rest.
+function rank(index: number): number {
+  const option = props.options[index]!
+  if (option.disabled) return 2
+  if (option.label === typed.value.trim()) return 0
+  return foldedLabels.value[index]!.text === query.value ? 1 : 2
+}
+
 const matches = computed(() => {
   const indexes = props.options.map((_, index) => index)
   if (!query.value) return indexes
-  return indexes.filter((index) => foldedLabels.value[index]!.text.includes(query.value))
+  const found = indexes.filter(
+    (index) => foldedLabels.value[index]!.text.includes(query.value) || foldedDescriptions.value[index]!.text.includes(query.value),
+  )
+  return found.sort((a, b) => rank(a) - rank(b))
 })
 // The chosen option stays in an unfiltered list even past the cap, so the list opens on it, checked.
 const shown = computed(() => {
@@ -88,13 +104,24 @@ const rows = computed(() =>
     const option = props.options[index]!
     // The primitive memoises a row's content, so a changed label or description needs a new row.
     const key = [option.value, option.label, option.description ?? ''].join('\u0000')
-    return { key, option, parts: splitMatch(foldedLabels.value[index]!, option.label, query.value) }
+    return {
+      key,
+      option,
+      parts: splitMatch(foldedLabels.value[index]!, option.label, query.value),
+      descriptionParts: option.description ? splitMatch(foldedDescriptions.value[index]!, option.description, query.value) : null,
+    }
   }),
 )
 const hiddenCount = computed(() => matches.value.length - rows.value.length)
+// With custom values allowed, typed text is an option only when written exactly like its label: a value
+// such as a path or an id differs from an option by case alone and must not be swapped for it.
 const exactOption = (text: string) => {
-  const folded = foldQuery(text)
-  return props.options.find((option, index) => !option.disabled && foldedLabels.value[index]!.text === folded)
+  const trimmed = text.trim()
+  const folded = foldQuery(trimmed)
+  return props.options.find(
+    (option, index) =>
+      !option.disabled && (props.allowCustom ? option.label === trimmed : foldedLabels.value[index]!.text === folded),
+  )
 }
 const customText = computed(() => {
   const text = typed.value.trim()
@@ -147,6 +174,7 @@ function onText(text: string) {
   if (!typing) return
   typing = false
   typed.value = text
+  emit('search', text)
 }
 
 function onKeydown(event: KeyboardEvent) {
@@ -259,13 +287,16 @@ defineExpose({ focus: () => field()?.focus() })
             @select="closing = 'pick'"
           >
             <span class="min-w-0 truncate">
-              <template v-if="row.parts">{{ row.parts[0] }}<mark class="rounded-inner bg-environment/40 text-inherit">{{ row.parts[1] }}</mark>{{ row.parts[2] }}</template>
+              <template v-if="row.parts">{{ row.parts[0] }}<mark :class="markClasses">{{ row.parts[1] }}</mark>{{ row.parts[2] }}</template>
               <template v-else>{{ row.option.label }}</template>
             </span>
             <span
               v-if="row.option.description"
               :class="descriptionClasses"
-            >{{ row.option.description }}</span>
+            >
+              <template v-if="row.descriptionParts">{{ row.descriptionParts[0] }}<mark :class="markClasses">{{ row.descriptionParts[1] }}</mark>{{ row.descriptionParts[2] }}</template>
+              <template v-else>{{ row.option.description }}</template>
+            </span>
             <ComboboxItemIndicator :class="indicatorClasses">
               <Check
                 class="size-4"

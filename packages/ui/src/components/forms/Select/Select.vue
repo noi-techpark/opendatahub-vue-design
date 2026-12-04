@@ -46,9 +46,9 @@ const props = withDefaults(
     invalid?: boolean
     /** Where the open list is attached: a selector or an element. By default the modal `<dialog>` that holds the control, which is the only place a list can be seen and used above it, else the page body. */
     to?: string | HTMLElement
-    /** Makes the control a text field: typing narrows the list to the options whose `label` contains the text, ignoring case and accents. Touch screens get the designed list too, since the native picker cannot search. */
+    /** Makes the control a text field: typing narrows the list to the options whose `label` or `description` contains the text, ignoring case and accents. Touch screens get the designed list too, since the native picker cannot search. */
     searchable?: boolean
-    /** With `searchable`, text that matches no option can be kept: Enter on the first row or leaving the field makes it the model value, and emptying the field clears it. */
+    /** With `searchable`, text that is no option's label written exactly alike (case and accents count) can be kept: Enter on the first row or leaving the field makes it the model value, and emptying the field clears it. */
     allowCustom?: boolean
     /** Shown in the list of a `searchable` select when no option matches what was typed. */
     emptyText?: string
@@ -74,6 +74,10 @@ defineOptions({ inheritAttrs: false })
 
 /** `value` of the chosen option, or the typed text with `allowCustom`; while it matches no option the select shows blank until the user picks one. */
 const model = defineModel<string>()
+const emit = defineEmits<{
+  /** With `searchable`, the text as typed (untrimmed) after each keystroke or finished composition, never the label the field shows again on close; for a search on the server, which the app debounces. */
+  search: [text: string]
+}>()
 const attrs = useAttrs()
 const generatedId = useId()
 // A FormField hands its id down so its visible label targets the select.
@@ -179,6 +183,7 @@ function clear() {
       :empty-text="emptyText"
       :custom-label="customLabel"
       :more-label="moreLabel"
+      @search="emit('search', $event)"
     />
     <SelectRoot
       v-else

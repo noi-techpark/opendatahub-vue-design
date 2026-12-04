@@ -461,6 +461,54 @@ describe('Select with search', () => {
       wrapper.unmount()
     })
 
+    it('matches the description too and marks the match there', async () => {
+      const { wrapper, input } = mountSearch()
+      await type(input, 'munic')
+      expect(rows()).toEqual(['Bolzano'])
+      expect(document.body.querySelector('[role="option"] mark')?.textContent).toBe('Munic')
+      wrapper.unmount()
+    })
+
+    it('lists and highlights first the option whose label is the typed text, written alike before equal once folded', async () => {
+      const options = [
+        { value: 'sud', label: 'Bolzano Sud' },
+        { value: 'lower', label: 'bolzano' },
+        { value: 'exact', label: 'Bolzano' },
+      ]
+      const { wrapper, input, updates } = mountSearch({ options, modelValue: undefined })
+      await type(input, 'Bolzano')
+      expect(rows()).toEqual(['Bolzano', 'bolzano', 'Bolzano Sud'])
+      expect(highlighted()).toBe('Bolzano')
+      await type(input, 'BOLZANO')
+      expect(rows()).toEqual(['bolzano', 'Bolzano', 'Bolzano Sud'])
+      await press('Enter')
+      expect(updates).toEqual(['lower'])
+      wrapper.unmount()
+    })
+
+    it('without allowCustom takes typed text for the label it equals once folded', async () => {
+      const { wrapper, input, updates } = mountSearch({ modelValue: undefined })
+      await type(input, 'bressanone')
+      await press('Enter')
+      expect(updates).toEqual(['br'])
+      wrapper.unmount()
+    })
+
+    it('emits search with the typed text, not with the label it puts back', async () => {
+      const searches: string[] = []
+      const { wrapper, input } = mountSearch({ onSearch: (text: string) => searches.push(text) })
+      await input.trigger('click')
+      await settle()
+      expect(searches).toEqual([])
+      await type(input, 'me ')
+      await type(input, '')
+      await type(input, 'br')
+      await press('Escape')
+      await settle()
+      expect(searches).toEqual(['me ', '', 'br'])
+      wrapper.unmount()
+    })
+
     it('picks a row with a click', async () => {
       const { wrapper, input, updates } = mountSearch()
       await type(input, 'bol')
@@ -536,10 +584,20 @@ describe('Select with search', () => {
         wrapper.unmount()
       })
 
-      it('offers no custom row for text that is an option label', async () => {
+      it('offers no custom row for text written exactly like an option label', async () => {
         const { wrapper, input } = mountSearch({ allowCustom: true })
-        await type(input, 'bolzano')
+        await type(input, 'Bolzano')
         expect(rows()).toEqual(['Bolzano'])
+        wrapper.unmount()
+      })
+
+      it('keeps text that differs from a label only in case or accents as its own value', async () => {
+        const { wrapper, input, updates } = mountSearch({ allowCustom: true, modelValue: undefined })
+        await type(input, 'merano')
+        expect(rows()).toEqual(['Use “merano”', 'Merano'])
+        expect(highlighted()).toBe('Use “merano”')
+        await press('Enter')
+        expect(updates).toEqual(['merano'])
         wrapper.unmount()
       })
 
@@ -553,9 +611,10 @@ describe('Select with search', () => {
           await settle()
         }
         await leave('Laives')
+        await leave('Merano')
         await leave('MERANO')
         await leave('')
-        expect(updates).toEqual(['Laives', 'me', undefined])
+        expect(updates).toEqual(['Laives', 'me', 'MERANO', undefined])
         wrapper.unmount()
       })
 
@@ -753,8 +812,9 @@ describe('Select with search', () => {
       wrapper.unmount()
     })
 
-    it('waits for the end of a composition before filtering', async () => {
-      const { wrapper, input } = mountSearch()
+    it('waits for the end of a composition before filtering and before emitting search', async () => {
+      const searches: string[] = []
+      const { wrapper, input } = mountSearch({ onSearch: (text: string) => searches.push(text) })
       ;(input.element as HTMLInputElement).focus()
       await input.trigger('click')
       await settle()
@@ -763,9 +823,11 @@ describe('Select with search', () => {
       input.element.dispatchEvent(new InputEvent('input', { bubbles: true, isComposing: true }))
       await settle()
       expect(rows()).toHaveLength(5)
+      expect(searches).toEqual([])
       input.element.dispatchEvent(new CompositionEvent('compositionend', { bubbles: true }))
       await settle()
       expect(rows()).toEqual(['Merano'])
+      expect(searches).toEqual(['mer'])
       wrapper.unmount()
     })
   })
